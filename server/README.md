@@ -63,6 +63,10 @@ python -m app.cli make-admin admin@example.com        # 가입한 계정을 운�
 python -m app.cli import-contents contents.csv        # category,key,body CSV 를 draft 로 넣기
 ```
 
+운세 문장 초안은 `content/fortune_drafts.csv` 에 있다(오늘의 운세 십성 10 × 분야 5 × 등급 3 × 3개 = 450개, 주간 분야 5 × 등급 3 × 3개 = 45개).
+`python -m app.cli import-contents content/fortune_drafts.csv` 로 넣으면 모두 draft 로 들어가고, 이미 있는 키는 건너뛴다.
+운영자 웹에서 검수 → 게시해야 앱에 나온다. 월간·연간은 전용 문장이 없으면 같은 칸의 daily 문장을 쓰므로, daily 문장에는 '오늘'처럼 기간을 가리키는 말을 쓰지 않는다.
+
 ## 개인정보 처리
 
 - 생년월일시는 `profiles.birth_enc` 에 AES-256-GCM 으로 암호화(프로필 id 를 AAD 로 묶음).
