@@ -1,0 +1,124 @@
+"""DB 모델 (SQLAlchemy 2.x).
+
+PostgreSQL 전용 타입(CITEXT, JSONB, BYTEA, gen_random_uuid)은 마이그레이션에서 쓰고,
+모델은 테스트용 SQLite 에서도 돌도록 일반 타입 + PostgreSQL 변형으로 둔다.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timezone
+
+from sqlalchemy import (
+    JSON, BigInteger, Boolean, DateTime, ForeignKey, Integer, LargeBinary, String, Text,
+    UniqueConstraint, Uuid,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+JSONType = JSON().with_variant(JSONB(), "postgresql")
+BigId = BigInteger().with_variant(Integer(), "sqlite")  # SQLite 는 INTEGER PK 만 자동 증가
+
+
+def now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    email: Mapped[str] = mapped_column(String(320), unique=True)  # 앱에서 소문자로 저장, DB 는 CITEXT
+    password_hash: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="active")  # active | withdrawn
+    withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+    profiles: Mapped[list[Profile]] = relationship(back_populates="user", cascade="all, delete-orphan",
+                                                   passive_deletes=True)
+
+
+class Consent(Base):
+    __tablename__ = "consents"
+    id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(30))  # terms | privacy | marketing | ai_transfer
+    version: Mapped[str] = mapped_column(String(30))
+    agreed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class RefreshToken(Base):
+    """refresh 토큰 회전·재사용 감지용. (계획서 7개 테이블에 추가)"""
+    __tablename__ = "refresh_tokens"
+    jti: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Profile(Base):
+    __tablename__ = "profiles"
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    nickname: Mapped[str] = mapped_column(String(40))
+    relation: Mapped[str] = mapped_column(String(20), default="self")  # self | family | friend | partner
+    gender: Mapped[str] = mapped_column(String(10))  # male | female
+    calendar_type: Mapped[str] = mapped_column(String(10))  # solar | lunar
+    is_leap_month: Mapped[bool] = mapped_column(Boolean, default=False)
+    birth_enc: Mapped[bytes] = mapped_column(LargeBinary)  # {"date": "...", "time": "HH:MM"|null} 암호화
+    hour_unknown: Mapped[bool] = mapped_column(Boolean, default=False)
+    timezone: Mapped[str] = mapped_column(String(40), default="Asia/Seoul")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+    user: Mapped[User] = relationship(back_populates="profiles")
+    results: Mapped[list[SajuResult]] = relationship(cascade="all, delete-orphan", passive_deletes=True,
+                                                     order_by="SajuResult.created_at")
+
+
+class SajuResult(Base):
+    __tablename__ = "saju_results"
+    __table_args__ = (UniqueConstraint("profile_id", "calc_version", "input_hash"),)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    calc_version: Mapped[str] = mapped_column(String(20))
+    data_version: Mapped[str] = mapped_column(String(20))
+    input_hash: Mapped[str] = mapped_column(String(64))
+    result: Mapped[dict] = mapped_column(JSONType)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Content(Base):
+    __tablename__ = "contents"
+    __table_args__ = (UniqueConstraint("category", "key", "version"),)
+    id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
+    category: Mapped[str] = mapped_column(String(40))
+    key: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="draft")  # draft | reviewed | published
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class FortuneCache(Base):
+    __tablename__ = "fortune_cache"
+    profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), primary_key=True)
+    period: Mapped[str] = mapped_column(String(10), primary_key=True)  # day | week | month | year
+    period_key: Mapped[str] = mapped_column(String(20), primary_key=True)
+    result: Mapped[dict] = mapped_column(JSONType)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class AdminAuditLog(Base):
+    __tablename__ = "admin_audit_logs"
+    id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
+    admin_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    action: Mapped[str] = mapped_column(String(60))
+    target_type: Mapped[str] = mapped_column(String(40))
+    target_id: Mapped[str] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
