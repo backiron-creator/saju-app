@@ -1,3 +1,24 @@
 # saju-app
 
-사주·운세 모바일 앱 모노레포입니다.
+사주·운세 모바일 앱 모노레포입니다. 1차 목표는 정확한 만세력 엔진 위에 계정·출생 프로필·사주 결과·운세를 갖춘 내부 알파입니다.
+
+```
+saju-app/
+├─ apps/                 # mobile(Flutter), admin(Next.js) — 예정
+├─ server/               # FastAPI — 예정
+├─ packages/
+│  └─ saju_engine/       # 만세력 엔진 (순수 Python) ← 지금 작업 중
+├─ infra/                # docker-compose, 배포 설정 — 예정
+└─ docs/                 # 명리 규칙 결정서 등
+```
+
+## 만세력 엔진 빠르게 써 보기
+
+```bash
+cd packages/saju_engine
+pip install -e ".[dev]"
+python -m saju_engine 1990-05-15 14:30 M
+pytest -q
+```
+
+자세한 내용은 [packages/saju_engine/README.md](packages/saju_engine/README.md), 아직 정하지 않은 규칙은 [docs/engine-decisions.md](docs/engine-decisions.md)에 있습니다.

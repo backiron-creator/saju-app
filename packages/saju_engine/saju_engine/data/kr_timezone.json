@@ -1,0 +1,179 @@
+{
+ "_comment": "Asia/Seoul 표준시·서머타임 이력. 출처: IANA tzdata 2026e (Asia/Seoul). from_utc 이후 다음 항목 전까지 utc_offset 초를 쓴다. 첫 항목 이전은 지방평균시(LMT, +8:27:52).",
+ "source": "IANA tzdata 2026e",
+ "before_first": {
+  "utc_offset": 30472,
+  "dst": false,
+  "abbr": "LMT"
+ },
+ "periods": [
+  {
+   "from_utc": "1908-03-31T15:32:08Z",
+   "utc_offset": 30600,
+   "dst": false,
+   "abbr": "KST"
+  },
+  {
+   "from_utc": "1911-12-31T15:30:00Z",
+   "utc_offset": 32400,
+   "dst": false,
+   "abbr": "JST"
+  },
+  {
+   "from_utc": "1948-05-31T15:00:00Z",
+   "utc_offset": 36000,
+   "dst": true,
+   "abbr": "KDT"
+  },
+  {
+   "from_utc": "1948-09-12T14:00:00Z",
+   "utc_offset": 32400,
+   "dst": false,
+   "abbr": "KST"
+  },
+  {
+   "from_utc": "1949-04-02T15:00:00Z",
+   "utc_offset": 36000,
+   "dst": true,
+   "abbr": "KDT"
+  },
+  {
+   "from_utc": "1949-09-10T14:00:00Z",
+   "utc_offset": 32400,
+   "dst": false,
+   "abbr": "KST"
+  },
+  {
+   "from_utc": "1950-03-31T15:00:00Z",
+   "utc_offset": 36000,
+   "dst": true,
+   "abbr": "KDT"
+  },
+  {
+   "from_utc": "1950-09-09T14:00:00Z",
+   "utc_offset": 32400,
+   "dst": false,
+   "abbr": "KST"
+  },
+  {
+   "from_utc": "1951-05-05T15:00:00Z",
+   "utc_offset": 36000,
+   "dst": true,
+   "abbr": "KDT"
+  },
+  {
+   "from_utc": "1951-09-08T14:00:00Z",
+   "utc_offset": 32400,
+   "dst": false,
+   "abbr": "KST"
+  },
+  {
+   "from_utc": "1954-03-20T15:00:00Z",
+   "utc_offset": 30600,
+   "dst": false,
+   "abbr": "KST"
+  },
+  {
+   "from_utc": "1955-05-04T15:30:00Z",
+   "utc_offset": 34200,
+   "dst": true,
+   "abbr": "KDT"
+  },
+  {
+   "from_utc": "1955-09-08T14:30:00Z",
+   "utc_offset": 30600,
+   "dst": false,
+   "abbr": "KST"
+  },
+  {
+   "from_utc": "1956-05-19T15:30:00Z",
+   "utc_offset": 34200,
+   "dst": true,
+   "abbr": "KDT"
+  },
+  {
+   "from_utc": "1956-09-29T14:30:00Z",
+   "utc_offset": 30600,
+   "dst": false,
+   "abbr": "KST"
+  },
+  {
+   "from_utc": "1957-05-04T15:30:00Z",
+   "utc_offset": 34200,
+   "dst": true,
+   "abbr": "KDT"
+  },
+  {
+   "from_utc": "1957-09-21T14:30:00Z",
+   "utc_offset": 30600,
+   "dst": false,
+   "abbr": "KST"
+  },
+  {
+   "from_utc": "1958-05-03T15:30:00Z",
+   "utc_offset": 34200,
+   "dst": true,
+   "abbr": "KDT"
+  },
+  {
+   "from_utc": "1958-09-20T14:30:00Z",
+   "utc_offset": 30600,
+   "dst": false,
+   "abbr": "KST"
+  },
+  {
+   "from_utc": "1959-05-02T15:30:00Z",
+   "utc_offset": 34200,
+   "dst": true,
+   "abbr": "KDT"
+  },
+  {
+   "from_utc": "1959-09-19T14:30:00Z",
+   "utc_offset": 30600,
+   "dst": false,
+   "abbr": "KST"
+  },
+  {
+   "from_utc": "1960-04-30T15:30:00Z",
+   "utc_offset": 34200,
+   "dst": true,
+   "abbr": "KDT"
+  },
+  {
+   "from_utc": "1960-09-17T14:30:00Z",
+   "utc_offset": 30600,
+   "dst": false,
+   "abbr": "KST"
+  },
+  {
+   "from_utc": "1961-08-09T15:30:00Z",
+   "utc_offset": 32400,
+   "dst": false,
+   "abbr": "KST"
+  },
+  {
+   "from_utc": "1987-05-09T17:00:00Z",
+   "utc_offset": 36000,
+   "dst": true,
+   "abbr": "KDT"
+  },
+  {
+   "from_utc": "1987-10-10T17:00:00Z",
+   "utc_offset": 32400,
+   "dst": false,
+   "abbr": "KST"
+  },
+  {
+   "from_utc": "1988-05-07T17:00:00Z",
+   "utc_offset": 36000,
+   "dst": true,
+   "abbr": "KDT"
+  },
+  {
+   "from_utc": "1988-10-08T17:00:00Z",
+   "utc_offset": 32400,
+   "dst": false,
+   "abbr": "KST"
+  }
+ ]
+}
