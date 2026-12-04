@@ -1,0 +1,167 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/ganji.dart';
+import '../../core/theme.dart';
+import '../../models/models.dart';
+import '../../state/providers.dart';
+import '../../widgets/common.dart';
+import '../../widgets/saju_widgets.dart';
+import '../saju/saju_screens.dart' show NoProfile;
+import 'profile_chips.dart';
+
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profiles = ref.watch(profilesProvider);
+    final p = ref.watch(selectedProfileProvider);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('홈'),
+        automaticallyImplyLeading: false,
+      ),
+      body: switch (profiles) {
+        AsyncError(:final error) when p == null =>
+          ErrorView(error, onRetry: () => ref.invalidate(profilesProvider)),
+        _ when p == null => profiles.isLoading ? const Loading() : const NoProfile(),
+        _ => RefreshIndicator(
+            onRefresh: () async {
+              ref.invalidate(fortuneProvider);
+              ref.invalidate(profilesProvider);
+              await ref.read(profilesProvider.future);
+            },
+            child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 32), children: [
+              const ProfileChips(),
+              const SizedBox(height: 8),
+              _TodayCard(profile: p),
+              const SectionTitle('분야별 운세'),
+              const _Shortcuts(),
+              const SizedBox(height: 20),
+              Card(
+                color: AppColors.navy,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  leading: const Icon(Icons.chat_bubble_outline, color: AppColors.gold),
+                  title: const Text('AI 사주 상담', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                  subtitle: const Text('내 사주를 바탕으로 묻고 답해요', style: TextStyle(color: Colors.white70)),
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(12)),
+                    child: const Text('곧 출시', style: TextStyle(color: AppColors.navy, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              const DisclaimerBanner(),
+            ]),
+          ),
+      },
+    );
+  }
+}
+
+class _TodayCard extends ConsumerWidget {
+  const _TodayCard({required this.profile});
+  final Profile profile;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final q = (profile.id, todayKst());
+    final f = ref.watch(fortuneProvider((profileId: q.$1, period: Period.day, date: q.$2)));
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () => context.go('/fortune'),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [AppColors.navy, AppColors.navyLight]),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: switch (f) {
+          AsyncData(:final value) => _todayContent(value),
+          AsyncError(:final error) => Text(errorTextShort(error), style: const TextStyle(color: Colors.white)),
+          _ => const SizedBox(height: 110, child: Center(child: CircularProgressIndicator(color: AppColors.gold))),
+        },
+      ),
+    );
+  }
+
+  Widget _todayContent(Fortune f) {
+    final total = f.section('total');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        const Text('오늘의 운세', style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.w700)),
+        const Spacer(),
+        if (f.ganzhi != null)
+          Text('${f.ganzhi}(${ganzhiHanja(f.ganzhi!)})일 · ${f.tenGod}',
+              style: const TextStyle(color: Colors.white70, fontSize: 12)),
+      ]),
+      const SizedBox(height: 12),
+      if (total != null) ...[
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('${total.score}', style: const TextStyle(color: Colors.white, fontSize: 44, fontWeight: FontWeight.w800, height: 1)),
+          const Padding(
+            padding: EdgeInsets.only(bottom: 4, left: 2),
+            child: Text('점', style: TextStyle(color: Colors.white70)),
+          ),
+          const SizedBox(width: 10),
+          Padding(padding: const EdgeInsets.only(bottom: 6), child: _GradeOnDark(total.grade)),
+        ]),
+        const SizedBox(height: 10),
+        Text(total.text ?? fallbackLine(total.grade), style: const TextStyle(color: Colors.white, height: 1.4)),
+      ],
+      const SizedBox(height: 8),
+      const Text('자세히 보기 ›', style: TextStyle(color: AppColors.gold, fontSize: 12)),
+    ]);
+  }
+}
+
+String errorTextShort(Object e) => '운세를 불러오지 못했어요. 아래로 당겨 다시 시도해 주세요.';
+
+class _GradeOnDark extends StatelessWidget {
+  const _GradeOnDark(this.grade);
+  final String grade;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(12)),
+        child: Text('등급 $grade', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+      );
+}
+
+class _Shortcuts extends StatelessWidget {
+  const _Shortcuts();
+  static const items = [
+    ('wealth', '재물', Icons.savings_outlined),
+    ('love', '애정', Icons.favorite_border),
+    ('career', '직장', Icons.work_outline),
+    ('health', '건강', Icons.spa_outlined),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        for (final (field, label, icon) in items)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Card(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => context.go('/fortune?field=$field'),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Column(children: [
+                      Icon(icon, color: AppColors.navy),
+                      const SizedBox(height: 6),
+                      Text(label),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ]);
+}

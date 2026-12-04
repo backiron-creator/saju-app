@@ -1,0 +1,147 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:intl/intl.dart';
+
+import '../models/models.dart';
+import 'api_error.dart';
+import 'token_store.dart';
+
+/// 서버 API(/api/v1) 호출. access 토큰이 만료되면(401) refresh 로 한 번 바꿔 다시 보낸다.
+class Api {
+  Api(this.baseUrl, this.tokens, {Dio? dio, this.onSignedOut})
+      : _dio = dio ?? Dio(BaseOptions(baseUrl: baseUrl, connectTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 20))) {
+    _dio.options.baseUrl = baseUrl;
+    _dio.interceptors.add(InterceptorsWrapper(onRequest: (o, h) async {
+      if (o.extra['auth'] != false) {
+        final t = await tokens.read();
+        if (t != null) o.headers['Authorization'] = 'Bearer ${t.access}';
+      }
+      h.next(o);
+    }));
+  }
+
+  final String baseUrl;
+  final TokenStore tokens;
+  final Dio _dio;
+
+  /// refresh 도 실패해 다시 로그인해야 할 때 불린다.
+  final void Function()? onSignedOut;
+
+  Completer<bool>? _refreshing;
+
+  Future<dynamic> _call(String method, String path,
+      {Object? data, Map<String, dynamic>? query, bool auth = true, bool retried = false}) async {
+    try {
+      final r = await _dio.request<dynamic>(path,
+          data: data,
+          queryParameters: query,
+          options: Options(method: method, extra: {'auth': auth}));
+      return r.data;
+    } on DioException catch (e) {
+      final res = e.response;
+      if (res == null) throw ApiException.network();
+      if (res.statusCode == 401 && auth && !retried && await _refreshIfStale(e.requestOptions)) {
+        return _call(method, path, data: data, query: query, auth: auth, retried: true);
+      }
+      throw ApiException.fromBody(res.statusCode, res.data);
+    }
+  }
+
+  /// 그새 다른 요청이 이미 토큰을 바꿨으면 refresh 없이 새 토큰으로 다시 보낸다.
+  Future<bool> _refreshIfStale(RequestOptions sent) async {
+    final now = await tokens.read();
+    if (now != null && sent.headers['Authorization'] != 'Bearer ${now.access}' && _refreshing == null) {
+      return true;
+    }
+    return _refresh();
+  }
+
+  /// 동시에 여러 요청이 401 을 받아도 refresh 는 한 번만 한다(서버는 이미 쓴 refresh 를 탈취로 본다).
+  Future<bool> _refresh() async {
+    if (_refreshing != null) return _refreshing!.future;
+    final c = _refreshing = Completer<bool>();
+    try {
+      final t = await tokens.read();
+      if (t == null) {
+        c.complete(false);
+      } else {
+        final r = await _dio.post<dynamic>('/auth/refresh',
+            data: {'refresh_token': t.refresh}, options: Options(extra: {'auth': false}));
+        await _save(r.data);
+        c.complete(true);
+      }
+    } on DioException catch (e) {
+      if (e.response != null) {
+        await tokens.clear();
+        onSignedOut?.call();
+      }
+      c.complete(false);
+    } finally {
+      _refreshing = null;
+    }
+    return c.future;
+  }
+
+  Future<void> _save(Object? body) async {
+    final j = (body as Map).cast<String, dynamic>();
+    await tokens.write(Tokens(j['access_token'] as String, j['refresh_token'] as String));
+  }
+
+  // ---- 계정 ----
+
+  Future<void> signup({
+    required String email,
+    required String password,
+    required DateTime birthDate,
+    required bool terms,
+    required bool privacy,
+    required bool marketing,
+    required bool aiTransfer,
+  }) async {
+    final body = await _call('POST', '/auth/signup', auth: false, data: {
+      'email': email,
+      'password': password,
+      'birth_date': ymd(birthDate),
+      'consents': {'terms': terms, 'privacy': privacy, 'marketing': marketing, 'ai_transfer': aiTransfer},
+    });
+    await _save(body);
+  }
+
+  Future<void> login(String email, String password) async {
+    await _save(await _call('POST', '/auth/login', auth: false, data: {'email': email, 'password': password}));
+  }
+
+  Future<void> withdraw() async {
+    await _call('DELETE', '/me');
+    await tokens.clear();
+  }
+
+  // ---- 프로필·사주 ----
+
+  Future<List<Profile>> profiles() async =>
+      ((await _call('GET', '/profiles')) as List).map((e) => Profile.fromJson((e as Map).cast())).toList();
+
+  Future<Profile> createProfile(ProfileInput p) async =>
+      Profile.fromJson(((await _call('POST', '/profiles', data: p.toJson())) as Map).cast());
+
+  Future<Profile> updateProfile(String id, ProfileInput p) async =>
+      Profile.fromJson(((await _call('PATCH', '/profiles/$id', data: p.toJson())) as Map).cast());
+
+  Future<void> deleteProfile(String id) => _call('DELETE', '/profiles/$id');
+
+  Future<SajuResult> saju(String profileId) async =>
+      SajuResult.fromJson(((await _call('GET', '/profiles/$profileId/saju')) as Map).cast());
+
+  Future<Fortune> fortune(String profileId, Period period, DateTime date) async =>
+      Fortune.fromJson(((await _call('GET', '/profiles/$profileId/fortunes',
+              query: {'period': period.name, 'date': ymd(date)})) as Map)
+          .cast());
+
+  Future<List<Notice>> notices() async => ((await _call('GET', '/notices', auth: false)) as List)
+      .map((e) => Notice.fromJson((e as Map).cast()))
+      .toList();
+}
+
+String ymd(DateTime d) => DateFormat('yyyy-MM-dd').format(d);

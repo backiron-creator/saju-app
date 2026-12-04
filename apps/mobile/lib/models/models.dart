@@ -1,0 +1,305 @@
+// 서버 응답 모델. 서버 스키마(server/app/schemas.py)와 엔진 결과 JSON 을 그대로 옮긴다.
+// 앱은 계산하지 않고 서버가 준 값만 보여 준다.
+
+Map<String, dynamic> _m(Object? v) => (v as Map).cast<String, dynamic>();
+List<Map<String, dynamic>> _l(Object? v) =>
+    v == null ? const [] : (v as List).map(_m).toList();
+
+class Pillar {
+  const Pillar(this.stem, this.branch);
+  final String stem; // 천간 한글 (예: 경)
+  final String branch; // 지지 한글 (예: 오)
+  String get ganzhi => '$stem$branch';
+
+  static Pillar? fromJson(Object? j) =>
+      j == null ? null : Pillar(_m(j)['stem'] as String, _m(j)['branch'] as String);
+}
+
+class Pillars {
+  const Pillars({required this.year, required this.month, required this.day, this.hour});
+  final Pillar year, month, day;
+  final Pillar? hour; // 시간 모름이면 null
+
+  factory Pillars.fromJson(Map<String, dynamic> j) => Pillars(
+        year: Pillar.fromJson(j['year'])!,
+        month: Pillar.fromJson(j['month'])!,
+        day: Pillar.fromJson(j['day'])!,
+        hour: Pillar.fromJson(j['hour']),
+      );
+}
+
+class Profile {
+  Profile({
+    required this.id,
+    required this.nickname,
+    required this.relation,
+    required this.gender,
+    required this.calendarType,
+    required this.isLeapMonth,
+    required this.birthDate,
+    required this.birthTime,
+    required this.hourUnknown,
+    this.pillars,
+  });
+
+  final String id, nickname, relation, gender, calendarType;
+  final bool isLeapMonth, hourUnknown;
+  final String birthDate; // YYYY-MM-DD (음력이면 음력 날짜)
+  final String? birthTime; // HH:MM
+  final Pillars? pillars;
+
+  factory Profile.fromJson(Map<String, dynamic> j) => Profile(
+        id: j['id'] as String,
+        nickname: j['nickname'] as String,
+        relation: j['relation'] as String,
+        gender: j['gender'] as String,
+        calendarType: j['calendar_type'] as String,
+        isLeapMonth: j['is_leap_month'] as bool? ?? false,
+        birthDate: j['birth_date'] as String,
+        birthTime: j['birth_time'] as String?,
+        hourUnknown: j['hour_unknown'] as bool? ?? j['birth_time'] == null,
+        pillars: j['pillars'] == null ? null : Pillars.fromJson(_m(j['pillars'])),
+      );
+}
+
+/// 프로필 저장 요청(POST /profiles, PATCH /profiles/{id})
+class ProfileInput {
+  ProfileInput({
+    required this.nickname,
+    required this.relation,
+    required this.gender,
+    required this.calendarType,
+    required this.isLeapMonth,
+    required this.birthDate,
+    this.birthTime,
+  });
+
+  final String nickname, relation, gender, calendarType, birthDate;
+  final bool isLeapMonth;
+  final String? birthTime;
+
+  Map<String, dynamic> toJson() => {
+        'nickname': nickname,
+        'relation': relation,
+        'gender': gender,
+        'calendar_type': calendarType,
+        'is_leap_month': calendarType == 'lunar' && isLeapMonth,
+        'birth_date': birthDate,
+        'birth_time': birthTime, // null 이면 '시간 모름'
+      };
+}
+
+class HiddenStem {
+  const HiddenStem(this.stem, this.role, this.tenGod, this.days);
+  final String stem, role, tenGod;
+  final int days;
+}
+
+class DaeunItem {
+  const DaeunItem(this.order, this.age, this.pillar, this.stemTenGod);
+  final int order, age;
+  final Pillar pillar;
+  final String stemTenGod;
+}
+
+class Daeun {
+  const Daeun(this.direction, this.startAge, this.startUtc, this.items);
+  final String direction; // forward | backward
+  final int startAge;
+  final DateTime startUtc;
+  final List<DaeunItem> items;
+
+  /// 지금 지나고 있는 대운. 시작 시각(start_utc)부터 10년씩 끊어 본다.
+  DaeunItem? currentAt(DateTime now) {
+    DaeunItem? cur;
+    for (final it in items) {
+      final from = DateTime.utc(startUtc.year + 10 * (it.order - 1), startUtc.month, startUtc.day,
+          startUtc.hour, startUtc.minute);
+      if (!now.isBefore(from)) cur = it;
+    }
+    return cur;
+  }
+}
+
+/// 시간 모름 + 절입일: 월주(경우에 따라 연주)가 두 가지
+class Ambiguity {
+  const Ambiguity({
+    required this.code,
+    required this.fields,
+    required this.termName,
+    required this.termUtc,
+    required this.before,
+    required this.after,
+    required this.chosen,
+    required this.message,
+  });
+
+  final String code;
+  final List<String> fields; // 'month' 또는 'year','month'
+  final String termName;
+  final DateTime termUtc;
+  final Map<String, Pillar> before, after; // year, month
+  final String chosen; // noon
+  final String message;
+
+  static Map<String, Pillar> _ps(Object? j) =>
+      _m(j).map((k, v) => MapEntry(k, Pillar.fromJson(v)!));
+
+  factory Ambiguity.fromJson(Map<String, dynamic> j) => Ambiguity(
+        code: j['code'] as String,
+        fields: (j['fields'] as List).cast<String>(),
+        termName: _m(j['term'])['name'] as String,
+        termUtc: DateTime.parse(_m(j['term'])['utc'] as String),
+        before: _ps(j['before']),
+        after: _ps(j['after']),
+        chosen: j['chosen'] as String? ?? 'noon',
+        message: j['message'] as String? ?? '',
+      );
+}
+
+class SajuResult {
+  SajuResult({
+    required this.calcVersion,
+    required this.pillars,
+    required this.solarDate,
+    required this.hourUnknown,
+    required this.dayMasterStem,
+    required this.dayMasterElement,
+    required this.elements,
+    required this.tenGods,
+    required this.hiddenStems,
+    required this.daeun,
+    required this.ambiguity,
+    required this.notes,
+    required this.termCurrent,
+  });
+
+  final String calcVersion;
+  final Pillars pillars;
+  final String solarDate;
+  final bool hourUnknown;
+  final String dayMasterStem, dayMasterElement;
+  final Map<String, int> elements; // wood fire earth metal water
+  final Map<String, String> tenGods; // year_stem, year_branch, ... (시간 모름이면 hour_* 없음)
+  final Map<String, List<HiddenStem>> hiddenStems; // year month day (hour)
+  final Daeun? daeun;
+  final Ambiguity? ambiguity;
+  final List<String> notes;
+  final String? termCurrent;
+
+  factory SajuResult.fromJson(Map<String, dynamic> outer) {
+    final r = _m(outer['result']);
+    final dm = _m(r['day_master']);
+    final d = r['daeun'] == null ? null : _m(r['daeun']);
+    return SajuResult(
+      calcVersion: outer['calc_version'] as String? ?? r['calc_version'] as String,
+      pillars: Pillars.fromJson(_m(r['pillars'])),
+      solarDate: _m(r['dates'])['solar'] as String,
+      hourUnknown: _m(r['input'])['hour_unknown'] as bool? ?? false,
+      dayMasterStem: dm['stem'] as String,
+      dayMasterElement: dm['element'] as String,
+      elements: _m(r['elements']).map((k, v) => MapEntry(k, (v as num).toInt())),
+      tenGods: _m(r['ten_gods']).map((k, v) => MapEntry(k, v as String)),
+      hiddenStems: _m(r['hidden_stems']).map((k, v) => MapEntry(
+          k,
+          _l(v)
+              .map((h) => HiddenStem(h['stem'] as String, h['role'] as String,
+                  h['ten_god'] as String, (h['days'] as num).toInt()))
+              .toList())),
+      daeun: d == null
+          ? null
+          : Daeun(
+              d['direction'] as String,
+              (d['start_age'] as num).toInt(),
+              DateTime.parse(d['start_utc'] as String),
+              _l(d['list'])
+                  .map((x) => DaeunItem((x['order'] as num).toInt(), (x['age'] as num).toInt(),
+                      Pillar(x['stem'] as String, x['branch'] as String), x['stem_ten_god'] as String))
+                  .toList()),
+      ambiguity: r['ambiguity'] == null ? null : Ambiguity.fromJson(_m(r['ambiguity'])),
+      notes: ((r['notes'] as List?) ?? const []).map((e) => '$e').toList(),
+      termCurrent: r['solar_term'] == null ? null : _m(_m(r['solar_term'])['current'])['name'] as String?,
+    );
+  }
+}
+
+enum Period { day, week, month, year }
+
+extension PeriodLabel on Period {
+  String get label => const {
+        Period.day: '오늘',
+        Period.week: '주간',
+        Period.month: '월간',
+        Period.year: '연간',
+      }[this]!;
+}
+
+class FortuneSection {
+  const FortuneSection(this.field, this.label, this.score, this.grade, this.contentKey, this.text);
+  final String field, label, grade, contentKey; // grade: 상 중 하
+  final int score;
+  final String? text; // 검수된 문장이 아직 없으면 null
+}
+
+class FortuneDay {
+  const FortuneDay(this.date, this.ganzhi, this.tenGod, this.total);
+  final DateTime date;
+  final String ganzhi, tenGod;
+  final int total;
+}
+
+class Fortune {
+  Fortune({
+    required this.period,
+    required this.periodKey,
+    required this.ganzhi,
+    required this.tenGod,
+    required this.interactions,
+    required this.days,
+    required this.sections,
+    required this.disclaimer,
+  });
+
+  final String period, periodKey, tenGod, disclaimer;
+  final String? ganzhi;
+  final List<Map<String, dynamic>> interactions; // {relation, with, branch}
+  final List<FortuneDay> days; // 주간만
+  final List<FortuneSection> sections;
+
+  FortuneSection? section(String field) {
+    for (final s in sections) {
+      if (s.field == field) return s;
+    }
+    return null;
+  }
+
+  factory Fortune.fromJson(Map<String, dynamic> j) => Fortune(
+        period: j['period'] as String,
+        periodKey: j['period_key'] as String,
+        ganzhi: j['ganzhi'] as String?,
+        tenGod: j['ten_god'] as String,
+        interactions: _l(j['interactions']),
+        days: _l(j['days'])
+            .map((d) => FortuneDay(DateTime.parse(d['date'] as String), d['ganzhi'] as String,
+                d['ten_god'] as String, (d['total'] as num).toInt()))
+            .toList(),
+        sections: _l(j['sections'])
+            .map((s) => FortuneSection(s['field'] as String, s['label'] as String,
+                (s['score'] as num).toInt(), s['grade'] as String, s['content_key'] as String,
+                s['text'] as String?))
+            .toList(),
+        disclaimer: j['disclaimer'] as String? ?? '운세는 참고용이며 전문 상담을 대신하지 않습니다.',
+      );
+}
+
+class Notice {
+  const Notice(this.id, this.title, this.body, this.pinned, this.createdAt);
+  final int id;
+  final String title, body;
+  final bool pinned;
+  final DateTime createdAt;
+
+  factory Notice.fromJson(Map<String, dynamic> j) => Notice((j['id'] as num).toInt(),
+      j['title'] as String, j['body'] as String, j['pinned'] as bool? ?? false,
+      DateTime.parse(j['created_at'] as String));
+}

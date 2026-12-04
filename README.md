@@ -24,3 +24,5 @@ pytest -q
 자세한 내용은 [packages/saju_engine/README.md](packages/saju_engine/README.md), 아직 정하지 않은 규칙은 [docs/engine-decisions.md](docs/engine-decisions.md)에 있습니다.
 
 서버 실행 방법은 [server/README.md](server/README.md)에 있습니다.
+
+모바일 앱(Flutter)은 [apps/mobile/README.md](apps/mobile/README.md)를 보세요.

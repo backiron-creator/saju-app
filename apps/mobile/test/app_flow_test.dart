@@ -1,0 +1,99 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:saju_app/app.dart';
+import 'package:saju_app/core/token_store.dart';
+import 'package:saju_app/state/providers.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers.dart';
+
+Future<FakeApi> pumpApp(WidgetTester tester, {FakeApi? api, bool signedIn = true}) async {
+  tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  SharedPreferences.setMockInitialValues({'onboarding_seen': true});
+  final prefs = await SharedPreferences.getInstance();
+  final store = MemoryTokenStore();
+  if (signedIn) await store.write(const Tokens('a', 'r'));
+  final fake = api ?? FakeApi();
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      sharedPrefsProvider.overrideWithValue(prefs),
+      tokenStoreProvider.overrideWithValue(store),
+      apiProvider.overrideWithValue(fake),
+    ],
+    child: const SajuApp(),
+  ));
+  await tester.pumpAndSettle();
+  return fake;
+}
+
+void main() {
+  testWidgets('로그인 상태: 홈 → 오늘의 운세 점수(문장 없으면 준비 중 안내)', (tester) async {
+    await pumpApp(tester);
+    expect(find.text('오늘의 운세'), findsOneWidget);
+    expect(find.textContaining('자세한 풀이는 준비 중이에요'), findsOneWidget);
+    expect(find.text('곧 출시'), findsOneWidget);
+    expect(find.textContaining('운세는 참고용이며'), findsOneWidget);
+  });
+
+  testWidgets('사주 탭: 원국 표, 절입일+시간 모름이면 두 후보 카드', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('사주').last);
+    await tester.pumpAndSettle();
+    expect(find.text('庚'), findsWidgets);
+    expect(find.byKey(const Key('ambiguity_card')), findsNothing);
+
+    await tester.tap(find.text('엄마').first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ambiguity_card')), findsOneWidget);
+    expect(find.text('월주가 두 가지예요'), findsOneWidget);
+    expect(find.textContaining('월주 경진'), findsOneWidget);
+    expect(find.textContaining('월주 신사'), findsOneWidget);
+    expect(find.text('태어난 시간을 몰라 시주는 비워 두었어요.'), findsOneWidget);
+    expect(find.text('6글자 기준'), findsOneWidget);
+  });
+
+  testWidgets('운세 탭: 주간으로 바꾸면 7일 띠와 같은 카드', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.tap(find.text('운세').last);
+    await tester.pumpAndSettle();
+    expect(find.text('총운'), findsOneWidget);
+    await tester.tap(find.text('주간'));
+    await tester.pumpAndSettle();
+    expect(api.calls.where((c) => c.startsWith('fortune:week')), isNotEmpty);
+    expect(find.text('이번 주 가장 좋은 날의 기운: 정인'), findsOneWidget);
+    expect(find.text('재물'), findsOneWidget);
+  });
+
+  testWidgets('홈 바로가기 → 해당 분야 카드를 맨 위에 강조', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('애정'));
+    await tester.pumpAndSettle();
+    final love = tester.getTopLeft(find.text('애정')).dy;
+    final total = tester.getTopLeft(find.text('총운')).dy;
+    expect(love, lessThan(total));
+  });
+
+  testWidgets('프로필이 없으면 첫 입력 → 시간 모름으로 저장 → "내 사주가 나왔어요"', (tester) async {
+    final api = await pumpApp(tester, api: FakeApi(profiles: []));
+    expect(find.text('내 출생정보'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('profile_nickname')), '나');
+    await tester.tap(find.byKey(const Key('profile_time_unknown')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('월주가 두 가지일 수 있어'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('profile_save')));
+    await tester.tap(find.byKey(const Key('profile_save')));
+    await tester.pumpAndSettle();
+    final create = api.calls.firstWhere((c) => c.startsWith('create:'));
+    expect(create, contains('"birth_time":null'));
+    expect(create, contains('"calendar_type":"solar"'));
+    expect(find.text('내 사주가 나왔어요'), findsOneWidget);
+  });
+
+  testWidgets('로그아웃 상태: 로그인 화면', (tester) async {
+    await pumpApp(tester, signedIn: false);
+    expect(find.byKey(const Key('login_email')), findsOneWidget);
+  });
+}
