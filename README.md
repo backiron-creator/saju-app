@@ -8,7 +8,7 @@ saju-app/
 ├─ server/               # FastAPI API 서버
 ├─ packages/
 │  └─ saju_engine/       # 만세력 엔진 (순수 Python)
-├─ infra/                # 개발용 docker-compose
+├─ infra/                # docker-compose (개발용 DB, 휴대폰 시험용 서버)
 └─ docs/                 # 명리 규칙 결정서 등
 ```
 
@@ -26,3 +26,5 @@ pytest -q
 서버 실행 방법은 [server/README.md](server/README.md)에 있습니다.
 
 모바일 앱(Flutter)은 [apps/mobile/README.md](apps/mobile/README.md)를 보세요.
+
+**휴대폰에 설치해서 써 보기**(안드로이드, 개발 도구 없이): [docs/phone-test.md](docs/phone-test.md)

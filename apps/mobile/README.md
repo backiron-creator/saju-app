@@ -43,6 +43,14 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1   # 안드로
 
 `--dart-define` 으로 바꿀 수 있는 값: `API_BASE_URL`, `SUPPORT_EMAIL`(문의 메일, 아직 없음).
 
+서버 주소는 앱 안에서도 바꿀 수 있다(로그인 화면 아래 또는 마이 → 설정 → 서버 주소, 기기에 저장). 주소를 바꾸면 이전 서버의 로그인은 지운다.
+
+### 실제 휴대폰(안드로이드)
+
+`.github/workflows/android-apk.yml` 이 release APK 를 만든다(PR·main 은 Artifacts, 직접 실행하면 Releases 의 `android-alpha` 에도).
+서명은 아직 debug 키, 같은 와이파이의 http 서버에 붙도록 `usesCleartextTraffic` 을 켜 두었다(출시 전 끄기).
+따라 하기 안내: [docs/phone-test.md](../../docs/phone-test.md)
+
 ## 검사
 
 ```bash

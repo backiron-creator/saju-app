@@ -131,6 +131,12 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('개인정보 처리방침'),
             onTap: () => context.push('/terms/privacy'),
           ),
+          ListTile(
+            leading: const Icon(Icons.dns_outlined),
+            title: const Text('서버 주소 (시험용)'),
+            subtitle: Text(ref.watch(apiBaseUrlProvider)),
+            onTap: () => context.push('/server'),
+          ),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.logout),

@@ -9,6 +9,7 @@ import 'features/home/home_screen.dart';
 import 'features/my/my_screens.dart';
 import 'features/profile/profile_form_screen.dart';
 import 'features/saju/saju_screens.dart';
+import 'features/start/server_screen.dart';
 import 'features/start/start_screens.dart';
 import 'state/providers.dart';
 
@@ -18,7 +19,8 @@ const _publicPaths = {'/welcome', '/login', '/signup'};
 
 /// 로그인 상태에 따라 갈 곳을 정한다.
 String? authRedirect(AuthStatus status, String loc, {required bool onboardingSeen}) {
-  final isTerms = loc.startsWith('/terms');
+  // 약관과 서버 주소 화면은 로그인 전후 언제나 열 수 있다
+  final isTerms = loc.startsWith('/terms') || loc == '/server';
   switch (status) {
     case AuthStatus.unknown:
       return loc == '/splash' ? null : '/splash';
@@ -48,6 +50,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/welcome', builder: (_, _) => const OnboardingScreen()),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/signup', builder: (_, _) => const SignupScreen()),
+      GoRoute(path: '/server', builder: (_, _) => const ServerAddressScreen()),
       GoRoute(path: '/terms/:kind', builder: (_, s) => TermsScreen(kind: s.pathParameters['kind']!)),
       GoRoute(
         path: '/profile/new',

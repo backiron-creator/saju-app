@@ -3,7 +3,9 @@
     <application
         android:label="사주"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="true">
+        <!-- 알파 시험용: 같은 와이파이의 컴퓨터 서버(http://)에 붙기 위해 켬. 스토어 출시 전에는 끄고 https 만 쓴다. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
