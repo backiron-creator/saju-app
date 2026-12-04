@@ -1,0 +1,76 @@
+"""실제 PostgreSQL 에서 마이그레이션과 주요 흐름을 확인한다.
+
+SAJU_TEST_DATABASE_URL 이 있을 때만 돈다(CI 는 postgres:16 서비스로 실행).
+주의: 그 DB 의 public 스키마를 지우고 다시 만든다. 테스트 전용 DB 를 쓸 것.
+"""
+
+import os
+from pathlib import Path
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.orm import sessionmaker
+
+URL = os.environ.get("SAJU_TEST_DATABASE_URL")
+pytestmark = pytest.mark.skipif(not URL, reason="SAJU_TEST_DATABASE_URL 없음")
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(scope="module")
+def pg():
+    eng = create_engine(URL)
+    with eng.begin() as c:
+        c.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public"))
+    cfg = Config(str(ROOT / "alembic.ini"))
+    cfg.set_main_option("script_location", str(ROOT / "migrations"))
+    cfg.set_main_option("sqlalchemy.url", URL)
+    command.upgrade(cfg, "head")
+    yield eng, cfg
+    command.downgrade(cfg, "base")
+    assert set(inspect(eng).get_table_names()) <= {"alembic_version"}
+    eng.dispose()
+
+
+def test_tables_and_citext(pg):
+    eng, _ = pg
+    names = set(inspect(eng).get_table_names())
+    assert {"users", "consents", "profiles", "saju_results", "contents", "fortune_cache",
+            "admin_audit_logs", "refresh_tokens"} <= names
+    with eng.connect() as c:
+        assert c.execute(text("select data_type from information_schema.columns "
+                              "where table_name='users' and column_name='email'")).scalar() == "USER-DEFINED"
+
+
+def test_api_flow_on_postgres(pg):
+    eng, _ = pg
+    from app import db as app_db
+    from app.main import create_app
+
+    app = create_app()
+    Session = sessionmaker(eng, expire_on_commit=False)
+
+    def _db():
+        with Session() as s:
+            yield s
+
+    app.dependency_overrides[app_db.get_db] = _db
+    with TestClient(app) as client:
+        r = client.post("/api/v1/auth/signup", json={
+            "email": "pg@example.com", "password": "password123", "birth_date": "1990-01-01",
+            "consents": {"terms": True, "privacy": True}})
+        assert r.status_code == 201, r.text
+        dup = client.post("/api/v1/auth/signup", json={
+            "email": "PG@example.com", "password": "password123", "birth_date": "1990-01-01",
+            "consents": {"terms": True, "privacy": True}})
+        assert dup.status_code == 409
+        h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+        p = client.post("/api/v1/profiles", headers=h, json={
+            "nickname": "나", "gender": "female", "calendar_type": "solar",
+            "birth_date": "1988-07-01", "birth_time": "12:00"})
+        assert p.status_code == 201, p.text
+        s = client.get(f"/api/v1/profiles/{p.json()['id']}/saju", headers=h).json()
+        assert s["result"]["time"]["dst"] is True
+        assert client.delete("/api/v1/me", headers=h).status_code == 204

@@ -1,0 +1,50 @@
+"""설정. 모든 값은 환경변수(접두사 SAJU_)나 .env 로 바꿀 수 있다."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+
+from pydantic import model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEV_SECRET = "dev-only-change-me-dev-only-change-me"  # 32바이트 이상
+# 개발용 기본 키(32바이트, base64). 운영에서는 반드시 바꾼다.
+DEV_BIRTH_KEY = "ZGV2LW9ubHktYmlydGgta2V5LWNoYW5nZS1tZSEhISE="
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="SAJU_", env_file=".env", extra="ignore")
+
+    env: str = "dev"  # dev | staging | prod
+    database_url: str = "postgresql+psycopg://saju:saju@localhost:5432/saju"
+
+    jwt_secret: str = DEV_SECRET
+    access_token_minutes: int = 30
+    refresh_token_days: int = 30
+
+    # 출생일시 암호화 키(AES-256-GCM, base64 32바이트)와 input_hash 용 HMAC 키
+    birth_enc_key: str = DEV_BIRTH_KEY
+    input_hash_key: str = DEV_SECRET
+
+    terms_version: str = "2026-12"
+    privacy_version: str = "2026-12"
+    marketing_version: str = "2026-12"
+    ai_transfer_version: str = "2026-12"
+
+    min_signup_age: int = 14
+    max_profiles: int = 10
+
+    @model_validator(mode="after")
+    def _no_dev_secrets_outside_dev(self):
+        if self.env != "dev":
+            for name in ("jwt_secret", "input_hash_key"):
+                if getattr(self, name) == DEV_SECRET:
+                    raise ValueError(f"SAJU_{name.upper()} 를 설정해야 합니다")
+            if self.birth_enc_key == DEV_BIRTH_KEY:
+                raise ValueError("SAJU_BIRTH_ENC_KEY 를 설정해야 합니다")
+        return self
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

@@ -5,10 +5,10 @@
 ```
 saju-app/
 ├─ apps/                 # mobile(Flutter), admin(Next.js) — 예정
-├─ server/               # FastAPI — 예정
+├─ server/               # FastAPI API 서버
 ├─ packages/
-│  └─ saju_engine/       # 만세력 엔진 (순수 Python) ← 지금 작업 중
-├─ infra/                # docker-compose, 배포 설정 — 예정
+│  └─ saju_engine/       # 만세력 엔진 (순수 Python)
+├─ infra/                # 개발용 docker-compose
 └─ docs/                 # 명리 규칙 결정서 등
 ```
 
@@ -22,3 +22,5 @@ pytest -q
 ```
 
 자세한 내용은 [packages/saju_engine/README.md](packages/saju_engine/README.md), 아직 정하지 않은 규칙은 [docs/engine-decisions.md](docs/engine-decisions.md)에 있습니다.
+
+서버 실행 방법은 [server/README.md](server/README.md)에 있습니다.
