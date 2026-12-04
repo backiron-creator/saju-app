@@ -94,3 +94,16 @@ def test_fortune_requires_own_profile(client, auth, signup):
     r = client.get(f"/api/v1/profiles/{pid}/fortunes", headers={"Authorization": f"Bearer {other}"})
     assert r.status_code == 404
     assert client.get(f"/api/v1/profiles/{pid}/fortunes?period=decade", headers=auth).status_code == 422
+
+
+def test_cache_follows_engine_version(client, auth, monkeypatch):
+    from app.services import saju as saju_service
+    pid = client.post("/api/v1/profiles", json=BASE, headers=auth).json()["id"]
+    url = f"/api/v1/profiles/{pid}/fortunes?period=day&date=2026-01-10"
+    client.get(url, headers=auth)
+    monkeypatch.setattr(saju_service, "CALC_VERSION", "9.9.9")
+    calls = []
+    real = __import__("app.services.fortune", fromlist=["compute"]).compute
+    monkeypatch.setattr("app.services.fortune.compute", lambda *a, **k: calls.append(1) or real(*a, **k))
+    assert client.get(url, headers=auth).status_code == 200
+    assert calls, "엔진 버전이 바뀌면 운세 캐시를 다시 만들어야 해요"

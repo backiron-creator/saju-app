@@ -31,8 +31,9 @@ def get_fortune(
     natal = saju.current(db, p, decrypt_birth(p.birth_enc, p.id))
     key = fortune.period_key(period, d)
     cached = db.get(FortuneCache, (p.id, period, key))
-    # 프로필(원국)이나 가중치가 바뀌었으면 캐시를 다시 만든다
-    stamp = {"saju_hash": natal.input_hash, "weights_version": fortune.weights()["version"]}
+    # 프로필(원국)·엔진 버전·가중치가 바뀌었으면 캐시를 다시 만든다
+    stamp = {"saju_hash": natal.input_hash, "calc_version": natal.calc_version,
+             "weights_version": fortune.weights()["version"]}
     if cached is None or cached.result.get("_stamp") != stamp:
         f = fortune.compute(natal.result, period, d)
         f["_stamp"] = stamp

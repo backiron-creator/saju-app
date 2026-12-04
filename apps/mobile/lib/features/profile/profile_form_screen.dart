@@ -202,6 +202,14 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
           if (_lunar)
             const Text('음력은 2050년 11월 18일까지 입력할 수 있어요.',
                 style: TextStyle(fontSize: 12, color: Colors.black54)),
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: Text(
+              '지금은 한국에서 태어난 경우만 정확해요. 태어난 시간은 그때 한국 시계로 적어 주세요.',
+              key: Key('profile_korea_only'),
+              style: TextStyle(fontSize: 12, color: Colors.black54),
+            ),
+          ),
           const SizedBox(height: 20),
           Row(children: [
             const Expanded(child: _Label('태어난 시간')),
