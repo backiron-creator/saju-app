@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "saju-engine"
+version = "0.1.0"
+description = "사주 만세력 계산 엔진 (순수 Python)"
+requires-python = ">=3.11"
+# 음력 변환표가 바뀌면 결과가 달라질 수 있으므로 버전을 고정하고, 올릴 때 DATA_VERSION 도 올린다.
+dependencies = ["korean-lunar-calendar==0.4.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "lunar_python>=1.4"]
+tools = ["skyfield>=1.49"]
+
+[tool.setuptools]
+packages = ["saju_engine"]
+
+[tool.setuptools.package-data]
+saju_engine = ["data/*.csv", "data/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
