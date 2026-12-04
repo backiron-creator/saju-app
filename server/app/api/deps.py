@@ -25,3 +25,9 @@ def current_user(
     if user is None or user.status != "active":
         raise AppError(401, "UNAUTHORIZED", "로그인이 필요해요.")
     return user
+
+
+def admin_user(user: User = Depends(current_user)) -> User:
+    if user.role != "admin":
+        raise AppError(403, "FORBIDDEN", "운영자만 쓸 수 있어요.")
+    return user

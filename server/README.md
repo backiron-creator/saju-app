@@ -28,8 +28,31 @@ API 문서: http://localhost:8000/docs
 | PATCH | /profiles/{id} | 수정. 생년월일시·성별이 바뀌면 다시 계산 |
 | DELETE | /profiles/{id} | 삭제(결과·캐시 함께) |
 | GET | /profiles/{id}/saju | 사주 결과 전체 |
+| GET | /profiles/{id}/fortunes?period=day\|week\|month\|year&date=YYYY-MM-DD | 운세(점수·등급·검수 문장) |
+| GET | /notices | 공지 목록 (로그인 불필요) |
+| GET | /admin/contents | 콘텐츠 목록·검색 (운영자) |
+| POST | /admin/contents | 콘텐츠 초안 등록 (운영자) |
+| PUT | /admin/contents/{id} | 문장 수정·검수 상태 변경 (운영자) |
+| POST | /admin/notices | 공지 등록 (운영자) |
 
-운세, 공지, 운영자 API 는 다음 단계.
+## 운세
+
+`app/services/fortune.py` 와 가중치 표 `app/rules/fortune_weights.json`(초안, 전문가와 조정).
+
+- 기간 간지: 오늘 = 일진, 주간 = 월~일 7일 일진 평균, 월간 = 그달 15일 정오의 월주(월건), 연간 = 그해 연주(세운)
+- 분야별 점수 = 50 + 십성 가중치 + (원국 지지와의 육합·충·형·파·해 가중치 × 궁위 배수), 0~100
+- 등급: 65 이상 상, 45 미만 하, 나머지 중
+- 콘텐츠 키: `daily:식신:재물:상`, `monthly:…`, `yearly:…`, 주간은 `weekly:재물:상`. 변형은 키 뒤에 `:1`, `:2` …
+- 같은 키 변형이 여럿이면 hash(프로필 + 기간 + 분야)로 고름 → 다시 열어도 같음
+- 월간·연간 전용 문장이 없으면 같은 십성·분야·등급의 daily 문장을 씀. 문장이 아예 없으면 `text: null`
+- `fortune_cache` 에 점수를 저장하고, 원국이나 가중치 버전이 바뀌면 다시 계산
+
+## 운영 도구
+
+```bash
+python -m app.cli make-admin admin@example.com        # 가입한 계정을 운영자로
+python -m app.cli import-contents contents.csv        # category,key,body CSV 를 draft 로 넣기
+```
 
 ## 개인정보 처리
 

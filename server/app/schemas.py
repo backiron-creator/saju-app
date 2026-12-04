@@ -103,3 +103,72 @@ class SajuOut(BaseModel):
     data_version: str
     created_at: datetime
     result: dict
+
+
+class FortuneSection(BaseModel):
+    field: str
+    label: str
+    score: int
+    grade: str
+    content_key: str
+    text: str | None  # 검수된 문장이 아직 없으면 null
+
+
+class FortuneOut(BaseModel):
+    profile_id: uuid.UUID
+    period: str
+    period_key: str
+    ganzhi: str | None = None
+    ten_god: str
+    interactions: list[dict] | None = None
+    days: list[dict] | None = None
+    sections: list[FortuneSection]
+    disclaimer: str
+    weights_version: str
+
+
+class NoticeOut(BaseModel):
+    id: int
+    title: str
+    body: str
+    pinned: bool
+    created_at: datetime
+
+
+class NoticeIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    body: str = Field(min_length=1, max_length=20000)
+    pinned: bool = False
+    published: bool = True
+
+
+ContentStatus = Literal["draft", "reviewed", "published"]
+
+
+class ContentIn(BaseModel):
+    category: str = Field(min_length=1, max_length=40)
+    key: str = Field(min_length=1, max_length=200)
+    body: str = Field(min_length=1, max_length=20000)
+
+
+class ContentPut(BaseModel):
+    body: str | None = Field(default=None, min_length=1, max_length=20000)
+    status: ContentStatus | None = None
+
+
+class ContentOut(BaseModel):
+    id: int
+    category: str
+    key: str
+    body: str
+    status: str
+    version: int
+    updated_by: uuid.UUID | None
+    updated_at: datetime
+
+
+class ContentPage(BaseModel):
+    items: list[ContentOut]
+    total: int
+    page: int
+    size: int
