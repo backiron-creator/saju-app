@@ -1,0 +1,96 @@
+from datetime import date
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import Content, FortuneCache
+from app.services import fortune
+from saju_engine import BirthInput, calculate
+
+BASE = {"nickname": "나", "gender": "male", "calendar_type": "solar",
+        "birth_date": "1990-05-15", "birth_time": "14:30"}
+NATAL = calculate(BirthInput(1990, 5, 15, 14, 30, gender="male"))
+
+
+def test_period_ganzhi_and_keys():
+    d = date(2026, 12, 4)
+    day = fortune.compute(NATAL, "day", d)
+    assert day["period_key"] == "2026-12-04" and day["ganzhi"] == "임자"
+    assert day["ten_god"] == "식신"  # 일간 경 → 임 = 식신
+    assert day["content_keys"]["wealth"].startswith("daily:식신:재물:")
+    # 임자 일진의 자(子)는 원국 연지 오(午)와 충
+    assert {"relation": "충", "with": "year", "branch": "오"} in day["interactions"]
+    assert fortune.compute(NATAL, "month", d)["ganzhi"] == "경자"
+    assert fortune.compute(NATAL, "year", d)["ganzhi"] == "병오"
+    week = fortune.compute(NATAL, "week", d)
+    assert week["period_key"] == "2026-W49" and len(week["days"]) == 7
+    assert week["days"][0]["date"] == "2026-11-30"
+    assert week["content_keys"]["love"].startswith("weekly:애정:")
+
+
+def test_scores_are_bounded_and_deterministic():
+    for p in fortune.PERIODS:
+        a = fortune.compute(NATAL, p, date(2027, 3, 1))
+        assert a == fortune.compute(NATAL, p, date(2027, 3, 1))
+        assert all(0 <= v <= 100 for v in a["scores"].values())
+        assert set(a["grades"].values()) <= {"high", "mid", "low"}
+
+
+def test_weights_cover_all_ten_gods_and_relations():
+    w = fortune.weights()
+    assert len(w["ten_god"]) == 10 and set(w["relations"]) == {"육합", "충", "형", "파", "해"}
+    for row in list(w["ten_god"].values()) + list(w["relations"].values()):
+        assert set(row) == set(w["fields"])
+
+
+def _add(engine, key, body, status="published", version=1):
+    with Session(engine) as s:
+        s.add(Content(category="fortune", key=key, body=body, status=status, version=version))
+        s.commit()
+
+
+def test_fortune_api_picks_published_text_and_caches(client, auth, engine):
+    pid = client.post("/api/v1/profiles", json=BASE, headers=auth).json()["id"]
+    f = fortune.compute(NATAL, "day", date(2026, 12, 4))
+    key = f["content_keys"]["wealth"]
+    _add(engine, key + ":1", "문장 A")
+    _add(engine, key + ":2", "문장 B")
+    _add(engine, key + ":3", "검수 전", status="draft")
+    r = client.get(f"/api/v1/profiles/{pid}/fortunes?period=day&date=2026-12-04", headers=auth)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    wealth = next(s for s in body["sections"] if s["field"] == "wealth")
+    assert wealth["text"] in ("문장 A", "문장 B") and wealth["label"] == "재물"
+    assert next(s for s in body["sections"] if s["field"] == "love")["text"] is None  # 아직 문장 없음
+    assert body["disclaimer"]
+    again = client.get(f"/api/v1/profiles/{pid}/fortunes?period=day&date=2026-12-04", headers=auth).json()
+    assert again == body  # 다시 열어도 같음
+    with Session(engine) as s:
+        assert len(s.scalars(select(FortuneCache)).all()) == 1
+
+
+def test_cache_follows_profile_change(client, auth):
+    pid = client.post("/api/v1/profiles", json=BASE, headers=auth).json()["id"]
+    url = f"/api/v1/profiles/{pid}/fortunes?period=year&date=2026-01-10"
+    before = client.get(url, headers=auth).json()
+    client.patch(f"/api/v1/profiles/{pid}", headers=auth, json={"birth_date": "1985-03-02"})
+    after = client.get(url, headers=auth).json()
+    assert before["ganzhi"] == after["ganzhi"] == "병오"
+    assert before["ten_god"] != after["ten_god"] or before["sections"] != after["sections"]
+
+
+def test_month_and_year_fall_back_to_daily_text(client, auth, engine):
+    pid = client.post("/api/v1/profiles", json=BASE, headers=auth).json()["id"]
+    f = fortune.compute(NATAL, "year", date(2026, 6, 1))
+    daily_key = "daily:" + f["content_keys"]["total"].split(":", 1)[1]
+    _add(engine, daily_key, "일간 문장")
+    r = client.get(f"/api/v1/profiles/{pid}/fortunes?period=year&date=2026-06-01", headers=auth).json()
+    assert next(s for s in r["sections"] if s["field"] == "total")["text"] == "일간 문장"
+
+
+def test_fortune_requires_own_profile(client, auth, signup):
+    pid = client.post("/api/v1/profiles", json=BASE, headers=auth).json()["id"]
+    other = signup(email="o@example.com").json()["access_token"]
+    r = client.get(f"/api/v1/profiles/{pid}/fortunes", headers={"Authorization": f"Bearer {other}"})
+    assert r.status_code == 404
+    assert client.get(f"/api/v1/profiles/{pid}/fortunes?period=decade", headers=auth).status_code == 422

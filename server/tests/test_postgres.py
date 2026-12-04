@@ -38,7 +38,7 @@ def test_tables_and_citext(pg):
     eng, _ = pg
     names = set(inspect(eng).get_table_names())
     assert {"users", "consents", "profiles", "saju_results", "contents", "fortune_cache",
-            "admin_audit_logs", "refresh_tokens"} <= names
+            "admin_audit_logs", "refresh_tokens", "notices"} <= names
     with eng.connect() as c:
         assert c.execute(text("select data_type from information_schema.columns "
                               "where table_name='users' and column_name='email'")).scalar() == "USER-DEFINED"
@@ -73,4 +73,7 @@ def test_api_flow_on_postgres(pg):
         assert p.status_code == 201, p.text
         s = client.get(f"/api/v1/profiles/{p.json()['id']}/saju", headers=h).json()
         assert s["result"]["time"]["dst"] is True
+        f = client.get(f"/api/v1/profiles/{p.json()['id']}/fortunes?period=week&date=2026-12-04", headers=h)
+        assert f.status_code == 200 and len(f.json()["days"]) == 7
+        assert client.get("/api/v1/notices").status_code == 200
         assert client.delete("/api/v1/me", headers=h).status_code == 204
