@@ -30,10 +30,19 @@ API 문서: http://localhost:8000/docs
 | GET | /profiles/{id}/saju | 사주 결과 전체 |
 | GET | /profiles/{id}/fortunes?period=day\|week\|month\|year&date=YYYY-MM-DD | 운세(점수·등급·검수 문장) |
 | GET | /notices | 공지 목록 (로그인 불필요) |
+| GET | /admin/me | 운영자 계정 확인 (운영자) |
+| GET | /admin/fortune-rules | 운세 문장 키 재료: 분야·십성·등급·기간 (운영자) |
 | GET | /admin/contents | 콘텐츠 목록·검색 (운영자) |
+| GET | /admin/contents/{id} | 콘텐츠 하나 (운영자) |
 | POST | /admin/contents | 콘텐츠 초안 등록 (운영자) |
 | PUT | /admin/contents/{id} | 문장 수정·검수 상태 변경 (운영자) |
+| GET | /admin/notices | 숨긴 것까지 공지 전체 (운영자) |
 | POST | /admin/notices | 공지 등록 (운영자) |
+| PUT | /admin/notices/{id} | 공지 수정·숨기기·고정 (운영자) |
+| DELETE | /admin/notices/{id} | 공지 삭제 (운영자) |
+| GET | /admin/audit-logs | 운영자 작업 기록 (운영자) |
+
+운영자 웹은 `apps/admin` ([README](../apps/admin/README.md)).
 
 ## 운세
 

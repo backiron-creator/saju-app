@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -12,7 +12,11 @@ from sqlalchemy.orm import Session
 from ...core.errors import AppError
 from ...db import get_db
 from ...models import AdminAuditLog, Content, Notice, User
-from ...schemas import ContentIn, ContentOut, ContentPage, ContentPut, NoticeIn, NoticeOut
+from ...schemas import (
+    AdminMe, AuditLogOut, AuditLogPage, ContentIn, ContentOut, ContentPage, ContentPut, NoticeAdminOut,
+    NoticeIn, NoticeOut, NoticePut,
+)
+from ...services import fortune
 from ..deps import admin_user
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -25,6 +29,21 @@ def _audit(db: Session, admin: User, action: str, target_type: str, target_id) -
 def _out(c: Content) -> ContentOut:
     return ContentOut(id=c.id, category=c.category, key=c.key, body=c.body, status=c.status,
                       version=c.version, updated_by=c.updated_by, updated_at=c.updated_at)
+
+
+@router.get("/me", response_model=AdminMe)
+def me(admin: User = Depends(admin_user)):
+    """운영자 웹이 로그인 직후 운영자 계정인지 확인하는 데 쓴다."""
+    return AdminMe(id=admin.id, email=admin.email, role=admin.role)
+
+
+@router.get("/fortune-rules")
+def fortune_rules(admin: User = Depends(admin_user)):
+    """운세 문장 키를 만드는 재료(분야·십성·등급·기간). 운영자 웹의 문장 현황표가 쓴다."""
+    w = fortune.weights()
+    return {"version": w["version"], "category": fortune.CONTENT_CATEGORY,
+            "fields": list(w["fields"].values()), "ten_gods": list(w["ten_god"].keys()),
+            "grades": list(fortune.GRADE_KO.values()), "periods": fortune.KEY_PREFIX}
 
 
 @router.get("/contents", response_model=ContentPage)
@@ -49,6 +68,14 @@ def list_contents(
     rows = db.scalars(select(Content).where(*cond).order_by(Content.category, Content.key, Content.version.desc())
                       .offset((page - 1) * size).limit(size))
     return ContentPage(items=[_out(c) for c in rows], total=total, page=page, size=size)
+
+
+@router.get("/contents/{content_id}", response_model=ContentOut)
+def get_content(content_id: int, admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    c = db.get(Content, content_id)
+    if c is None:
+        raise AppError(404, "CONTENT_NOT_FOUND", "콘텐츠를 찾을 수 없어요.")
+    return _out(c)
 
 
 @router.post("/contents", response_model=ContentOut, status_code=201)
@@ -96,6 +123,69 @@ def update_content(content_id: int, body: ContentPut, admin: User = Depends(admi
         _audit(db, admin, f"content.update:{c.status}", "content", c.id)
     db.commit()
     return _out(c)
+
+
+def _notice_out(n: Notice) -> NoticeAdminOut:
+    return NoticeAdminOut(id=n.id, title=n.title, body=n.body, pinned=n.pinned, published=n.published,
+                          created_by=n.created_by, created_at=n.created_at)
+
+
+@router.get("/notices", response_model=list[NoticeAdminOut])
+def list_notices_admin(admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    """숨긴 공지까지 모두."""
+    rows = db.scalars(select(Notice).order_by(Notice.pinned.desc(), Notice.created_at.desc(), Notice.id.desc()))
+    return [_notice_out(n) for n in rows]
+
+
+@router.put("/notices/{notice_id}", response_model=NoticeAdminOut)
+def update_notice(notice_id: int, body: NoticePut, admin: User = Depends(admin_user),
+                  db: Session = Depends(get_db)):
+    n = db.get(Notice, notice_id)
+    if n is None:
+        raise AppError(404, "NOTICE_NOT_FOUND", "공지를 찾을 수 없어요.")
+    for k, v in body.model_dump(exclude_unset=True).items():
+        if v is not None:
+            setattr(n, k, v)
+    _audit(db, admin, "notice.update", "notice", n.id)
+    db.commit()
+    return _notice_out(n)
+
+
+@router.delete("/notices/{notice_id}", status_code=204)
+def delete_notice(notice_id: int, admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    n = db.get(Notice, notice_id)
+    if n is None:
+        raise AppError(404, "NOTICE_NOT_FOUND", "공지를 찾을 수 없어요.")
+    db.delete(n)
+    _audit(db, admin, "notice.delete", "notice", notice_id)
+    db.commit()
+    return Response(status_code=204)
+
+
+@router.get("/audit-logs", response_model=AuditLogPage)
+def list_audit_logs(
+    action: str | None = Query(None, description="앞부분이 같은 기록 (예: content, notice.update)"),
+    target_type: str | None = None,
+    target_id: str | None = None,
+    page: int = Query(1, ge=1),
+    size: int = Query(50, ge=1, le=200),
+    admin: User = Depends(admin_user),
+    db: Session = Depends(get_db),
+):
+    cond = []
+    if action:
+        cond.append(AdminAuditLog.action.like(f"{action}%"))
+    if target_type:
+        cond.append(AdminAuditLog.target_type == target_type)
+    if target_id:
+        cond.append(AdminAuditLog.target_id == target_id)
+    total = db.scalar(select(func.count()).select_from(AdminAuditLog).where(*cond))
+    rows = db.execute(select(AdminAuditLog, User.email).outerjoin(User, User.id == AdminAuditLog.admin_id)
+                      .where(*cond).order_by(AdminAuditLog.id.desc()).offset((page - 1) * size).limit(size))
+    items = [AuditLogOut(id=a.id, admin_id=a.admin_id, admin_email=email, action=a.action,
+                         target_type=a.target_type, target_id=a.target_id, created_at=a.created_at)
+             for a, email in rows]
+    return AuditLogPage(items=items, total=total, page=page, size=size)
 
 
 @router.post("/notices", response_model=NoticeOut, status_code=201)

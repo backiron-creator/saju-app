@@ -142,6 +142,41 @@ class NoticeIn(BaseModel):
     published: bool = True
 
 
+class NoticePut(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    body: str | None = Field(default=None, min_length=1, max_length=20000)
+    pinned: bool | None = None
+    published: bool | None = None
+
+
+class NoticeAdminOut(NoticeOut):
+    published: bool
+    created_by: uuid.UUID | None
+
+
+class AdminMe(BaseModel):
+    id: uuid.UUID
+    email: str
+    role: str
+
+
+class AuditLogOut(BaseModel):
+    id: int
+    admin_id: uuid.UUID
+    admin_email: str | None  # 운영자 계정이 지워졌으면 null
+    action: str
+    target_type: str
+    target_id: str
+    created_at: datetime
+
+
+class AuditLogPage(BaseModel):
+    items: list[AuditLogOut]
+    total: int
+    page: int
+    size: int
+
+
 ContentStatus = Literal["draft", "reviewed", "published"]
 
 
