@@ -37,6 +37,8 @@ def test_content_lifecycle(client, admin, engine):
     page = client.get("/api/v1/admin/contents?category=fortune&q=식신", headers=admin).json()
     assert page["total"] == 2 and [i["version"] for i in page["items"]] == [2, 1]
     assert client.get("/api/v1/admin/contents?status=published", headers=admin).json()["total"] == 1
+    assert client.get(f"/api/v1/admin/contents/{cid}", headers=admin).json()["body"] == "초안"
+    assert client.get("/api/v1/admin/contents/999", headers=admin).status_code == 404
     assert client.put("/api/v1/admin/contents/999", headers=admin, json={"status": "draft"}).status_code == 404
     with Session(engine) as s:
         actions = [a.action for a in s.scalars(select(AdminAuditLog).order_by(AdminAuditLog.id))]
@@ -49,3 +51,31 @@ def test_notices(client, admin):
     client.post("/api/v1/admin/notices", headers=admin, json={"title": "숨김", "body": "내용", "published": False})
     titles = [n["title"] for n in client.get("/api/v1/notices").json()]  # 로그인 없이 볼 수 있음
     assert titles == ["고정", "첫 공지"]
+
+
+def test_admin_me_and_rules(client, admin, auth):
+    assert client.get("/api/v1/admin/me", headers=admin).json()["role"] == "admin"
+    assert client.get("/api/v1/admin/me", headers=auth).status_code == 403
+    rules = client.get("/api/v1/admin/fortune-rules", headers=admin).json()
+    assert rules["fields"] == ["총운", "재물", "애정", "직장", "건강"]
+    assert len(rules["ten_gods"]) == 10 and rules["grades"] == ["상", "중", "하"]
+
+
+def test_notice_edit_delete_and_audit_log(client, admin, auth):
+    nid = client.post("/api/v1/admin/notices", headers=admin, json={"title": "점검", "body": "내용"}).json()["id"]
+    client.post("/api/v1/admin/notices", headers=admin, json={"title": "숨김", "body": "x", "published": False})
+    assert [n["title"] for n in client.get("/api/v1/admin/notices", headers=admin).json()] == ["숨김", "점검"]
+    r = client.put(f"/api/v1/admin/notices/{nid}", headers=admin, json={"published": False, "title": "점검 끝"})
+    assert r.json()["published"] is False and r.json()["title"] == "점검 끝" and r.json()["body"] == "내용"
+    assert client.get("/api/v1/notices").json() == []
+    assert client.delete(f"/api/v1/admin/notices/{nid}", headers=admin).status_code == 204
+    assert client.delete(f"/api/v1/admin/notices/{nid}", headers=admin).status_code == 404
+    assert client.put("/api/v1/admin/notices/999", headers=admin, json={"pinned": True}).status_code == 404
+
+    logs = client.get("/api/v1/admin/audit-logs", headers=admin).json()
+    assert logs["total"] == 4
+    assert [i["action"] for i in logs["items"]] == ["notice.delete", "notice.update", "notice.create", "notice.create"]
+    assert logs["items"][0]["admin_email"] == "admin@example.com"
+    assert client.get("/api/v1/admin/audit-logs?action=notice.update", headers=admin).json()["total"] == 1
+    assert client.get(f"/api/v1/admin/audit-logs?target_id={nid}", headers=admin).json()["total"] == 3
+    assert client.get("/api/v1/admin/audit-logs", headers=auth).status_code == 403

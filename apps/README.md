@@ -1,3 +1,4 @@
 # apps
 
-1차 계획서의 모노레포 구조에 맞춰 자리만 잡아 둔 폴더입니다. 아직 비어 있습니다.
+- `admin/` — Next.js 운영자 웹 ([README](admin/README.md))
+- `mobile/` — Flutter 앱
