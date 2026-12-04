@@ -1,0 +1,28 @@
+/// 서버 오류 응답 {"error": {"code", "message", "request_id"}} 을 담는다.
+class ApiException implements Exception {
+  ApiException(this.status, this.code, this.message, {this.requestId});
+
+  final int? status;
+  final String code;
+  final String message;
+  final String? requestId;
+
+  static ApiException network() =>
+      ApiException(null, 'NETWORK', '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+
+  static ApiException fromBody(int? status, Object? body) {
+    if (body is Map && body['error'] is Map) {
+      final e = body['error'] as Map;
+      return ApiException(status, '${e['code'] ?? 'ERROR'}',
+          '${e['message'] ?? '잠시 후 다시 시도해 주세요.'}',
+          requestId: e['request_id'] as String?);
+    }
+    return ApiException(status, 'HTTP_$status', '잠시 후 다시 시도해 주세요.');
+  }
+
+  @override
+  String toString() => message;
+}
+
+/// 화면에 보여 줄 문장. 서버가 준 한국어 메시지를 그대로 쓰고, 모르는 오류는 일반 문구로.
+String errorText(Object e) => e is ApiException ? e.message : '문제가 생겼어요. 잠시 후 다시 시도해 주세요.';

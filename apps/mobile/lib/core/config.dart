@@ -1,0 +1,16 @@
+/// 앱 설정. 빌드할 때 --dart-define 으로 바꾼다.
+///
+///   flutter run --dart-define=API_BASE_URL=https://staging.example.com/api/v1
+class AppConfig {
+  /// 기본값은 내 컴퓨터에서 띄운 개발 서버.
+  /// 안드로이드 에뮬레이터에서는 http://10.0.2.2:8000/api/v1 을 넘겨야 한다.
+  static const apiBaseUrl =
+      String.fromEnvironment('API_BASE_URL', defaultValue: 'http://localhost:8000/api/v1');
+
+  /// 문의 메일 주소. 정해지면 --dart-define=SUPPORT_EMAIL=... (가정: 아직 없음)
+  static const supportEmail = String.fromEnvironment('SUPPORT_EMAIL');
+
+  /// 서버와 같은 값(server/app/core/config.py). 화면에서 먼저 막고, 최종 판단은 서버가 한다.
+  static const minSignupAge = 14;
+  static const maxProfiles = 10;
+}

@@ -1,0 +1,133 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'core/theme.dart';
+import 'features/fortune/fortune_screen.dart';
+import 'features/home/home_screen.dart';
+import 'features/my/my_screens.dart';
+import 'features/profile/profile_form_screen.dart';
+import 'features/saju/saju_screens.dart';
+import 'features/start/start_screens.dart';
+import 'state/providers.dart';
+
+final _rootKey = GlobalKey<NavigatorState>();
+
+const _publicPaths = {'/welcome', '/login', '/signup'};
+
+/// 로그인 상태에 따라 갈 곳을 정한다.
+String? authRedirect(AuthStatus status, String loc, {required bool onboardingSeen}) {
+  final isTerms = loc.startsWith('/terms');
+  switch (status) {
+    case AuthStatus.unknown:
+      return loc == '/splash' ? null : '/splash';
+    case AuthStatus.signedOut:
+      if (_publicPaths.contains(loc) || isTerms) return null;
+      return onboardingSeen ? '/login' : '/welcome';
+    case AuthStatus.signedIn:
+      if (loc == '/splash' || _publicPaths.contains(loc)) return '/gate';
+      return null;
+  }
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = ValueNotifier<AuthStatus>(ref.read(authProvider));
+  ref.listen(authProvider, (_, s) => refresh.value = s);
+  ref.onDispose(refresh.dispose);
+
+  return GoRouter(
+    navigatorKey: _rootKey,
+    initialLocation: '/splash',
+    refreshListenable: refresh,
+    redirect: (context, state) =>
+        authRedirect(ref.read(authProvider), state.matchedLocation, onboardingSeen: onboardingSeen(ref)),
+    routes: [
+      GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+      GoRoute(path: '/gate', builder: (_, _) => const GateScreen()),
+      GoRoute(path: '/welcome', builder: (_, _) => const OnboardingScreen()),
+      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(path: '/signup', builder: (_, _) => const SignupScreen()),
+      GoRoute(path: '/terms/:kind', builder: (_, s) => TermsScreen(kind: s.pathParameters['kind']!)),
+      GoRoute(
+        path: '/profile/new',
+        builder: (_, s) => ProfileFormScreen(first: s.uri.queryParameters['first'] == '1'),
+      ),
+      GoRoute(path: '/profile/:id/edit', builder: (_, s) => ProfileFormScreen(editId: s.pathParameters['id'])),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => _TabShell(shell: shell),
+        branches: [
+          StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '/saju',
+              builder: (_, s) => SajuScreen(welcome: s.uri.queryParameters['welcome'] == '1'),
+              routes: [
+                GoRoute(path: 'detail', parentNavigatorKey: _rootKey, builder: (_, _) => const SajuDetailScreen()),
+                GoRoute(path: 'daeun', parentNavigatorKey: _rootKey, builder: (_, _) => const DaeunScreen()),
+              ],
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '/fortune',
+              builder: (_, s) => FortuneScreen(
+                key: ValueKey(s.uri.queryParameters['field']),
+                field: s.uri.queryParameters['field'],
+              ),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '/my',
+              builder: (_, _) => const MyScreen(),
+              routes: [
+                GoRoute(path: 'profiles', parentNavigatorKey: _rootKey, builder: (_, _) => const ProfilesScreen()),
+                GoRoute(path: 'settings', parentNavigatorKey: _rootKey, builder: (_, _) => const SettingsScreen()),
+                GoRoute(path: 'notices', parentNavigatorKey: _rootKey, builder: (_, _) => const NoticesScreen()),
+              ],
+            ),
+          ]),
+        ],
+      ),
+    ],
+  );
+});
+
+class _TabShell extends StatelessWidget {
+  const _TabShell({required this.shell});
+  final StatefulNavigationShell shell;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: shell,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: shell.currentIndex,
+          onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+          destinations: const [
+            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: '홈'),
+            NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view), label: '사주'),
+            NavigationDestination(icon: Icon(Icons.wb_sunny_outlined), selectedIcon: Icon(Icons.wb_sunny), label: '운세'),
+            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: '마이'),
+          ],
+        ),
+      );
+}
+
+class SajuApp extends ConsumerWidget {
+  const SajuApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
+        title: '사주',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(),
+        routerConfig: ref.watch(routerProvider),
+        locale: const Locale('ko', 'KR'),
+        supportedLocales: const [Locale('ko', 'KR')],
+        localizationsDelegates: const [
+          ...GlobalMaterialLocalizations.delegates,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+      );
+}

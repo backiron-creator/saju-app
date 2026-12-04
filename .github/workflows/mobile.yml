@@ -1,0 +1,36 @@
+name: mobile
+
+on:
+  push:
+    paths: ["apps/mobile/**", ".github/workflows/mobile.yml"]
+  pull_request:
+    paths: ["apps/mobile/**", "server/**", "packages/saju_engine/**", ".github/workflows/mobile.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      # 실제 서버(SQLite)에 붙여 API 계약 확인
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ../../packages/saju_engine -e "../../server[dev]"
+      - name: start API
+        working-directory: server
+        run: |
+          python ../apps/mobile/tool/dev_api.py /tmp/ci.db &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8000/healthz && break; sleep 1; done
+      - run: flutter test test/live_api_test.dart
+        env:
+          LIVE_API: http://127.0.0.1:8000/api/v1

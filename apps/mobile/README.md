@@ -1,0 +1,62 @@
+# 사주 앱 (Flutter)
+
+1차 내부 알파용 모바일 앱. 계산은 하지 않고 서버(`server/`)가 준 결과만 보여 준다.
+
+- Flutter 3.50 · Riverpod 3 · go_router · dio
+- 하단 탭 4개(홈·사주·운세·마이), 계획서의 1차 화면 12개
+
+## 화면
+
+| 구분 | 화면 | 파일 |
+|---|---|---|
+| 시작 | 스플래시 → 온보딩 3장 → 가입/로그인 | `lib/features/start/` |
+| 시작 | 첫 프로필 입력(양/음력, 윤달, 날짜 휠, 시간 "모름") | `lib/features/profile/` |
+| 홈 | 프로필 전환 칩, 오늘의 운세 카드, 분야 바로가기 4개, AI "곧 출시" | `lib/features/home/` |
+| 사주 | 원국(4주 8자·오행 색+한자·한글), 오행 분포, 일간 설명 | `lib/features/saju/` |
+| 사주 | 십성·지장간 상세 + 용어 설명 시트, 대운(가로 스크롤, 지금 대운 강조) | 〃 |
+| 운세 | 오늘·주간·월간·연간 탭, 날짜 이동, 같은 카드 재사용 | `lib/features/fortune/` |
+| 마이 | 프로필 관리(최대 10), 설정(약관·로그아웃·탈퇴), 공지·문의 | `lib/features/my/` |
+
+### 정해 둔 동작
+
+- **시간 모름 + 절입일**: 서버 결과의 `ambiguity` 가 있으면 사주 화면 맨 위에 "월주가 두 가지예요" 카드를 띄우고
+  절입 전·후 후보를 나란히 보여 준다. 표는 정오 기준 값(엔진 기본값)이며, 월주 칸에 `*` 표시.
+- **음력 입력**: 2050년 11월 18일까지만(엔진의 음력 자료 한계). 화면에서 먼저 막고 서버도 거절한다.
+- **운세 문장이 없을 때**(`text: null`): 점수·등급은 그대로 보이고, 문장 자리에 등급별 임시 한 줄
+  ("무난한 흐름이에요. 자세한 풀이는 준비 중이에요.")을 보여 준다. 검수 문장이 들어오면 앱 수정 없이 바뀐다.
+- **토큰**: 기기 보안 저장소에 둔다. access 가 만료되면 refresh 로 한 번 바꿔 다시 보내고,
+  여러 요청이 동시에 만료돼도 refresh 는 한 번만 한다(서버는 이미 쓴 refresh 를 탈취로 보고 모두 끊기 때문).
+
+## 실행
+
+```bash
+# 1) API 서버 (PostgreSQL 없이 화면 개발만 할 때)
+cd server && pip install -e ../packages/saju_engine -e ".[dev]"
+python ../apps/mobile/tool/dev_api.py /tmp/saju-dev.db
+
+# 2) 앱
+cd apps/mobile
+flutter pub get
+flutter run                                                          # iOS 시뮬레이터·웹: localhost
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1   # 안드로이드 에뮬레이터
+```
+
+`--dart-define` 으로 바꿀 수 있는 값: `API_BASE_URL`, `SUPPORT_EMAIL`(문의 메일, 아직 없음).
+
+## 검사
+
+```bash
+flutter analyze
+flutter test                                                        # 서버 없이(fixture 사용)
+LIVE_API=http://127.0.0.1:8000/api/v1 flutter test test/live_api_test.dart   # 실제 서버와 계약 확인
+```
+
+`test/fixtures/*.json` 은 실제 서버에서 받은 응답이다. 서버 응답 형식이 바뀌면 다시 받아 둔다.
+
+## 아직 정하지 않은 것(가정)
+
+- 앱 이름·아이콘: 임시로 "사주". 2차 디자인에서 정한다.
+- 약관·개인정보 처리방침 본문: 자리만 있음(법무 검토 중).
+- 로그아웃: 서버에 로그아웃 API 가 없어 기기 토큰만 지운다. refresh 토큰은 30일 뒤 만료.
+- 일간 한 줄 설명·십성 뜻풀이(`lib/core/ganji.dart`): 초안. 명리 전문가 검토 필요.
+- 오행 색: 계획서대로 목 초록·화 빨강·토 노랑·금 흰색·수 남색. 색만으로 구분하지 않게 한자·한글을 함께 쓴다.

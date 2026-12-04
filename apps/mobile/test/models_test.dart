@@ -1,0 +1,83 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:saju_app/core/api_error.dart';
+import 'package:saju_app/models/models.dart';
+
+import 'helpers.dart';
+
+void main() {
+  test('프로필 목록: 시간 모름이면 시주가 비고 hour_unknown', () {
+    final ps = fixtureList('profiles').map((e) => Profile.fromJson((e as Map).cast())).toList();
+    expect(ps, hasLength(2));
+    expect(ps[0].birthTime, '14:30');
+    expect(ps[0].pillars!.hour, isNotNull);
+    expect(ps[1].hourUnknown, isTrue);
+    expect(ps[1].pillars!.hour, isNull);
+  });
+
+  test('사주 결과: 원국·오행·십성·지장간·대운', () {
+    final r = SajuResult.fromJson(fixture('saju_known_time'));
+    expect(r.pillars.year.ganzhi, '경오');
+    expect(r.pillars.month.ganzhi, '신사');
+    expect(r.pillars.day.ganzhi, '경진');
+    expect(r.pillars.hour!.ganzhi, '계미');
+    expect(r.elements.values.reduce((a, b) => a + b), 8);
+    expect(r.tenGods['hour_stem'], isNotNull);
+    expect(r.hiddenStems['day'], hasLength(3));
+    expect(r.daeun!.items, hasLength(10));
+    expect(r.ambiguity, isNull);
+  });
+
+  test('시간 모름 + 절입일: 두 후보가 함께 온다', () {
+    final r = SajuResult.fromJson(fixture('saju_ambiguous'));
+    final a = r.ambiguity!;
+    expect(a.code, 'HOUR_UNKNOWN_ON_SOLAR_TERM_DAY');
+    expect(a.termName, '입하');
+    expect(a.before['month']!.ganzhi, '경진');
+    expect(a.after['month']!.ganzhi, '신사');
+    expect(r.pillars.month.ganzhi, a.after['month']!.ganzhi); // 정오 기준 = 절입 뒤
+    expect(r.pillars.hour, isNull);
+    expect(r.elements.values.reduce((a, b) => a + b), 6);
+  });
+
+  test('지금 대운: 시작 시각부터 10년씩', () {
+    final d = SajuResult.fromJson(fixture('saju_known_time')).daeun!;
+    expect(d.currentAt(d.startUtc.subtract(const Duration(days: 1))), isNull);
+    expect(d.currentAt(d.startUtc)!.order, 1);
+    expect(d.currentAt(DateTime.utc(2026, 12, 4))!.order, 3); // 1997.7 시작 → 2017.7~2027.7 은 3번째
+  });
+
+  test('운세 4종: 점수·등급·문장 없음(null)', () {
+    for (final p in Period.values) {
+      final f = Fortune.fromJson(fixture('fortune_${p.name}'));
+      expect(f.period, p.name);
+      expect(f.sections.map((s) => s.field), ['total', 'wealth', 'love', 'career', 'health']);
+      for (final s in f.sections) {
+        expect(s.score, inInclusiveRange(0, 100));
+        expect(['상', '중', '하'], contains(s.grade));
+      }
+      expect(f.section('total')!.text, isNull);
+      if (p == Period.week) {
+        expect(f.days, hasLength(7));
+        expect(f.ganzhi, isNull);
+      } else {
+        expect(f.ganzhi, isNotNull);
+      }
+    }
+  });
+
+  test('서버 오류 응답은 서버 문장을 그대로', () {
+    final e = ApiException.fromBody(422, fixture('error_lunar_limit'));
+    expect(e.code, 'INVALID_BIRTH');
+    expect(errorText(e), contains('2050-11-18'));
+  });
+
+  test('프로필 입력: 시간 모름은 null, 양력이면 윤달 false', () {
+    final j = ProfileInput(
+      nickname: '나', relation: 'self', gender: 'male', calendarType: 'solar',
+      isLeapMonth: true, birthDate: '1990-05-06',
+    ).toJson();
+    expect(j['birth_time'], isNull);
+    expect(j.containsKey('birth_time'), isTrue);
+    expect(j['is_leap_month'], isFalse);
+  });
+}
