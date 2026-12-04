@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, timezone
 
+from .daeun import calculate_daeun
+from .derived import describe_stem, element_counts, hidden_stems_of, main_hidden_stem, ten_god
 from .lunar import lunar_to_solar, solar_to_lunar
 from .pillars import Pillar, day_and_hour, day_pillar, year_month_at
 from .solar_terms import jie_between, last_jie_at_or_before, next_jie_after
@@ -47,6 +49,8 @@ class Options:
 
 
 def _validate(b: BirthInput, o: Options) -> date:
+    if b.gender not in (None, "male", "female"):
+        raise InputError("gender 는 male 또는 female 이어야 합니다")
     if b.calendar not in ("solar", "lunar"):
         raise InputError("calendar 는 solar 또는 lunar 여야 합니다")
     if o.hour_basis not in ("mean_solar", "standard"):
@@ -85,6 +89,23 @@ def _fmt_offset(td: timedelta) -> str:
     sign = "+" if s >= 0 else "-"
     s = abs(s)
     return f"{sign}{s // 3600:02d}:{s % 3600 // 60:02d}" + (f":{s % 60:02d}" if s % 60 else "")
+
+
+def _derive(y: Pillar, m: Pillar, d: Pillar, h: Pillar | None, utc: datetime, gender: str | None) -> dict:
+    """오행·십성·지장간·대운. 시간 모름이면 시주는 빠지고, 대운은 정오 기준이다."""
+    named = [("year", y), ("month", m), ("day", d), ("hour", h)]
+    present = [(k, p) for k, p in named if p is not None]
+    ten_gods = {}
+    for k, p in present:
+        ten_gods[f"{k}_stem"] = "일간" if k == "day" else ten_god(d.stem, p.stem)
+        ten_gods[f"{k}_branch"] = ten_god(d.stem, main_hidden_stem(p.branch))
+    return {
+        "day_master": describe_stem(d.stem),
+        "elements": element_counts([p.stem for _, p in present], [p.branch for _, p in present]),
+        "ten_gods": ten_gods,
+        "hidden_stems": {k: hidden_stems_of(p.branch, d.stem) for k, p in present},
+        "daeun": None if gender is None else calculate_daeun(utc, m, y.stem, d.stem, gender),
+    }
 
 
 def calculate(birth: BirthInput, options: Options | None = None) -> dict:
@@ -149,6 +170,7 @@ def calculate(birth: BirthInput, options: Options | None = None) -> dict:
                     "term": _term_dict(t),
                 })
         result["solar_term"] = {"current": _term_dict(prev_j), "next": _term_dict(next_j)}
+        result.update(_derive(y, m, d, h, utc, birth.gender))
     else:
         # 시간 모름: 일주는 날짜로, 연·월주는 그날 정오 기준(잠정)으로 정하고
         # 그날 안에 절입이 있으면 두 후보를 모두 돌려준다.
@@ -160,6 +182,7 @@ def calculate(birth: BirthInput, options: Options | None = None) -> dict:
         result["time"] = None
         result["pillars"] = {"year": y.to_dict(), "month": m.to_dict(), "day": d.to_dict(), "hour": None}
         result["solar_term"] = {"current": _term_dict(jie), "next": _term_dict(next_jie_after(noon))}
+        result.update(_derive(y, m, d, None, noon, birth.gender))
         changes = jie_between(start + timedelta(seconds=1), end)
         if changes:
             t = changes[0]
