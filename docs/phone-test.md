@@ -17,7 +17,12 @@ GitHub 가 자동으로 설치 파일을 만들어 둡니다.
 1. 컴퓨터나 휴대폰 브라우저로 저장소의 **Actions** 탭 → 왼쪽 **android-apk** → 오른쪽 **Run workflow** 버튼을 누릅니다.
    - "Releases 의 android-alpha 에도 올리기"는 켜 둔 채로 **Run workflow** 를 누르면 됩니다.
    - 서버 주소 칸은 비워 둬도 됩니다(앱 안에서 넣을 수 있어요).
-2. 10분쯤 뒤 초록 체크가 뜨면, 휴대폰 브라우저로 저장소의 **Releases → 안드로이드 시험판** 을 열고 `saju-alpha-숫자.apk` 를 눌러 받습니다.
+2. 10분쯤 뒤 실행 옆에 초록 체크가 뜨면(노란 동그라미는 아직 만드는 중), 휴대폰 브라우저로 아래 주소를 엽니다. 바로 설치 파일이 받아집니다.
+
+   **https://github.com/backiron-creator/saju-app/releases/download/android-alpha/saju-alpha.apk**
+
+   주소가 늘 같아서 즐겨찾기해 두면 새 버전도 같은 주소로 받습니다.
+   (직접 찾으려면 저장소 첫 화면 오른쪽 **Releases → 안드로이드 시험판** 에서 맨 아래 **Assets** 를 펼치고 `saju-alpha.apk` 를 누릅니다.)
 
 > 이 저장소는 공개 저장소라 Releases 에 올린 설치 파일은 주소를 아는 누구나 받을 수 있습니다. 싫으면 체크를 끄고 아래 방법을 쓰세요.
 

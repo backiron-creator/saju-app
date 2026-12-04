@@ -66,9 +66,20 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.publish_release
         env:
           GH_TOKEN: ${{ github.token }}
+          N: ${{ github.run_number }}
+        # 파일 이름을 saju-alpha.apk 로 고정해 받는 주소가 늘 같게 한다:
+        #   https://github.com/<저장소>/releases/download/android-alpha/saju-alpha.apk
+        # 릴리스를 지웠다 다시 만들지 않고 파일만 바꿔서, 만드는 도중에도 이전 파일이 보이게 한다.
         run: |
-          gh release delete android-alpha --cleanup-tag --yes || true
-          gh release create android-alpha "$RUNNER_TEMP/saju-alpha-${{ github.run_number }}.apk" \
-            --prerelease --target "$GITHUB_SHA" \
-            --title "안드로이드 시험판 #${{ github.run_number }}" \
-            --notes "내부 시험용 안드로이드 앱입니다. 휴대폰에서 아래 .apk 파일을 눌러 받아 설치하세요. 설치 방법: docs/phone-test.md"
+          cp "$RUNNER_TEMP/saju-alpha-$N.apk" "$RUNNER_TEMP/saju-alpha.apk"
+          notes="내부 시험용 안드로이드 앱 #$N 입니다. 휴대폰에서 아래 Assets 의 saju-alpha.apk 를 눌러 받아 설치하세요. 설치 방법: docs/phone-test.md"
+          if gh release view android-alpha >/dev/null 2>&1; then
+            gh release upload android-alpha "$RUNNER_TEMP/saju-alpha.apk" --clobber
+            gh release edit android-alpha --title "안드로이드 시험판 #$N" --notes "$notes" --prerelease
+            for old in $(gh release view android-alpha --json assets --jq '.assets[].name' | grep -v '^saju-alpha.apk$' || true); do
+              gh release delete-asset android-alpha "$old" --yes
+            done
+          else
+            gh release create android-alpha "$RUNNER_TEMP/saju-alpha.apk" --prerelease --target "$GITHUB_SHA" \
+              --title "안드로이드 시험판 #$N" --notes "$notes"
+          fi
