@@ -9,7 +9,43 @@ import '../models/models.dart';
 /// 테스트에서는 MemoryTokenStore 로 바꿔 끼운다.
 final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore());
 
-final apiBaseUrlProvider = Provider<String>((ref) => AppConfig.apiBaseUrl);
+/// 서버 주소. 기본은 빌드할 때 넣은 값(AppConfig.apiBaseUrl)이고,
+/// 앱의 "서버 주소" 화면에서 바꾸면 기기에 저장해 다음 실행에도 쓴다(알파 시험용).
+class ApiBaseUrlController extends Notifier<String> {
+  static const _key = 'api_base_url';
+
+  @override
+  String build() => ref.read(sharedPrefsProvider).getString(_key) ?? AppConfig.apiBaseUrl;
+
+  /// 빈 값이면 기본 주소로 되돌린다. 주소가 바뀌면 이전 서버의 로그인은 지운다.
+  Future<void> set(String url) async {
+    final next = normalizeApiBaseUrl(url);
+    final prefs = ref.read(sharedPrefsProvider);
+    if (next.isEmpty || next == AppConfig.apiBaseUrl) {
+      await prefs.remove(_key);
+    } else {
+      await prefs.setString(_key, next);
+    }
+    final value = next.isEmpty ? AppConfig.apiBaseUrl : next;
+    if (value == state) return;
+    state = value;
+    await ref.read(authProvider.notifier).logout();
+  }
+}
+
+/// "192.168.0.5:8000" 처럼 줄여 써도 http://…/api/v1 로 채운다.
+String normalizeApiBaseUrl(String raw) {
+  var s = raw.trim();
+  if (s.isEmpty) return '';
+  if (!s.contains('://')) s = 'http://$s';
+  while (s.endsWith('/')) {
+    s = s.substring(0, s.length - 1);
+  }
+  if (!s.endsWith('/api/v1')) s = '$s/api/v1';
+  return s;
+}
+
+final apiBaseUrlProvider = NotifierProvider<ApiBaseUrlController, String>(ApiBaseUrlController.new);
 
 final apiProvider = Provider<Api>((ref) => Api(
       ref.watch(apiBaseUrlProvider),

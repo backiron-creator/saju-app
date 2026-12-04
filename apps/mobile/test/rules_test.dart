@@ -40,6 +40,7 @@ void main() {
       expect(authRedirect(AuthStatus.signedOut, '/home', onboardingSeen: true), '/login');
       expect(authRedirect(AuthStatus.signedOut, '/signup', onboardingSeen: true), isNull);
       expect(authRedirect(AuthStatus.signedOut, '/terms/privacy', onboardingSeen: true), isNull);
+      expect(authRedirect(AuthStatus.signedOut, '/server', onboardingSeen: false), isNull);
     });
     test('로그인되면 시작 화면들은 프로필 확인(gate)으로', () {
       expect(authRedirect(AuthStatus.signedIn, '/login', onboardingSeen: true), '/gate');
@@ -69,5 +70,12 @@ void main() {
   test('와/과', () {
     expect(withParticle('진'), '과');
     expect(withParticle('사'), '와');
+  });
+
+  test('서버 주소는 줄여 써도 /api/v1 까지 채운다', () {
+    expect(normalizeApiBaseUrl('192.168.0.5:8000'), 'http://192.168.0.5:8000/api/v1');
+    expect(normalizeApiBaseUrl(' https://saju.example.com/ '), 'https://saju.example.com/api/v1');
+    expect(normalizeApiBaseUrl('http://10.0.2.2:8000/api/v1/'), 'http://10.0.2.2:8000/api/v1');
+    expect(normalizeApiBaseUrl('  '), '');
   });
 }

@@ -1,0 +1,30 @@
+# 휴대폰 시험용: PostgreSQL + API 서버를 한 번에 띄운다.
+#   docker compose -f infra/docker-compose.server.yml up -d --build
+# 같은 와이파이의 휴대폰 앱에서 "서버 주소"에 이 컴퓨터의 IP:8000 을 넣는다(docs/phone-test.md).
+# 개발용 기본 비밀값(SAJU_ENV=dev)으로 돈다. 남에게 열린 서버로 쓰지 말 것.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: saju
+      POSTGRES_PASSWORD: saju
+      POSTGRES_DB: saju
+    volumes: [pgdata-phone:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U saju"]
+      interval: 5s
+      retries: 10
+  api:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    environment:
+      SAJU_ENV: dev
+      SAJU_DATABASE_URL: postgresql+psycopg://saju:saju@db:5432/saju
+    ports: ["8000:8000"]
+    depends_on:
+      db: {condition: service_healthy}
+    restart: unless-stopped
+
+volumes:
+  pgdata-phone:

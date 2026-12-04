@@ -15,6 +15,9 @@ uvicorn app.main:app --reload
 
 API 문서: http://localhost:8000/docs
 
+컨테이너로 한 번에(휴대폰 시험용, PostgreSQL 포함): `docker compose -f infra/docker-compose.server.yml up -d --build`.
+이미지는 `server/Dockerfile`(저장소 맨 위에서 빌드), 켤 때 `alembic upgrade head` 후 `PORT`(기본 8000)로 뜬다.
+
 ## 지금 있는 API (`/api/v1`)
 
 | Method | 경로 | 기능 |

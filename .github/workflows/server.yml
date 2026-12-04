@@ -2,9 +2,9 @@ name: server
 
 on:
   push:
-    paths: ["server/**", "packages/saju_engine/**", ".github/workflows/server.yml"]
+    paths: ["server/**", "packages/saju_engine/**", "infra/**", ".dockerignore", ".github/workflows/server.yml"]
   pull_request:
-    paths: ["server/**", "packages/saju_engine/**", ".github/workflows/server.yml"]
+    paths: ["server/**", "packages/saju_engine/**", "infra/**", ".dockerignore", ".github/workflows/server.yml"]
 
 jobs:
   test:
@@ -31,3 +31,15 @@ jobs:
           python-version: "3.12"
       - run: pip install -e ../packages/saju_engine -e ".[dev]"
       - run: pytest -q
+
+  # 휴대폰 시험용 컨테이너(infra/docker-compose.server.yml)가 실제로 뜨고 응답하는지
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f infra/docker-compose.server.yml up -d --build --wait
+      - run: |
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8000/healthz && break; sleep 2; done
+          curl -sf http://127.0.0.1:8000/api/v1/notices
+      - if: failure()
+        run: docker compose -f infra/docker-compose.server.yml logs

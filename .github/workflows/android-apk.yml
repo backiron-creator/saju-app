@@ -1,0 +1,74 @@
+name: android-apk
+
+# 휴대폰에 직접 설치해 보는 안드로이드 설치 파일(APK)을 만든다. 따라 하는 법: docs/phone-test.md
+# - PR·main 에 앱이 바뀌면 자동으로 만들어 "Artifacts" 에 올린다(30일 보관, GitHub 로그인 필요).
+# - Actions 탭에서 직접 실행(Run workflow)하면 "Releases" 의 android-alpha 에도 올릴 수 있다(휴대폰에서 바로 받기 쉬움).
+#   이 저장소는 공개라 Releases 에 올린 파일은 누구나 받을 수 있다.
+# 서명은 아직 개발용(debug) 키다. 스토어 출시용 서명 키는 따로 만들어 비밀값으로 넣어야 한다.
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "앱의 기본 서버 주소 (비워 두면 앱 안 '서버 주소' 화면에서 넣음). 예: https://saju-api.example.com/api/v1"
+        required: false
+        default: ""
+      publish_release:
+        description: "Releases 의 android-alpha 에도 올리기 (휴대폰에서 바로 받기)"
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths: ["apps/mobile/**", ".github/workflows/android-apk.yml"]
+  pull_request:
+    paths: ["apps/mobile/**", ".github/workflows/android-apk.yml"]
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: build APK
+        env:
+          API_BASE_URL: ${{ inputs.api_base_url }}
+        run: |
+          args=(--release --build-number "${{ github.run_number }}")
+          if [ -n "$API_BASE_URL" ]; then args+=(--dart-define=API_BASE_URL="$API_BASE_URL"); fi
+          flutter build apk "${args[@]}"
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/saju-alpha-${{ github.run_number }}.apk"
+          ls -l "$RUNNER_TEMP"/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: saju-android-apk
+          path: ${{ runner.temp }}/saju-alpha-${{ github.run_number }}.apk
+          retention-days: 30
+          if-no-files-found: error
+      - name: publish to Releases (android-alpha)
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-alpha --cleanup-tag --yes || true
+          gh release create android-alpha "$RUNNER_TEMP/saju-alpha-${{ github.run_number }}.apk" \
+            --prerelease --target "$GITHUB_SHA" \
+            --title "안드로이드 시험판 #${{ github.run_number }}" \
+            --notes "내부 시험용 안드로이드 앱입니다. 휴대폰에서 아래 .apk 파일을 눌러 받아 설치하세요. 설치 방법: docs/phone-test.md"
