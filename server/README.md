@@ -29,13 +29,17 @@ API 문서: http://localhost:8000/docs
 | GET | /profiles | 내 프로필 목록 + 원국 |
 | POST | /profiles | 등록하면서 바로 사주 계산(최대 10개) |
 | PATCH | /profiles/{id} | 수정. 생년월일시·성별이 바뀌면 다시 계산 |
-| DELETE | /profiles/{id} | 삭제(결과·캐시 함께) |
+| DELETE | /profiles/{id} | 삭제(결과·캐시·궁합·보관함 저장본 함께) |
 | GET | /profiles/{id}/saju | 사주 결과 전체 |
 | GET | /profiles/{id}/fortunes?period=day\|week\|month\|year&date=YYYY-MM-DD | 운세(점수·등급·검수 문장) |
 | POST | /compatibility | 두 프로필 궁합(관계 유형: lover·spouse·family·friend·business). 같은 조합이면 다시 계산해 같은 결과 한 줄 |
 | GET | /compatibility | 내가 본 궁합 목록(최근 순) |
 | GET | /compatibility/{id} | 궁합 결과(지금 프로필·규칙으로 다시 계산) |
 | DELETE | /compatibility/{id} | 궁합 결과 삭제 |
+| POST | /saved | 보관함에 저장. 운세 `{kind:"fortune", profile_id, period, fortune_date}` 또는 궁합 `{kind:"compat", compatibility_id}`. 저장 당시 결과를 그대로 보관(최대 200개) |
+| GET | /saved | 보관함 목록(최근 순, 제목·부제만) |
+| GET | /saved/{id} | 저장한 결과(snapshot: 운세·궁합 응답과 같은 모양) |
+| DELETE | /saved/{id} | 보관함에서 삭제 |
 | GET | /notices | 공지 목록 (로그인 불필요) |
 | GET | /admin/me | 운영자 계정 확인 (운영자) |
 | GET | /admin/fortune-rules | 운세 문장 키 재료: 분야·십성·등급·기간 (운영자) |

@@ -33,6 +33,7 @@ class Settings(BaseSettings):
 
     min_signup_age: int = 14
     max_profiles: int = 10
+    max_saved: int = 200  # 보관함 최대 개수
 
     @field_validator("database_url")
     @classmethod

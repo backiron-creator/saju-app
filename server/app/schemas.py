@@ -255,3 +255,24 @@ class CompatibilityBrief(BaseModel):
     score: int
     grade: str
     updated_at: datetime
+
+
+class SavedIn(BaseModel):
+    """운세 저장: kind=fortune + profile_id + period + fortune_date. 궁합 저장: kind=compat + compatibility_id."""
+    kind: Literal["fortune", "compat"]
+    profile_id: uuid.UUID | None = None
+    period: Literal["day", "week", "month", "year"] | None = None
+    fortune_date: date | None = None  # 한국 날짜. 없으면 오늘
+    compatibility_id: uuid.UUID | None = None
+
+
+class SavedBrief(BaseModel):
+    id: uuid.UUID
+    kind: str
+    title: str
+    subtitle: str
+    created_at: datetime
+
+
+class SavedOut(SavedBrief):
+    snapshot: dict  # fortune: FortuneOut, compat: CompatibilityOut 와 같은 모양

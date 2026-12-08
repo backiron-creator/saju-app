@@ -66,9 +66,19 @@ void main() {
     await expectLater(api.createCompatibility(p.id, p.id, 'lover'),
         throwsA(isA<ApiException>().having((e) => e.code, 'code', 'SAME_PROFILE')));
 
+    // 보관함: 운세·궁합 저장 → 목록 → 다시 보기 → 삭제
+    final sf = await api.saveFortune(p.id, Period.week, DateTime(2026, 12, 4));
+    expect(sf.subtitle, '2026년 49주차');
+    final sc = await api.saveCompatibility(c.id);
+    expect((await api.savedList()).map((s) => s.id).toSet(), {sf.id, sc.id});
+    expect((await api.saved(sf.id)).fortune!.days, hasLength(7));
+    expect((await api.saved(sc.id)).compat!.score, c.score);
+    await api.deleteSaved(sf.id);
+
     await api.deleteProfile(lunarOk.id);
     expect(await api.profiles(), hasLength(1));
     expect(await api.compatibilityList(), isEmpty);
+    expect(await api.savedList(), isEmpty); // 궁합 저장본은 프로필과 함께 지워짐
     await api.notices();
     await api.withdraw();
     expect(await store.read(), isNull);

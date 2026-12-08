@@ -26,6 +26,14 @@ class MyScreen extends ConsumerWidget {
             onTap: () => context.push('/my/profiles'),
           ),
           ListTile(
+            key: const Key('my_saved'),
+            leading: const Icon(Icons.bookmarks_outlined),
+            title: const Text('보관함'),
+            subtitle: const Text('저장한 운세·궁합 결과'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/my/saved'),
+          ),
+          ListTile(
             leading: const Icon(Icons.campaign_outlined),
             title: const Text('공지사항'),
             trailing: const Icon(Icons.chevron_right),

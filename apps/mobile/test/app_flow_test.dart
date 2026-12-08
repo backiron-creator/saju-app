@@ -136,4 +136,54 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('최근 본 궁합'), findsOneWidget);
   });
+
+  testWidgets('운세·궁합 화면의 책갈피 → 보관함 저장', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.tap(find.text('운세').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('주간'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('보관함에 저장'));
+    await tester.pumpAndSettle();
+    expect(api.calls.last, startsWith('save_fortune:f26d8a60-ba60-4960-99b6-104380d399fa:week:'));
+    expect(find.text('보관함에 저장했어요.'), findsOneWidget);
+
+    await tester.tap(find.text('궁합').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('compat_run')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('보관함에 저장'));
+    await tester.pumpAndSettle();
+    expect(api.calls.last, 'save_compat:6c0f3f0e-3b7a-4c55-9a0e-6f8e2f1d5a01');
+  });
+
+  testWidgets('마이 > 보관함: 목록 → 운세·궁합 다시 보기 → 밀어서 삭제', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.tap(find.text('마이').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('my_saved')));
+    await tester.pumpAndSettle();
+    expect(find.text('나 · 주간 운세'), findsOneWidget);
+    expect(find.text('나 · 엄마 궁합'), findsOneWidget);
+
+    await tester.tap(find.text('나 · 주간 운세'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('에 저장한 결과예요'), findsOneWidget);
+    expect(find.text('이번 주 가장 좋은 날의 기운: 정인'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('나 · 엄마 궁합'));
+    await tester.pumpAndSettle();
+    expect(find.text('46'), findsOneWidget);
+    expect(find.text('일간의 기운이 같아요'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.text('나 · 주간 운세'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(api.calls.last, 'saved_delete:5a1e0c55-0f01-4d0e-9b5f-2f6a3e0b7c11');
+    expect(find.text('나 · 주간 운세'), findsNothing);
+    expect(find.text('나 · 엄마 궁합'), findsOneWidget);
+  });
 }

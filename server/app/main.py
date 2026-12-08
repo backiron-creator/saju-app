@@ -6,7 +6,7 @@ import time
 
 from fastapi import FastAPI, Request
 
-from .api.v1 import admin, auth, compatibility, fortunes, notices, profiles
+from .api.v1 import admin, auth, compatibility, fortunes, notices, profiles, saved
 from .core import errors
 
 log = logging.getLogger("saju.access")
@@ -36,6 +36,7 @@ def create_app() -> FastAPI:
     app.include_router(profiles.router, prefix="/api/v1")
     app.include_router(fortunes.router, prefix="/api/v1")
     app.include_router(compatibility.router, prefix="/api/v1")
+    app.include_router(saved.router, prefix="/api/v1")
     app.include_router(notices.router, prefix="/api/v1")
     app.include_router(admin.router, prefix="/api/v1")
     return app

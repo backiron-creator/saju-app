@@ -114,6 +114,7 @@ class AuthController extends Notifier<AuthStatus> {
     ref.invalidate(profilesProvider);
     ref.invalidate(selectedProfileIdProvider);
     ref.invalidate(compatListProvider);
+    ref.invalidate(savedListProvider);
   }
 }
 
@@ -143,6 +144,7 @@ class ProfilesController extends AsyncNotifier<List<Profile>> {
   Future<void> remove(String id) async {
     await ref.read(apiProvider).deleteProfile(id);
     ref.invalidate(compatListProvider);
+    ref.invalidate(savedListProvider);
     await _reload();
   }
 
@@ -183,6 +185,10 @@ final compatListProvider = FutureProvider<List<CompatBrief>>((ref) => ref.read(a
 
 final compatProvider =
     FutureProvider.family<Compatibility, String>((ref, id) => ref.read(apiProvider).compatibility(id));
+
+final savedListProvider = FutureProvider<List<SavedBrief>>((ref) => ref.read(apiProvider).savedList());
+
+final savedProvider = FutureProvider.family<SavedItem, String>((ref, id) => ref.read(apiProvider).saved(id));
 
 final noticesProvider = FutureProvider<List<Notice>>((ref) => ref.read(apiProvider).notices());
 
