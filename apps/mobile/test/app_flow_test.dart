@@ -173,6 +173,27 @@ void main() {
     expect(int.parse(next.split(':').last), int.parse(first.split(':').last) + 1);
   });
 
+  testWidgets('홈 띠 운세 → 내 띠(말띠)가 맨 위, 별자리로 바꾸면 황소자리가 맨 위', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.ensureVisible(find.byKey(const Key('home_tti')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home_tti')));
+    await tester.pumpAndSettle();
+    expect(api.calls.where((c) => c.startsWith('zodiac:')), isNotEmpty);
+    expect(find.text('오늘은 정사일이에요'), findsOneWidget);
+    final horse = tester.getTopLeft(find.byKey(const Key('zodiac_오'))).dy;
+    final rat = tester.getTopLeft(find.byKey(const Key('zodiac_자'))).dy;
+    expect(horse, lessThan(rat));
+    expect(find.text('나'), findsOneWidget);
+    await tester.tap(find.text('별자리 운세'));
+    await tester.pumpAndSettle();
+    expect(find.text('오늘 달은 사수자리에 있어요'), findsOneWidget);
+    expect(find.byKey(const Key('zodiac_taurus')), findsOneWidget);
+    final taurus = tester.getTopLeft(find.byKey(const Key('zodiac_taurus'))).dy;
+    final aries = tester.getTopLeft(find.byKey(const Key('zodiac_aries'))).dy;
+    expect(taurus, lessThan(aries));
+  });
+
   testWidgets('운세·궁합 화면의 책갈피 → 보관함 저장', (tester) async {
     final api = await pumpApp(tester);
     await tester.tap(find.text('운세').last);

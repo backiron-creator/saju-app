@@ -130,6 +130,16 @@ class FortuneOut(BaseModel):
     months: list[dict] | None = None
 
 
+class ZodiacOut(BaseModel):
+    date: str
+    day_ganzhi: str
+    moon_sign: str  # 오늘 낮 12시 달이 있는 별자리
+    tti: list[dict]  # 12띠 {branch, animal, grade, relations, content_key, text}
+    stars: list[dict]  # 12별자리 {sign, name, from, grade, content_key, text}
+    notice: str
+    disclaimer: str
+
+
 class TojeongOut(BaseModel):
     profile_id: uuid.UUID
     year: int

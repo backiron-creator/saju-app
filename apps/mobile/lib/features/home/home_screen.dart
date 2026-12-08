@@ -40,6 +40,21 @@ class HomeScreen extends ConsumerWidget {
               const SectionTitle('분야별 운세'),
               const _Shortcuts(),
               const SizedBox(height: 12),
+              Row(children: [
+                Expanded(
+                  child: _MiniCard(
+                      key: const Key('home_tti'), icon: Icons.pets, label: '띠 운세', onTap: () => context.push('/zodiac')),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _MiniCard(
+                      key: const Key('home_star'),
+                      icon: Icons.auto_awesome,
+                      label: '별자리 운세',
+                      onTap: () => context.push('/zodiac?tab=star')),
+                ),
+              ]),
+              const SizedBox(height: 12),
               Card(
                 child: ListTile(
                   key: const Key('home_compat'),
@@ -224,4 +239,27 @@ class _TojeongCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _MiniCard extends StatelessWidget {
+  const _MiniCard({super.key, required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Column(children: [
+              Icon(icon, color: AppColors.gold),
+              const SizedBox(height: 6),
+              Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        ),
+      );
 }

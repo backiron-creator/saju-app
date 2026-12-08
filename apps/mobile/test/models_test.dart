@@ -123,4 +123,17 @@ void main() {
     expect(t.summary.length, 2);
     expect(t.basis['taese'], '정미');
   });
+
+  test('띠·별자리: 12칸씩, 게시 전 문장은 null, 생일로 별자리', () {
+    final z = Zodiac.fromJson(fixture('zodiac'));
+    expect(z.tti.length, 12);
+    expect(z.stars.length, 12);
+    expect(z.tti.last.name, '돼지띠');
+    expect(z.tti.last.text, isNull);
+    expect(starSignOf(DateTime(1990, 5, 15)), 'taurus');
+    expect(starSignOf(DateTime(1990, 1, 5)), 'capricorn');
+    expect(starSignOf(DateTime(1990, 12, 25)), 'capricorn');
+    expect(starSignOf(DateTime(1990, 3, 20)), 'pisces');
+    expect(starSignOf(DateTime(1990, 3, 21)), 'aries');
+  });
 }

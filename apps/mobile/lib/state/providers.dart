@@ -199,6 +199,8 @@ typedef TojeongQuery = ({String profileId, int year});
 final tojeongProvider = FutureProvider.family<Tojeong, TojeongQuery>(
     (ref, q) => ref.read(apiProvider).tojeong(q.profileId, q.year));
 
+final zodiacProvider = FutureProvider.family<Zodiac, DateTime>((ref, d) => ref.read(apiProvider).zodiac(d));
+
 final compatListProvider = FutureProvider<List<CompatBrief>>((ref) => ref.read(apiProvider).compatibilityList());
 
 final compatProvider =
