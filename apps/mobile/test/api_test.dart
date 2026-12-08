@@ -42,13 +42,17 @@ void main() {
   late MemoryTokenStore store;
   late Api api;
   var signedOut = 0;
+  String? lastReason;
 
   setUp(() async {
     server = _FakeServer();
     store = MemoryTokenStore();
     await store.write(const Tokens('A1-expired', 'R1'));
     signedOut = 0;
-    api = Api('http://x', store, dio: Dio()..httpClientAdapter = server, onSignedOut: () => signedOut++);
+    api = Api('http://x', store, dio: Dio()..httpClientAdapter = server, onSignedOut: (r) {
+      signedOut++;
+      lastReason = r;
+    });
   });
 
   test('access 만료 → refresh 한 번 → 다시 요청', () async {
@@ -69,5 +73,11 @@ void main() {
     await expectLater(api.profiles(), throwsA(isA<ApiException>().having((e) => e.status, 'status', 401)));
     expect(await store.read(), isNull);
     expect(signedOut, 1);
+    expect(lastReason, 'INVALID_TOKEN'); // 로그인 화면에 까닭으로 보인다
+  });
+
+  test('JSON 이 아닌 오류 응답은 상태 번호를 보여 준다', () {
+    expect(ApiException.fromBody(502, '<html>Bad Gateway</html>').message, contains('(502)'));
+    expect(ApiException.fromBody(500, {'error': {'code': 'INTERNAL_ERROR', 'message': 'm (요청 번호 req_1)', 'request_id': 'req_1'}}).requestId, 'req_1');
   });
 }

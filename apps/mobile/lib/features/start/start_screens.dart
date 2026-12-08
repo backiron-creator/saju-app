@@ -180,6 +180,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: Form(
             key: _form,
             child: ListView(padding: const EdgeInsets.all(24), children: [
+              if (ref.watch(signOutNoticeProvider) case final notice?)
+                Container(
+                  key: const Key('signout_notice'),
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: const Color(0xFFFFF2D6), borderRadius: BorderRadius.circular(10)),
+                  child: Text(notice),
+                ),
               TextFormField(
                 key: const Key('login_email'),
                 controller: _email,

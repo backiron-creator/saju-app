@@ -229,4 +229,13 @@ void main() {
     expect(api.calls.last, 'inquiry_delete:2');
     expect(find.text('궁합 점수 기준이 궁금해요'), findsNothing);
   });
+
+  testWidgets('로그인이 저절로 풀리면 로그인 화면에 까닭을 보여 준다', (tester) async {
+    await pumpApp(tester, signedIn: false);
+    final container = ProviderScope.containerOf(tester.element(find.byType(SajuApp)));
+    container.read(authProvider.notifier).markSignedOut(reason: 'INVALID_TOKEN');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('signout_notice')), findsOneWidget);
+    expect(find.textContaining('(INVALID_TOKEN)'), findsOneWidget);
+  });
 }

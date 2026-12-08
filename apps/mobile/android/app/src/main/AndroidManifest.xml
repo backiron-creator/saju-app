@@ -3,7 +3,11 @@
     <application
         android:label="사주"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false">
+        <!-- 자동 백업 끔: 로그인 토큰 저장소(flutter_secure_storage)가 다시 설치할 때 백업에서 되살아나면
+             기기 키와 맞지 않아 토큰을 읽지 못한다(라이브러리 안내). 출생정보가 기기 밖으로 백업되지 않게 하는 뜻도 있다. -->
         <!-- 설치용(release) 앱은 https 서버에만 붙는다(암호화 안 된 http 는 막힘). 개발용(debug) 빌드만 http 허용(src/debug). -->
         <activity
             android:name=".MainActivity"

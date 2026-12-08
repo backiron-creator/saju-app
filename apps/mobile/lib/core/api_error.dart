@@ -17,7 +17,8 @@ class ApiException implements Exception {
           '${e['message'] ?? '잠시 후 다시 시도해 주세요.'}',
           requestId: e['request_id'] as String?);
     }
-    return ApiException(status, 'HTTP_$status', '잠시 후 다시 시도해 주세요.');
+    // JSON 이 아닌 응답(서버 앞단의 502·504, 주소가 틀린 404 등): 상태 번호를 보여 줘야 원인을 찾을 수 있다
+    return ApiException(status, 'HTTP_$status', '서버에서 응답을 받지 못했어요($status). 잠시 후 다시 시도해 주세요.');
   }
 
   @override
