@@ -1,15 +1,38 @@
 from __future__ import annotations
 
 import logging
+import os
 import secrets
 import time
+from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.staticfiles import StaticFiles
 
 from .api.v1 import admin, auth, compatibility, fortunes, notices, profiles, saved, support
 from .core import errors
 
 log = logging.getLogger("saju.access")
+
+
+# 운영자 웹(apps/admin 을 정적 파일로 내보낸 것)을 같은 주소의 /admin 아래로 내보낸다.
+# 운영 이미지(server/Dockerfile)에만 들어 있고, 개발 때는 apps/admin 을 따로 띄운다.
+ADMIN_DIR = Path(os.environ.get("SAJU_ADMIN_DIR", "/srv/admin-web"))
+ADMIN_HEADERS = {"X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow",
+                 "Cache-Control": "no-cache"}
+
+
+def _mount_admin_web(app: FastAPI) -> None:
+    if not (ADMIN_DIR / "index.html").is_file():
+        return
+    app.mount("/admin", StaticFiles(directory=ADMIN_DIR, html=True), name="admin-web")
+
+    @app.middleware("http")
+    async def admin_headers(request: Request, call_next):
+        response = await call_next(request)
+        if request.url.path == "/admin" or request.url.path.startswith("/admin/"):
+            response.headers.update(ADMIN_HEADERS)
+        return response
 
 
 def create_app() -> FastAPI:
@@ -40,6 +63,7 @@ def create_app() -> FastAPI:
     app.include_router(support.router, prefix="/api/v1")
     app.include_router(notices.router, prefix="/api/v1")
     app.include_router(admin.router, prefix="/api/v1")
+    _mount_admin_web(app)
     return app
 
 

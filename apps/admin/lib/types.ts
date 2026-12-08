@@ -95,3 +95,38 @@ export interface Inquiry {
   user_email: string | null;
   user_status: string | null;
 }
+
+export interface UserBrief {
+  id: string;
+  email: string;
+  status: "active" | "withdrawn";
+  role: "user" | "admin";
+  created_at: string;
+  withdrawn_at: string | null;
+  profile_count: number;
+}
+
+export interface UserDetail extends UserBrief {
+  profiles: { id: string; nickname: string; relation: string; hour_unknown: boolean; created_at: string }[];
+  consents: { kind: string; version: string; agreed_at: string }[];
+  counts: { compat: number; saved: number; inquiries: number; inquiries_open: number };
+}
+
+export interface Stats {
+  users: { active: number; withdrawn: number; admins: number; new_today: number; new_7d: number };
+  profiles: number;
+  compatibility: number;
+  saved: number;
+  inquiries_open: number;
+  faqs_published: number;
+  contents: { draft: number; reviewed: number; published: number };
+  signups_daily: { date: string; count: number }[];
+}
+
+export const RELATION_LABEL: Record<string, string> = { self: "본인", family: "가족", friend: "친구", partner: "연인" };
+export const CONSENT_LABEL: Record<string, string> = {
+  terms: "이용약관",
+  privacy: "개인정보 처리방침",
+  marketing: "마케팅 수신",
+  ai_transfer: "AI 상담 국외 이전",
+};

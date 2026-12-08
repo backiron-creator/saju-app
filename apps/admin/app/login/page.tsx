@@ -22,7 +22,7 @@ export default function LoginPage() {
     try {
       saveTokens(await api("/auth/login", { method: "POST", json: { email, password } }));
       await api("/admin/me"); // 운영자 계정인지 확인
-      router.replace("/contents");
+      router.replace("/");
     } catch (err) {
       clearTokens();
       if (err instanceof ApiError && err.status === 403) setError("운영자 권한이 없는 계정이에요.");

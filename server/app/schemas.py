@@ -341,3 +341,46 @@ class InquiryPage(BaseModel):
 
 class InquiryAnswerIn(BaseModel):
     answer: str = Field(min_length=1, max_length=5000)
+
+
+class AdminUserBrief(BaseModel):
+    id: uuid.UUID
+    email: str
+    status: str
+    role: str
+    created_at: datetime
+    withdrawn_at: datetime | None
+    profile_count: int
+
+
+class AdminUserPage(BaseModel):
+    items: list[AdminUserBrief]
+    total: int
+    page: int
+    size: int
+
+
+class AdminUserProfile(BaseModel):
+    """운영자에게는 생년월일시를 보여 주지 않는다(최소 열람). 별칭·관계·등록일만."""
+    id: uuid.UUID
+    nickname: str
+    relation: str
+    hour_unknown: bool
+    created_at: datetime
+
+
+class AdminUserDetail(AdminUserBrief):
+    profiles: list[AdminUserProfile]
+    consents: list[dict]  # [{kind, version, agreed_at}]
+    counts: dict[str, int]  # compat, saved, inquiries, inquiries_open
+
+
+class AdminStats(BaseModel):
+    users: dict[str, int]  # active, withdrawn, admins, new_today, new_7d
+    profiles: int
+    compatibility: int
+    saved: int
+    inquiries_open: int
+    faqs_published: int
+    contents: dict[str, int]  # draft, reviewed, published
+    signups_daily: list[dict]  # [{date, count}] 최근 14일(한국 날짜)

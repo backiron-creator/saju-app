@@ -10,6 +10,8 @@ const MeContext = createContext<Me | null>(null);
 export const useMe = () => useContext(MeContext);
 
 const NAV = [
+  { href: "/", label: "현황" },
+  { href: "/users", label: "회원" },
   { href: "/contents", label: "운세 문장" },
   { href: "/contents/coverage", label: "문장 현황표" },
   { href: "/notices", label: "공지" },
@@ -22,7 +24,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
-  const isLogin = path === "/login";
+  const isLogin = path === "/login" || path === "/login/";
 
   useEffect(() => {
     if (isLogin) return;
@@ -47,7 +49,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         <nav className="side">
           <div className="brand">사주앱 운영자</div>
           {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className={path === n.href ? "active" : ""}>
+            <Link key={n.href} href={n.href} className={(path.replace(/\/$/, "") || "/") === n.href ? "active" : ""}>
               {n.label}
             </Link>
           ))}
