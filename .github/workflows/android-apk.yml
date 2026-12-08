@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       api_base_url:
-        description: "앱의 기본 서버 주소 (비워 두면 앱 안 '서버 주소' 화면에서 넣음). 예: https://saju-api.example.com/api/v1"
+        description: "앱의 기본 서버 주소 (비워 두면 운영 서버 https://saju.datawings.co.kr/api/v1). 앱 안 '서버 주소' 화면에서도 바꿀 수 있음"
         required: false
         default: ""
       publish_release:
@@ -49,7 +49,8 @@ jobs:
       - run: flutter pub get
       - name: build APK
         env:
-          API_BASE_URL: ${{ inputs.api_base_url }}
+          # 설치용 APK 는 회사 운영 서버를 기본으로 쓴다(docs/deploy-company-server.md)
+          API_BASE_URL: ${{ inputs.api_base_url || 'https://saju.datawings.co.kr/api/v1' }}
         run: |
           args=(--release --build-number "${{ github.run_number }}")
           if [ -n "$API_BASE_URL" ]; then args+=(--dart-define=API_BASE_URL="$API_BASE_URL"); fi
