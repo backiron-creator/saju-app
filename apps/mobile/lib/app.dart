@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/theme.dart';
+import 'features/compat/compat_screens.dart';
 import 'features/fortune/fortune_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/my/my_screens.dart';
@@ -54,7 +55,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/terms/:kind', builder: (_, s) => TermsScreen(kind: s.pathParameters['kind']!)),
       GoRoute(
         path: '/profile/new',
-        builder: (_, s) => ProfileFormScreen(first: s.uri.queryParameters['first'] == '1'),
+        builder: (_, s) => ProfileFormScreen(
+          first: s.uri.queryParameters['first'] == '1',
+          relation: s.uri.queryParameters['relation'],
+        ),
       ),
       GoRoute(path: '/profile/:id/edit', builder: (_, s) => ProfileFormScreen(editId: s.pathParameters['id'])),
       StatefulShellRoute.indexedStack(
@@ -78,6 +82,19 @@ final routerProvider = Provider<GoRouter>((ref) {
                 key: ValueKey(s.uri.queryParameters['field']),
                 field: s.uri.queryParameters['field'],
               ),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '/compat',
+              builder: (_, _) => const CompatScreen(),
+              routes: [
+                GoRoute(
+                  path: ':id',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, s) => CompatResultScreen(id: s.pathParameters['id']!),
+                ),
+              ],
             ),
           ]),
           StatefulShellBranch(routes: [
@@ -111,6 +128,7 @@ class _TabShell extends StatelessWidget {
             NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: '홈'),
             NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view), label: '사주'),
             NavigationDestination(icon: Icon(Icons.wb_sunny_outlined), selectedIcon: Icon(Icons.wb_sunny), label: '운세'),
+            NavigationDestination(icon: Icon(Icons.favorite_border), selectedIcon: Icon(Icons.favorite), label: '궁합'),
             NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: '마이'),
           ],
         ),

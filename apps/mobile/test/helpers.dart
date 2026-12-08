@@ -49,5 +49,28 @@ class FakeApi extends Api {
   }
 
   @override
+  Future<Compatibility> createCompatibility(String profileId, String partnerId, String relationType) async {
+    calls.add('compat:$profileId:$partnerId:$relationType');
+    _compatSeen = true;
+    return Compatibility.fromJson(fixture('compat_result'));
+  }
+
+  bool _compatSeen = false;
+
+  @override
+  Future<List<CompatBrief>> compatibilityList() async => _compatSeen
+      ? fixtureList('compat_list').map((e) => CompatBrief.fromJson((e as Map).cast())).toList()
+      : const [];
+
+  @override
+  Future<Compatibility> compatibility(String id) async => Compatibility.fromJson(fixture('compat_result'));
+
+  @override
+  Future<void> deleteCompatibility(String id) async {
+    calls.add('compat_delete:$id');
+    _compatSeen = false;
+  }
+
+  @override
   Future<List<Notice>> notices() async => const [];
 }

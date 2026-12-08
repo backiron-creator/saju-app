@@ -13,9 +13,12 @@ import 'birth_rules.dart';
 
 /// 출생 프로필 입력·수정. first=true 면 가입 직후 첫 입력(저장 후 바로 사주 원국으로).
 class ProfileFormScreen extends ConsumerStatefulWidget {
-  const ProfileFormScreen({super.key, this.editId, this.first = false});
+  const ProfileFormScreen({super.key, this.editId, this.first = false, this.relation});
   final String? editId;
   final bool first;
+
+  /// 미리 고를 관계(궁합 화면에서 상대를 추가할 때 'partner'). 이때는 홈에서 보는 프로필을 바꾸지 않는다.
+  final String? relation;
 
   @override
   ConsumerState<ProfileFormScreen> createState() => _ProfileFormScreenState();
@@ -33,7 +36,7 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
     super.initState();
     if (widget.editId == null) {
       _loaded = true;
-      if (!widget.first) _relation = 'family';
+      if (!widget.first) _relation = widget.relation ?? 'family';
     }
   }
 
@@ -76,13 +79,14 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
     try {
       final ctl = ref.read(profilesProvider.notifier);
       if (widget.editId == null) {
-        final p = await ctl.create(input);
+        final keepSelection = widget.relation != null;
+        final p = await ctl.create(input, select: !keepSelection);
         if (!mounted) return;
         if (widget.first) {
           context.go('/saju?welcome=1');
         } else {
-          ref.read(selectedProfileIdProvider.notifier).select(p.id);
-          context.pop();
+          if (!keepSelection) ref.read(selectedProfileIdProvider.notifier).select(p.id);
+          context.pop(p.id);
         }
       } else {
         await ctl.edit(widget.editId!, input);

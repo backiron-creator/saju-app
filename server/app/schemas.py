@@ -207,3 +207,51 @@ class ContentPage(BaseModel):
     total: int
     page: int
     size: int
+
+
+CompatRelation = Literal["lover", "spouse", "family", "friend", "business"]
+
+
+class CompatibilityIn(BaseModel):
+    profile_id: uuid.UUID
+    partner_profile_id: uuid.UUID
+    relation_type: CompatRelation
+
+
+class CompatibilityItem(BaseModel):
+    code: str
+    category: str  # 일간 | 일지 | 띠 | 오행
+    effect: Literal["good", "caution"]
+    points: float
+    title: str
+    text: str
+
+
+class CompatibilityOut(BaseModel):
+    id: uuid.UUID
+    profile_id: uuid.UUID
+    partner_profile_id: uuid.UUID
+    relation_type: str
+    relation_label: str
+    score: int
+    grade: str  # 상 | 중 | 하
+    summary: str
+    people: list[dict]
+    items: list[CompatibilityItem]
+    notes: list[str]
+    basis: str
+    disclaimer: str
+    rules_version: str
+    updated_at: datetime
+
+
+class CompatibilityBrief(BaseModel):
+    id: uuid.UUID
+    profile_id: uuid.UUID
+    partner_profile_id: uuid.UUID
+    nicknames: list[str]
+    relation_type: str
+    relation_label: str
+    score: int
+    grade: str
+    updated_at: datetime

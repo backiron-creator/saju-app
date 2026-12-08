@@ -139,6 +139,25 @@ class Api {
               query: {'period': period.name, 'date': ymd(date)})) as Map)
           .cast());
 
+  // ---- 궁합 ----
+
+  Future<Compatibility> createCompatibility(String profileId, String partnerId, String relationType) async =>
+      Compatibility.fromJson(((await _call('POST', '/compatibility', data: {
+        'profile_id': profileId,
+        'partner_profile_id': partnerId,
+        'relation_type': relationType,
+      })) as Map)
+          .cast());
+
+  Future<List<CompatBrief>> compatibilityList() async => ((await _call('GET', '/compatibility')) as List)
+      .map((e) => CompatBrief.fromJson((e as Map).cast()))
+      .toList();
+
+  Future<Compatibility> compatibility(String id) async =>
+      Compatibility.fromJson(((await _call('GET', '/compatibility/$id')) as Map).cast());
+
+  Future<void> deleteCompatibility(String id) => _call('DELETE', '/compatibility/$id');
+
   Future<List<Notice>> notices() async => ((await _call('GET', '/notices', auth: false)) as List)
       .map((e) => Notice.fromJson((e as Map).cast()))
       .toList();

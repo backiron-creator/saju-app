@@ -303,3 +303,85 @@ class Notice {
       j['title'] as String, j['body'] as String, j['pinned'] as bool? ?? false,
       DateTime.parse(j['created_at'] as String));
 }
+
+/// 궁합 관계 유형(서버 compatibility_rules.json 의 relation_types 와 같은 순서)
+const compatRelationKo = {
+  'lover': '연인',
+  'spouse': '부부',
+  'family': '가족',
+  'friend': '친구',
+  'business': '사업 파트너',
+};
+
+class CompatPerson {
+  const CompatPerson(this.nickname, this.dayStem, this.dayElement, this.animal, this.hourUnknown);
+  final String nickname, dayStem, dayElement, animal;
+  final bool hourUnknown;
+}
+
+class CompatItem {
+  const CompatItem(this.category, this.good, this.points, this.title, this.text);
+  final String category, title, text; // category: 일간 일지 띠 오행
+  final bool good;
+  final double points;
+}
+
+class Compatibility {
+  Compatibility({
+    required this.id,
+    required this.relationType,
+    required this.relationLabel,
+    required this.score,
+    required this.grade,
+    required this.summary,
+    required this.people,
+    required this.items,
+    required this.notes,
+    required this.basis,
+    required this.disclaimer,
+  });
+
+  final String id, relationType, relationLabel, grade, summary, basis, disclaimer;
+  final int score;
+  final List<CompatPerson> people;
+  final List<CompatItem> items;
+  final List<String> notes;
+
+  List<CompatItem> get strengths => items.where((i) => i.good).toList();
+  List<CompatItem> get cautions => items.where((i) => !i.good).toList();
+
+  factory Compatibility.fromJson(Map<String, dynamic> j) => Compatibility(
+        id: j['id'] as String,
+        relationType: j['relation_type'] as String,
+        relationLabel: j['relation_label'] as String,
+        score: (j['score'] as num).toInt(),
+        grade: j['grade'] as String,
+        summary: j['summary'] as String,
+        people: _l(j['people'])
+            .map((p) => CompatPerson(p['nickname'] as String, p['day_stem'] as String,
+                p['day_element'] as String, p['animal'] as String, p['hour_unknown'] as bool? ?? false))
+            .toList(),
+        items: _l(j['items'])
+            .map((i) => CompatItem(i['category'] as String, i['effect'] == 'good', (i['points'] as num).toDouble(),
+                i['title'] as String, i['text'] as String))
+            .toList(),
+        notes: ((j['notes'] as List?) ?? const []).cast<String>(),
+        basis: j['basis'] as String? ?? '',
+        disclaimer: j['disclaimer'] as String? ?? '운세는 참고용이며 전문 상담을 대신하지 않습니다.',
+      );
+}
+
+class CompatBrief {
+  const CompatBrief(this.id, this.nicknames, this.relationLabel, this.score, this.grade);
+  final String id, relationLabel, grade;
+  final List<String> nicknames;
+  final int score;
+
+  factory CompatBrief.fromJson(Map<String, dynamic> j) => CompatBrief(
+        j['id'] as String,
+        (j['nicknames'] as List).cast<String>(),
+        j['relation_label'] as String,
+        (j['score'] as num).toInt(),
+        j['grade'] as String,
+      );
+}

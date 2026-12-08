@@ -1,0 +1,77 @@
+{
+  "id": "6c0f3f0e-3b7a-4c55-9a0e-6f8e2f1d5a01",
+  "profile_id": "f26d8a60-ba60-4960-99b6-104380d399fa",
+  "partner_profile_id": "fbf09a02-518c-4a46-b677-266ee5cb4ed8",
+  "relation_type": "family",
+  "relation_label": "가족",
+  "score": 46,
+  "grade": "중",
+  "summary": "잘 맞는 부분과 맞춰 가야 할 부분이 고루 있는 사이예요. 주의할 점을 알고 대화하면 충분히 좋은 관계가 될 수 있어요.",
+  "people": [
+    {
+      "nickname": "나",
+      "day_stem": "경",
+      "day_element": "metal",
+      "day_branch": "진",
+      "year_branch": "오",
+      "animal": "말",
+      "elements": {
+        "wood": 0,
+        "fire": 2,
+        "earth": 2,
+        "metal": 3,
+        "water": 1
+      },
+      "hour_unknown": false
+    },
+    {
+      "nickname": "엄마",
+      "day_stem": "신",
+      "day_element": "metal",
+      "day_branch": "미",
+      "year_branch": "오",
+      "animal": "말",
+      "elements": {
+        "wood": 0,
+        "fire": 2,
+        "earth": 1,
+        "metal": 3,
+        "water": 0
+      },
+      "hour_unknown": true
+    }
+  ],
+  "items": [
+    {
+      "code": "day_stem:비화",
+      "category": "일간",
+      "effect": "good",
+      "points": 4.0,
+      "title": "일간의 기운이 같아요",
+      "text": "두 사람 모두 일간이 금(쇠) 기운이에요. 생각과 속도가 비슷해 말이 잘 통하지만, 고집이 부딪칠 때는 한 걸음 물러서 주면 좋아요."
+    },
+    {
+      "code": "year_branch:형",
+      "category": "띠",
+      "effect": "caution",
+      "points": -6.0,
+      "title": "띠가 형이에요",
+      "text": "나님(말띠)과 엄마님(말띠)의 띠는 형 관계예요. 사소한 말이 서운함으로 번지기 쉬우니 표현을 부드럽게 해 주세요."
+    },
+    {
+      "code": "elements:both_missing:wood",
+      "category": "오행",
+      "effect": "caution",
+      "points": -2.0,
+      "title": "두 사람 모두 목(나무) 기운이 없어요",
+      "text": "두 사람 사주에 모두 목(나무) 기운이 없어요. 같은 약점을 공유하니 그 부분은 주변의 도움을 받는 것도 좋아요."
+    }
+  ],
+  "notes": [
+    "엄마님은 태어난 시간을 몰라 오행은 시주를 뺀 6글자로 셌어요."
+  ],
+  "basis": "두 사람의 일간, 일지, 띠(연지), 오행 분포를 비교해 정한 규칙으로 점수를 냈어요. 궁합은 참고용이며 관계를 결정하지 않아요.",
+  "disclaimer": "운세는 참고용이며 전문 상담을 대신하지 않습니다.",
+  "rules_version": "draft-2026-12-08",
+  "updated_at": "2026-12-08T07:57:31.941661Z"
+}
