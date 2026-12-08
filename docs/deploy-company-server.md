@@ -9,7 +9,9 @@
 |---|---|
 | db | 가입자·프로필을 저장하는 PostgreSQL. 밖에서는 접속할 수 없음 |
 | api | 사주 계산 서버 |
-| caddy | `https://` 주소와 보안 인증서(무료, 자동 갱신)를 맡음 |
+| https | `https://` 주소와 보안 인증서(무료, 자동 갱신). 서버에 **이미 nginx 가 있으면 그 nginx 에 새 주소 하나만 붙이고**, 없으면 Caddy 를 함께 띄움 |
+
+> 이미 nginx 로 다른 사이트를 운영 중이어도 괜찮습니다. 설치 스크립트는 nginx 에 **새 설정 파일 하나**(`saju-api.conf`)만 추가하고, 기존 사이트 설정 파일은 건드리지 않습니다. 추가하기 전에 물어보고, `nginx -t` 검사에 실패하면 그 파일을 바로 지워서 기존 사이트는 그대로 둡니다.
 
 ---
 
@@ -18,11 +20,9 @@
 - [ ] 서버에 접속할 **계정과 비밀번호**(또는 키), 서버 **외부 IP**
 - [ ] 그 계정이 `sudo` 를 쓸 수 있음
 - [ ] 회사 방화벽에서 이 서버의 **80번, 443번 포트**가 인터넷 쪽으로 열려 있음
-  (80번은 인증서 발급 확인용, 443번은 앱 접속용입니다. 8000번은 열 필요 없습니다)
-- [ ] (있으면) 회사 도메인에 `saju.회사도메인.co.kr` 같은 주소를 만들어 서버 IP 로 연결.
-  없으면 `IP.sslip.io` 형태의 무료 주소를 자동으로 씁니다.
-
-> 서버에서 이미 웹사이트가 80·443 번을 쓰고 있다면 맨 아래 **포트가 이미 쓰이고 있을 때**를 먼저 보세요.
+  (이미 nginx 로 웹사이트를 운영 중이면 열려 있을 가능성이 큽니다. 8000번 같은 다른 포트는 열 필요 없습니다)
+- [ ] (있으면) 회사 도메인에 `saju.회사도메인.co.kr` 같은 **새 주소**를 만들어 서버 IP 로 연결(DNS A 레코드).
+  기존 사이트 주소를 그대로 쓰면 안 됩니다. 새 주소가 없으면 `IP.sslip.io` 형태의 무료 주소를 자동으로 씁니다.
 
 ## 1. 서버에 접속하기
 
@@ -66,10 +66,19 @@ sudo bash infra/setup-prod.sh
 스크립트가 차례로 해 줍니다.
 
 1. Docker 확인
-2. 80·443 번 포트가 비어 있는지 확인
-3. 비밀값 파일 `infra/.env` 자동 생성(비밀번호·암호화 키)
-4. 주소 묻기 — 회사 도메인 주소가 있으면 입력, **없으면 그냥 Enter**(예: `203-0-113-7.sslip.io`)
-5. 서버 켜고 HTTPS 접속 확인 (처음엔 5~10분)
+2. 비밀값 파일 `infra/.env` 자동 생성(비밀번호·암호화 키)
+3. HTTPS 방식 고르기 — nginx 가 80·443 을 쓰고 있으면 **nginx 방식**, 비어 있으면 Caddy
+4. 주소 묻기 — 회사 도메인에 새 주소를 만들었으면 입력, **없으면 그냥 Enter**(예: `203-0-113-7.sslip.io`)
+5. DB 와 API 켜기 (처음엔 5~10분). API 는 서버 안(`127.0.0.1:8000`, 쓰이고 있으면 8001…)에서만 열립니다
+6. (nginx 방식) 아래처럼 물어보면 `y` 를 누릅니다.
+
+   ```
+   추가할 파일: /etc/nginx/sites-available/saju-api.conf  (이 주소로 오는 요청만 받음)
+   nginx 에 이 파일을 추가하고 다시 읽게 할까요? [y/N]:
+   ```
+
+   그러면 `nginx -t` 로 설정을 검사하고(실패하면 파일을 지우고 멈춤), 기존 사이트를 끊지 않고 nginx 를 다시 읽게 한 뒤,
+   무료 인증서 도구 `certbot` 을 (없으면 설치하고) 이 새 주소에만 HTTPS 인증서를 받습니다. 인증서는 자동으로 갱신됩니다.
 
 마지막에 이렇게 나오면 끝입니다.
 
@@ -142,16 +151,21 @@ sudo bash infra/backup-prod.sh   # 지금 한 번 해 보기 → "백업: infra/
 
 | 증상 | 확인할 것 |
 |---|---|
-| "80 또는 443 번 포트를 다른 프로그램이 쓰고 있습니다" | 아래 **포트가 이미 쓰이고 있을 때** |
-| "https://…/healthz 에 접속하지 못했습니다" | 회사 방화벽(또는 클라우드 보안그룹)에서 80·443 이 인터넷 쪽으로 열려 있는지. 서버 안 방화벽도 확인: `sudo ufw allow 80,443/tcp` 또는 `sudo firewall-cmd --add-service={http,https} --permanent && sudo firewall-cmd --reload` 뒤 `sudo bash infra/setup-prod.sh` 다시 실행 |
-| 회사 도메인 주소로 인증서가 안 받아짐 | 그 주소가 서버 IP 를 가리키는지(`nslookup 주소`), DNS 바꾼 직후라면 30분쯤 뒤 다시 실행 |
+| "80·443 번 포트를 nginx 가 아닌 프로그램이 쓰고 있습니다" | 화면에 나온 내용을 Claude 에게 보내 주세요(Apache 등은 설정을 따로 맞춰야 함) |
+| "nginx 설정 검사에 실패해 방금 추가한 파일을 지웠습니다" | 기존 사이트는 그대로입니다. 화면의 `[emerg]` 줄을 Claude 에게 보내 주세요 |
+| "인증서를 받지 못했습니다" | 주소가 이 서버 IP 를 가리키는지(`nslookup 주소`), 회사 방화벽에서 80 번이 인터넷 쪽으로 열려 있는지. DNS 를 바꾼 직후라면 30분쯤 뒤 `sudo bash infra/setup-prod.sh` 다시 실행 |
+| "https://…/healthz 에 접속하지 못했습니다" | 회사 방화벽(또는 클라우드 보안그룹)에서 443 이 열려 있는지. 서버 안 방화벽: `sudo ufw allow 80,443/tcp` 또는 `sudo firewall-cmd --add-service={http,https} --permanent && sudo firewall-cmd --reload` |
+| "nginx 명령을 찾지 못했습니다" | nginx 가 Docker 안에서 돌고 있는 경우입니다. Claude 에게 알려 주세요 |
 | 앱에서 "연결하지 못했어요" | 주소 앞에 `https://` 를 넣었는지, 휴대폰 브라우저로 `/healthz` 가 열리는지 |
 | `permission denied ... docker.sock` | 명령 앞에 `sudo` 를 붙이기 |
 
-## 포트가 이미 쓰이고 있을 때
+## nginx 에 붙인 것을 되돌리려면
 
-회사 서버에서 다른 웹사이트(nginx, Apache 등)가 이미 80·443 을 쓰고 있으면 Caddy 를 함께 띄울 수 없습니다. 이때는 IT 담당자에게 이렇게 부탁하세요.
+기존 사이트에는 영향이 없지만, 사주앱 주소를 nginx 에서 빼고 싶을 때:
 
-> "`saju.회사도메인.co.kr` 로 들어오는 요청을 이 서버의 `127.0.0.1:8000` 으로 넘겨(reverse proxy) 주세요. HTTPS 인증서도 붙여 주세요."
+```bash
+sudo rm -f /etc/nginx/sites-enabled/saju-api.conf /etc/nginx/sites-available/saju-api.conf /etc/nginx/conf.d/saju-api.conf
+sudo nginx -t && sudo systemctl reload nginx
+```
 
-그리고 `infra/docker-compose.prod.yml` 에서 `caddy` 부분을 빼고 api 에 `ports: ["127.0.0.1:8000:8000"]` 를 넣어야 하니, 이 경우는 Claude 에게 말해 주시면 설정을 바꿔 드립니다.
+다시 붙이려면 `sudo bash infra/setup-prod.sh` 를 실행하면 됩니다.
