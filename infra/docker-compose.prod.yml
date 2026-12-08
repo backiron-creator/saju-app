@@ -1,4 +1,7 @@
-# 운영 서버(회사 리눅스 서버)용: PostgreSQL + API + Caddy(HTTPS 자동 인증서).
+# 운영 서버(회사 리눅스 서버)용: PostgreSQL + API (+ 80·443 이 비어 있을 때만 Caddy).
+# HTTPS 는 두 방식 중 하나(infra/setup-prod.sh 가 자동으로 고름):
+#   nginx 방식: 서버에 이미 nginx 가 있으면 그 nginx 에 새 주소 하나를 붙여 127.0.0.1:API_PORT 로 넘긴다.
+#   caddy 방식: 80·443 이 비어 있으면 Caddy 를 함께 띄운다(infra/.env 의 COMPOSE_PROFILES=caddy).
 # 처음 설치는 안내서 docs/deploy-company-server.md 를 따라 infra/setup-prod.sh 로 한다.
 #   업데이트: git pull && docker compose -f infra/docker-compose.prod.yml --env-file infra/.env up -d --build
 # 비밀값은 infra/.env 에만 있다(저장소에 올리지 않음). SAJU_BIRTH_ENC_KEY 를 잃거나 바꾸면
@@ -30,14 +33,17 @@ services:
       SAJU_JWT_SECRET: ${SAJU_JWT_SECRET:?infra/.env 에 SAJU_JWT_SECRET 이 없습니다}
       SAJU_INPUT_HASH_KEY: ${SAJU_INPUT_HASH_KEY:?infra/.env 에 SAJU_INPUT_HASH_KEY 가 없습니다}
       SAJU_BIRTH_ENC_KEY: ${SAJU_BIRTH_ENC_KEY:?infra/.env 에 SAJU_BIRTH_ENC_KEY 가 없습니다}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"   # 서버 안에서만 열림(밖에서는 nginx/Caddy 의 HTTPS 로만)
     depends_on:
       db: {condition: service_healthy}
     restart: always
 
   caddy:
     image: caddy:2
+    profiles: [caddy]
     environment:
-      SITE_ADDRESS: ${SITE_ADDRESS:?infra/.env 에 SITE_ADDRESS 가 없습니다}
+      SITE_ADDRESS: ${SITE_ADDRESS:-}
     ports:
       - "80:80"     # 인증서 발급 확인용
       - "443:443"   # 앱이 접속하는 HTTPS
