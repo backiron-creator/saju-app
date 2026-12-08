@@ -107,3 +107,43 @@ def test_cache_follows_engine_version(client, auth, monkeypatch):
     monkeypatch.setattr("app.services.fortune.compute", lambda *a, **k: calls.append(1) or real(*a, **k))
     assert client.get(url, headers=auth).status_code == 200
     assert calls, "엔진 버전이 바뀌면 운세 캐시를 다시 만들어야 해요"
+
+
+def test_year_has_theme_and_twelve_months():
+    y = fortune.compute(NATAL, "year", date(2027, 6, 1))
+    assert y["ganzhi"] == "정미" and y["theme_key"] == f"yearly_theme:{y['ten_god']}"
+    ms = y["months"]
+    assert [m["month"] for m in ms] == list(range(1, 13))
+    # 1월 15일은 아직 입춘 전이라 전해(병오년)의 축월, 2월부터 정미년 인월(임인)
+    assert ms[0]["ganzhi"] == "신축" and ms[1]["ganzhi"] == "임인" and ms[11]["ganzhi"] == "임자"
+    for m in ms:
+        assert 0 <= m["total"] <= 100 and m["grade"] in ("상", "중", "하")
+        assert m["content_key"] == f"yearly_month:{m['ten_god']}:{m['grade']}"
+    assert "months" not in fortune.compute(NATAL, "month", date(2027, 6, 1))
+
+
+def test_year_api_returns_theme_and_month_texts(client, auth, engine):
+    pid = client.post("/api/v1/profiles", json=BASE, headers=auth).json()["id"]
+    y = fortune.compute(NATAL, "year", date(2027, 1, 1))
+    _add(engine, y["theme_key"] + ":1", "한 해 주제")
+    m3 = y["months"][2]
+    _add(engine, m3["content_key"] + ":1", "3월 문장")
+    r = client.get(f"/api/v1/profiles/{pid}/fortunes?period=year&date=2027-01-01", headers=auth).json()
+    assert r["theme"] == "한 해 주제"
+    assert len(r["months"]) == 12 and r["months"][2]["text"] == "3월 문장"
+    assert all(m["text"] in (None, "3월 문장") for m in r["months"])
+    day = client.get(f"/api/v1/profiles/{pid}/fortunes?period=day&date=2027-01-01", headers=auth).json()
+    assert day["theme"] is None and day["months"] is None
+
+
+def test_old_year_cache_is_rebuilt_with_months(client, auth, engine):
+    pid = client.post("/api/v1/profiles", json=BASE, headers=auth).json()["id"]
+    client.get(f"/api/v1/profiles/{pid}/fortunes?period=year&date=2027-01-01", headers=auth)
+    with Session(engine) as s:  # 예전 모양(months 없음, format 없음)의 캐시로 되돌려 놓기
+        c = s.scalar(select(FortuneCache).where(FortuneCache.period == "year"))
+        old = {k: v for k, v in c.result.items() if k not in ("months", "theme_key")}
+        old["_stamp"] = {k: v for k, v in old["_stamp"].items() if k != "format"}
+        c.result = old
+        s.commit()
+    r = client.get(f"/api/v1/profiles/{pid}/fortunes?period=year&date=2027-01-01", headers=auth).json()
+    assert len(r["months"]) == 12

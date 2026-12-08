@@ -11,14 +11,15 @@ from app.models import Content
 from app.services.fortune import CONTENT_CATEGORY, GRADE_KO, weights
 
 CSV = Path(__file__).resolve().parents[1] / "content" / "fortune_drafts.csv"
+NEWYEAR_CSV = CSV.with_name("newyear_drafts.csv")  # 신년운세: 한 해 주제·분야·달별
 TARGET = 3  # 운영자 웹 현황표의 칸당 목표 변형 수
 # 단정하거나 겁주는 말, 의료·투자 조언으로 읽힐 말은 쓰지 않는다
 BANNED = ("반드시", "틀림없", "확실히", "무조건", "대박", "망하", "사고가 난", "병에 걸", "진단", "처방",
           "주식", "코인", "투자하세요", "소송")
 
 
-def rows():
-    with open(CSV, encoding="utf-8") as f:
+def rows(path=CSV):
+    with open(path, encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 
@@ -58,3 +59,20 @@ def test_import_as_draft_and_idempotent(engine, monkeypatch, capsys):
     assert "건너뜀 495건" in capsys.readouterr().out
     with Session() as s:
         assert s.scalar(select(func.count()).select_from(Content)) == 495
+
+
+def test_newyear_csv_fills_every_cell():
+    tgs = list(weights()["ten_god"])
+    fields = list(weights()["fields"].values())
+    grades = list(GRADE_KO.values())
+    expected = {f"yearly_theme:{tg}:1" for tg in tgs}
+    expected |= {f"yearly:{tg}:{f}:{g}:1" for tg in tgs for f in fields for g in grades}
+    expected |= {f"yearly_month:{tg}:{g}:1" for tg in tgs for g in grades}
+    r = rows(NEWYEAR_CSV)
+    keys = [x["key"] for x in r]
+    assert len(keys) == len(set(keys)) == 190 and set(keys) == expected
+    bodies = [x["body"] for x in r] + [x["body"] for x in rows()]
+    assert len(set(bodies)) == len(bodies), "같은 문장이 두 번 들어감"
+    for x in r:
+        assert x["category"] == CONTENT_CATEGORY
+        assert 10 <= len(x["body"]) <= 120 and not any(w in x["body"] for w in BANNED), x["key"]

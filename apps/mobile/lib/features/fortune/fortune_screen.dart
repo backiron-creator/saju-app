@@ -11,18 +11,20 @@ import '../home/profile_chips.dart';
 import '../saju/saju_screens.dart' show NoProfile;
 import 'period_math.dart';
 
-/// 운세 탭: 위쪽 기간 탭(오늘·주간·월간·연간), 날짜 이동, 같은 카드 구조 재사용
+/// 운세 탭: 위쪽 기간 탭(오늘·주간·월간·신년), 날짜 이동, 같은 카드 구조 재사용
 class FortuneScreen extends ConsumerStatefulWidget {
-  const FortuneScreen({super.key, this.field});
+  const FortuneScreen({super.key, this.field, this.period, this.date});
   final String? field; // 홈 바로가기에서 온 분야(강조)
+  final Period? period; // 홈 바로가기에서 정한 기간(예: 신년운세)
+  final DateTime? date;
 
   @override
   ConsumerState<FortuneScreen> createState() => _FortuneScreenState();
 }
 
 class _FortuneScreenState extends ConsumerState<FortuneScreen> {
-  Period _period = Period.day;
-  late DateTime _date = todayKst();
+  late Period _period = widget.period ?? Period.day;
+  late DateTime _date = widget.date ?? todayKst();
 
   Future<void> _save(String profileId, DateTime date) async {
     try {
@@ -76,7 +78,7 @@ class _FortuneScreenState extends ConsumerState<FortuneScreen> {
                 ),
                 Expanded(
                   child: Column(children: [
-                    Text(periodLabel(_period, date),
+                    Text(_period == Period.year ? '${periodLabel(_period, date)} 신년운세' : periodLabel(_period, date),
                         textAlign: TextAlign.center,
                         style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                     if (!isCurrentPeriod(_period, date, today))
@@ -128,6 +130,7 @@ class FortuneView extends StatelessWidget {
       ...f.sections.where((s) => s.field != highlight),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (f.theme != null) ...[_ThemeCard(f: f), const SizedBox(height: 12)],
       _Header(f: f),
       if (f.days.isNotEmpty) ...[const SizedBox(height: 12), _WeekStrip(days: f.days)],
       const SizedBox(height: 12),
@@ -136,6 +139,10 @@ class FortuneView extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 10),
           child: ScoreCard(section: s, highlighted: s.field == highlight),
         ),
+      if (f.months.isNotEmpty) ...[
+        const SectionTitle('달별 흐름'),
+        _MonthList(months: f.months),
+      ],
       const SizedBox(height: 6),
       DisclaimerBanner(text: f.disclaimer),
     ]);
@@ -162,6 +169,67 @@ class _Header extends StatelessWidget {
       decoration: BoxDecoration(color: AppColors.goldSoft, borderRadius: BorderRadius.circular(12)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         for (final l in lines) Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text(l)),
+      ]),
+    );
+  }
+}
+
+/// 신년운세 맨 위: 그해 기운(십성)으로 본 한 해 주제
+class _ThemeCard extends StatelessWidget {
+  const _ThemeCard({required this.f});
+  final Fortune f;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        key: const Key('year_theme'),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(14)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${f.periodKey}년, ${f.tenGod}의 해',
+              style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800, fontSize: 18)),
+          const SizedBox(height: 8),
+          Text(f.theme!, style: const TextStyle(color: Colors.white, height: 1.5)),
+        ]),
+      );
+}
+
+/// 신년운세 1~12월. 가장 좋은 달은 금색으로 표시
+class _MonthList extends StatelessWidget {
+  const _MonthList({required this.months});
+  final List<FortuneMonth> months;
+
+  @override
+  Widget build(BuildContext context) {
+    final best = months.map((m) => m.total).reduce((a, b) => a > b ? a : b);
+    return Card(
+      child: Column(children: [
+        for (final m in months)
+          Container(
+            key: Key('month_${m.month}'),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: m.total == best ? AppColors.goldSoft : null,
+              border: m.month == 12 ? null : const Border(bottom: BorderSide(color: Color(0xFFEDE8DC))),
+            ),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(
+                width: 52,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${m.month}월', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text(m.ganzhi, style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                ]),
+              ),
+              Expanded(
+                child: Text(m.text ?? fallbackLine(m.grade),
+                    style: TextStyle(height: 1.4, color: m.text == null ? Colors.black54 : Colors.black87)),
+              ),
+              const SizedBox(width: 8),
+              Column(children: [
+                Text('${m.total}', style: TextStyle(fontWeight: FontWeight.w800, color: gradeColor(m.grade))),
+                GradeBadge(m.grade),
+              ]),
+            ]),
+          ),
       ]),
     );
   }

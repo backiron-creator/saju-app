@@ -78,6 +78,8 @@ API 문서: http://localhost:8000/docs
 - 콘텐츠 키: `daily:식신:재물:상`, `monthly:…`, `yearly:…`, 주간은 `weekly:재물:상`. 변형은 키 뒤에 `:1`, `:2` …
 - 같은 키 변형이 여럿이면 hash(프로필 + 기간 + 분야)로 고름 → 다시 열어도 같음
 - 월간·연간 전용 문장이 없으면 같은 십성·분야·등급의 daily 문장을 씀. 문장이 아예 없으면 `text: null`
+- 연간(앱의 '신년운세')은 `theme`(그해 세운 십성의 한 해 주제, `yearly_theme:<십성>`)과 `months`(양력 1~12월, 그달 15일 월건 기준.
+  점수 = 월운 70% + 세운 총운 30%, 문장 키 `yearly_month:<십성>:<등급>`)를 함께 준다. 다른 기간은 둘 다 null
 - `fortune_cache` 에 점수를 저장하고, 원국이나 가중치 버전이 바뀌면 다시 계산
 
 ## 운영 도구
@@ -88,6 +90,7 @@ python -m app.cli import-contents contents.csv        # category,key,body CSV �
 ```
 
 운세 문장 초안은 `content/fortune_drafts.csv` 에 있다(오늘의 운세 십성 10 × 분야 5 × 등급 3 × 3개 = 450개, 주간 분야 5 × 등급 3 × 3개 = 45개).
+신년운세 초안은 `content/newyear_drafts.csv`(한 해 주제 10 + 연간 십성 10 × 분야 5 × 등급 3 = 150 + 달별 십성 10 × 등급 3 = 30, 모두 190개).
 `python -m app.cli import-contents content/fortune_drafts.csv` 로 넣으면 모두 draft 로 들어가고, 이미 있는 키는 건너뛴다.
 운영자 웹에서 검수 → 게시해야 앱에 나온다. 월간·연간은 전용 문장이 없으면 같은 칸의 daily 문장을 쓰므로, daily 문장에는 '오늘'처럼 기간을 가리키는 말을 쓰지 않는다.
 

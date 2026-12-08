@@ -230,7 +230,7 @@ extension PeriodLabel on Period {
         Period.day: '오늘',
         Period.week: '주간',
         Period.month: '월간',
-        Period.year: '연간',
+        Period.year: '신년',
       }[this]!;
 }
 
@@ -248,6 +248,14 @@ class FortuneDay {
   final int total;
 }
 
+/// 신년운세의 달별 흐름(양력 1~12월)
+class FortuneMonth {
+  const FortuneMonth(this.month, this.ganzhi, this.tenGod, this.total, this.grade, this.text);
+  final int month, total;
+  final String ganzhi, tenGod, grade;
+  final String? text;
+}
+
 class Fortune {
   Fortune({
     required this.period,
@@ -258,6 +266,8 @@ class Fortune {
     required this.days,
     required this.sections,
     required this.disclaimer,
+    this.theme,
+    this.months = const [],
   });
 
   final String period, periodKey, tenGod, disclaimer;
@@ -265,6 +275,8 @@ class Fortune {
   final List<Map<String, dynamic>> interactions; // {relation, with, branch}
   final List<FortuneDay> days; // 주간만
   final List<FortuneSection> sections;
+  final String? theme; // 신년운세만: 한 해 주제 문장
+  final List<FortuneMonth> months; // 신년운세만
 
   FortuneSection? section(String field) {
     for (final s in sections) {
@@ -289,6 +301,11 @@ class Fortune {
                 s['text'] as String?))
             .toList(),
         disclaimer: j['disclaimer'] as String? ?? '운세는 참고용이며 전문 상담을 대신하지 않습니다.',
+        theme: j['theme'] as String?,
+        months: _l(j['months'])
+            .map((m) => FortuneMonth((m['month'] as num).toInt(), m['ganzhi'] as String, m['ten_god'] as String,
+                (m['total'] as num).toInt(), m['grade'] as String, m['text'] as String?))
+            .toList(),
       );
 }
 
