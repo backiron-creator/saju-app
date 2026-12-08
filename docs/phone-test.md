@@ -77,6 +77,4 @@ GitHub 가 자동으로 설치 파일을 만들어 둡니다.
 
 ## 컴퓨터를 켜 두지 않고 쓰려면
 
-인터넷에 서버를 올려야 합니다(호스팅 업체 계정 필요, 소액 비용이 들 수 있음). 서버는 `server/Dockerfile` 로 어디든 올릴 수 있게 준비해 두었습니다.
-올린 뒤에는 앱의 서버 주소에 `https://올린-주소` 만 넣으면 되고, Actions 에서 APK 를 만들 때 서버 주소 칸에 넣으면 처음부터 그 주소로 연결됩니다.
-그때는 `SAJU_ENV=staging` 과 비밀값(`server/.env.example` 참고)을 꼭 새로 만들어 넣어야 합니다.
+24시간 켜져 있는 회사 리눅스 서버에 올리는 방법: [deploy-company-server.md](deploy-company-server.md)

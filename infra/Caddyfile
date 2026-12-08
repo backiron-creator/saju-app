@@ -1,0 +1,6 @@
+# SITE_ADDRESS(예: api.회사도메인.co.kr 또는 1-2-3-4.sslip.io)로 HTTPS 인증서를 자동으로 받아
+# 모든 요청을 API 로 넘긴다. http 로 들어오면 https 로 돌려보낸다.
+{$SITE_ADDRESS} {
+	encode gzip
+	reverse_proxy api:8000
+}

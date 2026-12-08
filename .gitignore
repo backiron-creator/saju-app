@@ -8,3 +8,5 @@ build/
 dist/
 *.bsp
 .env
+infra/.env
+infra/backups/
