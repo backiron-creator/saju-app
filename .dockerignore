@@ -4,7 +4,11 @@
 **/.pytest_cache
 **/.venv
 **/.env
-apps/
+apps/*
+!apps/admin
+apps/admin/.next
+apps/admin/out
+apps/admin/tsconfig.tsbuildinfo
 docs/
 **/tests/
 **/node_modules

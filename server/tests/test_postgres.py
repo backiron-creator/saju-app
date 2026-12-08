@@ -91,4 +91,11 @@ def test_api_flow_on_postgres(pg):
         iq = client.post("/api/v1/inquiries", headers=h, json={"category": "기타", "title": "t", "body": "b"})
         assert iq.status_code == 201, iq.text
         assert client.get("/api/v1/notices").status_code == 200
+        with eng.begin() as conn:  # 운영자 회원 조회·현황(citext LIKE, 시간대 있는 날짜)
+            conn.execute(text("UPDATE users SET role='admin' WHERE email='pg@example.com'"))
+        users = client.get("/api/v1/admin/users?q=PG@", headers=h).json()
+        assert users["total"] == 1 and users["items"][0]["profile_count"] == 1
+        assert client.get(f"/api/v1/admin/users/{users['items'][0]['id']}", headers=h).json()["counts"]["inquiries_open"] == 1
+        st = client.get("/api/v1/admin/stats", headers=h).json()
+        assert st["users"]["new_today"] == 1 and st["signups_daily"][-1]["count"] == 1
         assert client.delete("/api/v1/me", headers=h).status_code == 204

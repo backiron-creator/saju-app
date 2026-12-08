@@ -117,6 +117,9 @@ sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec 
 
 문장은 초안(draft)으로 들어가서, 운영자 웹에서 검수·게시해야 앱에 나옵니다.
 
+**운영자 웹**은 따로 설치할 것 없이 같은 주소의 `/admin/` 에서 열립니다(예: `https://saju.datawings.co.kr/admin/`).
+위에서 운영자로 만든 계정으로 로그인하세요. 운영자가 아닌 계정은 "운영자 권한이 없는 계정이에요"라고 나옵니다.
+
 ## 8. 매일 자동 백업
 
 새벽 4시마다 DB 를 `infra/backups/` 에 백업하고 14일 지난 것은 지웁니다.

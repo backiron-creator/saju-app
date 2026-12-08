@@ -61,8 +61,12 @@ API 문서: http://localhost:8000/docs
 | PUT·DELETE | /admin/faqs/{id} | FAQ 수정·숨기기·순서·삭제 (운영자) |
 | GET | /admin/inquiries?status=open\|answered | 문의 목록(답변 대기는 오래된 것부터, 가입 이메일 포함) (운영자) |
 | PUT | /admin/inquiries/{id}/answer | 문의 답변 달기·고치기 (운영자) |
+| GET | /admin/users?q=&status= | 회원 목록(이메일 검색, 프로필 수) (운영자) |
+| GET | /admin/users/{id} | 회원 상세: 프로필(생년월일 없이)·동의·이용 수. 열 때마다 작업 기록 `user.view` (운영자) |
+| GET | /admin/stats | 첫 화면 현황: 회원·최근 14일 가입(한국 날짜)·궁합·보관함·답변 대기 문의 (운영자) |
 
-운영자 웹은 `apps/admin` ([README](../apps/admin/README.md)).
+운영자 웹은 `apps/admin` ([README](../apps/admin/README.md)). 운영 이미지(`server/Dockerfile`)는 운영자 웹을 정적 파일로 만들어
+`/srv/admin-web` 에 넣고, API 서버가 같은 주소의 `/admin/` 으로 내보낸다(`SAJU_ADMIN_DIR`, 없으면 꺼짐).
 
 ## 운세
 

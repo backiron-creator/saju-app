@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+import uuid
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy import func, or_, select
@@ -11,9 +12,11 @@ from sqlalchemy.orm import Session
 
 from ...core.errors import AppError
 from ...db import get_db
-from ...models import AdminAuditLog, Content, Faq, Inquiry, Notice, User
+from ...models import (
+    AdminAuditLog, CompatibilityReport, Consent, Content, Faq, Inquiry, Notice, Profile, SavedItem, User,
+)
 from ...schemas import (
-    AdminMe, AuditLogOut, AuditLogPage, ContentIn, ContentOut, ContentPage, ContentPut, FaqAdminOut, FaqIn,
+    AdminMe, AdminStats, AdminUserBrief, AdminUserDetail, AdminUserPage, AdminUserProfile, AuditLogOut, AuditLogPage, ContentIn, ContentOut, ContentPage, ContentPut, FaqAdminOut, FaqIn,
     FaqPut, InquiryAdminOut, InquiryAnswerIn, InquiryPage, NoticeAdminOut, NoticeIn, NoticeOut, NoticePut,
 )
 from .support import inquiry_out
@@ -287,3 +290,90 @@ def answer_inquiry(inquiry_id: int, body: InquiryAnswerIn, admin: User = Depends
     _audit(db, admin, "inquiry.answer", "inquiry", i.id)
     db.commit()
     return _inquiry_admin_out(i, db.get(User, i.user_id))
+
+
+# ---- 회원·이용 현황 (설계서 ADM-01) ----
+# 운영자도 출생정보(생년월일시)는 보지 않는다. 계정 상태와 개수만 본다.
+
+def _count(db: Session, model, *cond) -> int:
+    return db.scalar(select(func.count()).select_from(model).where(*cond)) or 0
+
+
+@router.get("/users", response_model=AdminUserPage)
+def list_users(
+    q: str | None = Query(None, description="이메일에 들어간 글자"),
+    status: str | None = Query(None, description="active | withdrawn"),
+    page: int = Query(1, ge=1),
+    size: int = Query(50, ge=1, le=200),
+    admin: User = Depends(admin_user),
+    db: Session = Depends(get_db),
+):
+    cond = []
+    if q:
+        cond.append(User.email.like(f"%{q.strip().lower()}%"))
+    if status:
+        cond.append(User.status == status)
+    total = _count(db, User, *cond)
+    pc = (select(Profile.user_id, func.count().label("n")).group_by(Profile.user_id).subquery())
+    rows = db.execute(select(User, func.coalesce(pc.c.n, 0)).outerjoin(pc, pc.c.user_id == User.id).where(*cond)
+                      .order_by(User.created_at.desc()).offset((page - 1) * size).limit(size))
+    items = [AdminUserBrief(id=u.id, email=u.email, status=u.status, role=u.role, created_at=u.created_at,
+                            withdrawn_at=u.withdrawn_at, profile_count=n) for u, n in rows]
+    return AdminUserPage(items=items, total=total, page=page, size=size)
+
+
+@router.get("/users/{user_id}", response_model=AdminUserDetail)
+def get_user(user_id: uuid.UUID, admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    u = db.get(User, user_id)
+    if u is None:
+        raise AppError(404, "USER_NOT_FOUND", "회원을 찾을 수 없어요.")
+    profiles = db.scalars(select(Profile).where(Profile.user_id == u.id).order_by(Profile.created_at)).all()
+    consents = db.scalars(select(Consent).where(Consent.user_id == u.id).order_by(Consent.agreed_at)).all()
+    _audit(db, admin, "user.view", "user", u.id)  # 개인정보 열람 기록
+    db.commit()
+    return AdminUserDetail(
+        id=u.id, email=u.email, status=u.status, role=u.role, created_at=u.created_at,
+        withdrawn_at=u.withdrawn_at, profile_count=len(profiles),
+        profiles=[AdminUserProfile(id=p.id, nickname=p.nickname, relation=p.relation, hour_unknown=p.hour_unknown,
+                                   created_at=p.created_at) for p in profiles],
+        consents=[{"kind": c.kind, "version": c.version, "agreed_at": c.agreed_at} for c in consents],
+        counts={
+            "compat": _count(db, CompatibilityReport, CompatibilityReport.user_id == u.id),
+            "saved": _count(db, SavedItem, SavedItem.user_id == u.id),
+            "inquiries": _count(db, Inquiry, Inquiry.user_id == u.id),
+            "inquiries_open": _count(db, Inquiry, Inquiry.user_id == u.id, Inquiry.status == "open"),
+        },
+    )
+
+
+@router.get("/stats", response_model=AdminStats)
+def stats(admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    """운영자 웹 첫 화면의 이용 현황. 날짜는 한국 날짜 기준."""
+    kst = timezone(timedelta(hours=9))
+    today = datetime.now(kst).date()
+    start = datetime.combine(today - timedelta(days=13), datetime.min.time(), kst)
+    created = db.scalars(select(User.created_at).where(User.created_at >= start)).all()
+    daily = {today - timedelta(days=i): 0 for i in range(13, -1, -1)}
+    for t in created:
+        if t.tzinfo is None:  # SQLite 는 시간대를 잃는다(UTC 로 저장됨)
+            t = t.replace(tzinfo=timezone.utc)
+        d = t.astimezone(kst).date()
+        if d in daily:
+            daily[d] += 1
+    status_counts = dict(db.execute(select(Content.status, func.count()).group_by(Content.status)).all())
+    return AdminStats(
+        users={
+            "active": _count(db, User, User.status == "active"),
+            "withdrawn": _count(db, User, User.status == "withdrawn"),
+            "admins": _count(db, User, User.role == "admin"),
+            "new_today": daily[today],
+            "new_7d": sum(n for d, n in daily.items() if d > today - timedelta(days=7)),
+        },
+        profiles=_count(db, Profile),
+        compatibility=_count(db, CompatibilityReport),
+        saved=_count(db, SavedItem),
+        inquiries_open=_count(db, Inquiry, Inquiry.status == "open"),
+        faqs_published=_count(db, Faq, Faq.published.is_(True)),
+        contents={k: status_counts.get(k, 0) for k in ("draft", "reviewed", "published")},
+        signups_daily=[{"date": d.isoformat(), "count": n} for d, n in daily.items()],
+    )

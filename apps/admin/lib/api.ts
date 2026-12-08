@@ -47,9 +47,12 @@ async function tryRefresh(): Promise<boolean> {
   return refreshing;
 }
 
+// 운영 서버에서는 /admin 아래에 있다(next.config.ts)
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 function toLogin() {
   clearTokens();
-  if (location.pathname !== "/login") location.href = "/login?expired=1";
+  if (!location.pathname.startsWith(`${BASE}/login`)) location.href = `${BASE}/login/?expired=1`;
 }
 
 export async function api<T = unknown>(path: string, init: RequestInit & { json?: unknown } = {}, retried = false): Promise<T> {
