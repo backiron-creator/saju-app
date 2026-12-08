@@ -114,4 +114,13 @@ void main() {
     expect(l.first.answeredAt, isNotNull);
     expect(inquiryCategories, contains(l.last.category));
   });
+
+  test('토정비결: 괘·나이·풀이·계절 4개', () {
+    final t = Tojeong.fromJson(fixture('tojeong'));
+    expect(t.gua.length, 3);
+    expect(t.year, 2027);
+    expect(t.seasons.map((s) => s.label), ['봄', '여름', '가을', '겨울']);
+    expect(t.summary.length, 2);
+    expect(t.basis['taese'], '정미');
+  });
 }

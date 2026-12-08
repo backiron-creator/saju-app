@@ -54,6 +54,8 @@ class HomeScreen extends ConsumerWidget {
               const SizedBox(height: 12),
               const _NewYearCard(),
               const SizedBox(height: 12),
+              const _TojeongCard(),
+              const SizedBox(height: 12),
               Card(
                 color: AppColors.navy,
                 child: ListTile(
@@ -198,6 +200,27 @@ class _NewYearCard extends StatelessWidget {
         subtitle: const Text('한 해의 흐름과 1월부터 12월까지 달별 운세'),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => context.go('/fortune?period=year&date=$y-01-01'),
+      ),
+    );
+  }
+}
+
+/// 토정비결 바로가기(신년운세와 같은 해)
+class _TojeongCard extends StatelessWidget {
+  const _TojeongCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final y = _NewYearCard.targetYear(todayKst());
+    return Card(
+      child: ListTile(
+        key: const Key('home_tojeong'),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        leading: const Icon(Icons.menu_book_outlined, color: AppColors.gold),
+        title: Text('$y년 토정비결', style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: const Text('생년월일로 뽑은 괘와 계절별 흐름'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.push('/tojeong?year=$y'),
       ),
     );
   }

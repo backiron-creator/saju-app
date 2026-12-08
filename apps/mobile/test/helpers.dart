@@ -36,6 +36,12 @@ class FakeApi extends Api {
   }
 
   @override
+  Future<Tojeong> tojeong(String profileId, int year) async {
+    calls.add('tojeong:$profileId:$year');
+    return Tojeong.fromJson(fixture('tojeong'));
+  }
+
+  @override
   Future<SajuResult> saju(String profileId) async {
     calls.add('saju:$profileId');
     final ambiguousId = fixture('saju_ambiguous')['profile_id'];

@@ -194,6 +194,11 @@ typedef FortuneQuery = ({String profileId, Period period, DateTime date});
 final fortuneProvider = FutureProvider.family<Fortune, FortuneQuery>(
     (ref, q) => ref.read(apiProvider).fortune(q.profileId, q.period, q.date));
 
+typedef TojeongQuery = ({String profileId, int year});
+
+final tojeongProvider = FutureProvider.family<Tojeong, TojeongQuery>(
+    (ref, q) => ref.read(apiProvider).tojeong(q.profileId, q.year));
+
 final compatListProvider = FutureProvider<List<CompatBrief>>((ref) => ref.read(apiProvider).compatibilityList());
 
 final compatProvider =
