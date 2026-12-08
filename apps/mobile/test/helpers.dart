@@ -102,6 +102,33 @@ class FakeApi extends Api {
     _saved.remove(id);
   }
 
+  // 고객지원: fixture 의 FAQ 5개, 문의 2개(답변 1개)
+  List<Inquiry> _inquiries =
+      fixtureList('inquiries').map((e) => Inquiry.fromJson((e as Map).cast())).toList();
+
+  @override
+  Future<List<Faq>> faqs() async => fixtureList('faqs').map((e) => Faq.fromJson((e as Map).cast())).toList();
+
+  @override
+  Future<Inquiry> createInquiry(String category, String title, String body) async {
+    calls.add('inquiry:$category:$title:$body');
+    final i = Inquiry(99, category, title, body, null, null, DateTime(2026, 12, 8));
+    _inquiries = [i, ..._inquiries];
+    return i;
+  }
+
+  @override
+  Future<List<Inquiry>> inquiries() async => _inquiries;
+
+  @override
+  Future<Inquiry> inquiry(int id) async => _inquiries.firstWhere((i) => i.id == id);
+
+  @override
+  Future<void> deleteInquiry(int id) async {
+    calls.add('inquiry_delete:$id');
+    _inquiries = _inquiries.where((i) => i.id != id).toList();
+  }
+
   @override
   Future<List<Notice>> notices() async => const [];
 }

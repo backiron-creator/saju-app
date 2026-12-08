@@ -79,6 +79,14 @@ void main() {
     expect(await api.profiles(), hasLength(1));
     expect(await api.compatibilityList(), isEmpty);
     expect(await api.savedList(), isEmpty); // 궁합 저장본은 프로필과 함께 지워짐
+    // 고객지원
+    await api.faqs();
+    final iq = await api.createInquiry('오류 신고', '제목', '내용');
+    expect(iq.answered, isFalse);
+    expect((await api.inquiries()).single.id, iq.id);
+    expect((await api.inquiry(iq.id)).title, '제목');
+    await api.deleteInquiry(iq.id);
+    expect(await api.inquiries(), isEmpty);
     await api.notices();
     await api.withdraw();
     expect(await store.read(), isNull);

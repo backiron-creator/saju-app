@@ -276,3 +276,68 @@ class SavedBrief(BaseModel):
 
 class SavedOut(SavedBrief):
     snapshot: dict  # fortune: FortuneOut, compat: CompatibilityOut 와 같은 모양
+
+
+SupportCategory = Literal["계정", "사주·운세", "궁합", "보관함", "오류 신고", "기타"]
+
+
+class FaqOut(BaseModel):
+    id: int
+    category: str
+    question: str
+    answer: str
+
+
+class FaqAdminOut(FaqOut):
+    sort_order: int
+    published: bool
+    updated_at: datetime
+
+
+class FaqIn(BaseModel):
+    category: str = Field(min_length=1, max_length=40)
+    question: str = Field(min_length=1, max_length=300)
+    answer: str = Field(min_length=1, max_length=5000)
+    sort_order: int = 0
+    published: bool = True
+
+
+class FaqPut(BaseModel):
+    category: str | None = Field(default=None, min_length=1, max_length=40)
+    question: str | None = Field(default=None, min_length=1, max_length=300)
+    answer: str | None = Field(default=None, min_length=1, max_length=5000)
+    sort_order: int | None = None
+    published: bool | None = None
+
+
+class InquiryIn(BaseModel):
+    category: SupportCategory
+    title: str = Field(min_length=1, max_length=200)
+    body: str = Field(min_length=1, max_length=3000)
+
+
+class InquiryOut(BaseModel):
+    id: int
+    category: str
+    title: str
+    body: str
+    status: str  # open | answered
+    answer: str | None
+    answered_at: datetime | None
+    created_at: datetime
+
+
+class InquiryAdminOut(InquiryOut):
+    user_email: str | None
+    user_status: str | None
+
+
+class InquiryPage(BaseModel):
+    items: list[InquiryAdminOut]
+    total: int
+    page: int
+    size: int
+
+
+class InquiryAnswerIn(BaseModel):
+    answer: str = Field(min_length=1, max_length=5000)

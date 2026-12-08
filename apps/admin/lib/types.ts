@@ -70,3 +70,28 @@ export function fmtTime(iso: string) {
     minute: "2-digit",
   });
 }
+
+export interface Faq {
+  id: number;
+  category: string;
+  question: string;
+  answer: string;
+  sort_order: number;
+  published: boolean;
+  updated_at: string;
+}
+
+export const FAQ_CATEGORIES = ["계정", "사주·운세", "궁합", "보관함", "기타"];
+
+export interface Inquiry {
+  id: number;
+  category: string;
+  title: string;
+  body: string;
+  status: "open" | "answered";
+  answer: string | null;
+  answered_at: string | null;
+  created_at: string;
+  user_email: string | null;
+  user_status: string | null;
+}

@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -40,15 +39,12 @@ class MyScreen extends ConsumerWidget {
             onTap: () => context.push('/my/notices'),
           ),
           ListTile(
-            leading: const Icon(Icons.mail_outline),
-            title: const Text('문의하기'),
-            subtitle: Text(AppConfig.supportEmail.isEmpty ? '문의 메일 주소 준비 중' : AppConfig.supportEmail),
-            onTap: AppConfig.supportEmail.isEmpty
-                ? null
-                : () {
-                    Clipboard.setData(const ClipboardData(text: AppConfig.supportEmail));
-                    showSnack(context, '메일 주소를 복사했어요.');
-                  },
+            key: const Key('my_support'),
+            leading: const Icon(Icons.support_agent),
+            title: const Text('고객센터'),
+            subtitle: const Text('자주 묻는 질문, 1:1 문의'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/my/support'),
           ),
           ListTile(
             leading: const Icon(Icons.settings_outlined),

@@ -38,7 +38,7 @@ def test_tables_and_citext(pg):
     eng, _ = pg
     names = set(inspect(eng).get_table_names())
     assert {"users", "consents", "profiles", "saju_results", "contents", "fortune_cache",
-            "admin_audit_logs", "refresh_tokens", "notices", "compatibility_reports", "saved_items"} <= names
+            "admin_audit_logs", "refresh_tokens", "notices", "compatibility_reports", "saved_items", "faqs", "inquiries"} <= names
     with eng.connect() as c:
         assert c.execute(text("select data_type from information_schema.columns "
                               "where table_name='users' and column_name='email'")).scalar() == "USER-DEFINED"
@@ -86,5 +86,9 @@ def test_api_flow_on_postgres(pg):
         client.post("/api/v1/saved", headers=h, json={"kind": "fortune", "profile_id": q.json()["id"], "period": "month"})
         assert client.delete(f"/api/v1/profiles/{q.json()['id']}", headers=h).status_code == 204
         assert client.get("/api/v1/saved", headers=h).json() == []
+        faqs = client.get("/api/v1/faqs").json()  # 0005 가 넣은 첫 FAQ
+        assert len(faqs) >= 5 and faqs[0]["question"].startswith("태어난 시간을")
+        iq = client.post("/api/v1/inquiries", headers=h, json={"category": "기타", "title": "t", "body": "b"})
+        assert iq.status_code == 201, iq.text
         assert client.get("/api/v1/notices").status_code == 200
         assert client.delete("/api/v1/me", headers=h).status_code == 204

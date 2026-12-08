@@ -9,6 +9,7 @@ import 'features/fortune/fortune_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/my/my_screens.dart';
 import 'features/my/saved_screens.dart';
+import 'features/my/support_screens.dart';
 import 'features/profile/profile_form_screen.dart';
 import 'features/saju/saju_screens.dart';
 import 'features/start/server_screen.dart';
@@ -106,6 +107,18 @@ final routerProvider = Provider<GoRouter>((ref) {
                 GoRoute(path: 'profiles', parentNavigatorKey: _rootKey, builder: (_, _) => const ProfilesScreen()),
                 GoRoute(path: 'settings', parentNavigatorKey: _rootKey, builder: (_, _) => const SettingsScreen()),
                 GoRoute(path: 'notices', parentNavigatorKey: _rootKey, builder: (_, _) => const NoticesScreen()),
+                GoRoute(path: 'support', parentNavigatorKey: _rootKey, builder: (_, _) => const SupportScreen()),
+                GoRoute(
+                    path: 'support/inquiries', parentNavigatorKey: _rootKey, builder: (_, _) => const InquiriesScreen()),
+                GoRoute(
+                    path: 'support/inquiries/new',
+                    parentNavigatorKey: _rootKey,
+                    builder: (_, _) => const InquiryFormScreen()),
+                GoRoute(
+                  path: 'support/inquiries/:id',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, s) => InquiryDetailScreen(id: int.parse(s.pathParameters['id']!)),
+                ),
                 GoRoute(path: 'saved', parentNavigatorKey: _rootKey, builder: (_, _) => const SavedListScreen()),
                 GoRoute(
                   path: 'saved/:id',

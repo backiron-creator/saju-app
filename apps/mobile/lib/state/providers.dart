@@ -115,6 +115,7 @@ class AuthController extends Notifier<AuthStatus> {
     ref.invalidate(selectedProfileIdProvider);
     ref.invalidate(compatListProvider);
     ref.invalidate(savedListProvider);
+    ref.invalidate(inquiriesProvider);
   }
 }
 
@@ -189,6 +190,12 @@ final compatProvider =
 final savedListProvider = FutureProvider<List<SavedBrief>>((ref) => ref.read(apiProvider).savedList());
 
 final savedProvider = FutureProvider.family<SavedItem, String>((ref, id) => ref.read(apiProvider).saved(id));
+
+final faqsProvider = FutureProvider<List<Faq>>((ref) => ref.read(apiProvider).faqs());
+
+final inquiriesProvider = FutureProvider<List<Inquiry>>((ref) => ref.read(apiProvider).inquiries());
+
+final inquiryProvider = FutureProvider.family<Inquiry, int>((ref, id) => ref.read(apiProvider).inquiry(id));
 
 final noticesProvider = FutureProvider<List<Notice>>((ref) => ref.read(apiProvider).notices());
 

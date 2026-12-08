@@ -105,4 +105,13 @@ void main() {
     expect(c.brief.subtitle, '가족 · 46점 중');
     expect(c.compat!.score, 46);
   });
+
+  test('고객지원: FAQ, 내 문의(답변 있음/없음)', () {
+    final f = fixtureList('faqs').map((e) => Faq.fromJson((e as Map).cast())).toList();
+    expect(f.first.question, contains('태어난 시간'));
+    final l = fixtureList('inquiries').map((e) => Inquiry.fromJson((e as Map).cast())).toList();
+    expect(l.map((i) => i.answered), [true, false]);
+    expect(l.first.answeredAt, isNotNull);
+    expect(inquiryCategories, contains(l.last.category));
+  });
 }

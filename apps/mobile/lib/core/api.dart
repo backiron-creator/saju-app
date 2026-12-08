@@ -181,6 +181,25 @@ class Api {
 
   Future<void> deleteSaved(String id) => _call('DELETE', '/saved/$id');
 
+  // ---- 고객지원 ----
+
+  Future<List<Faq>> faqs() async => ((await _call('GET', '/faqs', auth: false)) as List)
+      .map((e) => Faq.fromJson((e as Map).cast()))
+      .toList();
+
+  Future<Inquiry> createInquiry(String category, String title, String body) async => Inquiry.fromJson(
+      ((await _call('POST', '/inquiries', data: {'category': category, 'title': title, 'body': body})) as Map)
+          .cast());
+
+  Future<List<Inquiry>> inquiries() async => ((await _call('GET', '/inquiries')) as List)
+      .map((e) => Inquiry.fromJson((e as Map).cast()))
+      .toList();
+
+  Future<Inquiry> inquiry(int id) async =>
+      Inquiry.fromJson(((await _call('GET', '/inquiries/$id')) as Map).cast());
+
+  Future<void> deleteInquiry(int id) => _call('DELETE', '/inquiries/$id');
+
   Future<List<Notice>> notices() async => ((await _call('GET', '/notices', auth: false)) as List)
       .map((e) => Notice.fromJson((e as Map).cast()))
       .toList();

@@ -186,4 +186,47 @@ void main() {
     expect(find.text('나 · 주간 운세'), findsNothing);
     expect(find.text('나 · 엄마 궁합'), findsOneWidget);
   });
+
+  testWidgets('마이 > 고객센터: FAQ 펼쳐 보기 → 1:1 문의 남기기 → 답변 보기 → 삭제', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.tap(find.text('마이').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('my_support')));
+    await tester.pumpAndSettle();
+    expect(find.text('사주·운세'), findsOneWidget); // 분류 제목
+    expect(find.text('계정'), findsOneWidget);
+    await tester.tap(find.text('태어난 시간을 몰라도 사주를 볼 수 있나요?'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('시주(태어난 시간의 기둥)를 비워'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('support_inquiries')));
+    await tester.pumpAndSettle();
+    expect(find.text('답변 완료'), findsOneWidget);
+    expect(find.text('답변 대기'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('inquiry_new')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('inquiry_send')));
+    await tester.pumpAndSettle();
+    expect(find.text('제목과 내용을 입력해 주세요.'), findsOneWidget);
+    await tester.tap(find.text('보관함'));
+    await tester.enterText(find.byKey(const Key('inquiry_title')), '저장이 안 돼요');
+    await tester.enterText(find.byKey(const Key('inquiry_body')), '책갈피를 눌러도 안 보여요');
+    await tester.tap(find.byKey(const Key('inquiry_send')));
+    await tester.pumpAndSettle();
+    expect(api.calls.last, 'inquiry:보관함:저장이 안 돼요:책갈피를 눌러도 안 보여요');
+    expect(find.text('저장이 안 돼요'), findsOneWidget);
+    expect(find.text('답변 대기'), findsNWidgets(2));
+
+    await tester.tap(find.text('궁합 점수 기준이 궁금해요'));
+    await tester.pumpAndSettle();
+    expect(find.text('답변'), findsOneWidget);
+    expect(find.textContaining("'이렇게 봤어요'를 참고해 주세요"), findsOneWidget);
+    await tester.tap(find.byTooltip('삭제'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('삭제').last);
+    await tester.pumpAndSettle();
+    expect(api.calls.last, 'inquiry_delete:2');
+    expect(find.text('궁합 점수 기준이 궁금해요'), findsNothing);
+  });
 }

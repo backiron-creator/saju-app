@@ -11,11 +11,12 @@ from sqlalchemy.orm import Session
 
 from ...core.errors import AppError
 from ...db import get_db
-from ...models import AdminAuditLog, Content, Notice, User
+from ...models import AdminAuditLog, Content, Faq, Inquiry, Notice, User
 from ...schemas import (
-    AdminMe, AuditLogOut, AuditLogPage, ContentIn, ContentOut, ContentPage, ContentPut, NoticeAdminOut,
-    NoticeIn, NoticeOut, NoticePut,
+    AdminMe, AuditLogOut, AuditLogPage, ContentIn, ContentOut, ContentPage, ContentPut, FaqAdminOut, FaqIn,
+    FaqPut, InquiryAdminOut, InquiryAnswerIn, InquiryPage, NoticeAdminOut, NoticeIn, NoticeOut, NoticePut,
 )
+from .support import inquiry_out
 from ...services import fortune
 from ..deps import admin_user
 
@@ -197,3 +198,92 @@ def create_notice(body: NoticeIn, admin: User = Depends(admin_user), db: Session
     _audit(db, admin, "notice.create", "notice", n.id)
     db.commit()
     return NoticeOut(id=n.id, title=n.title, body=n.body, pinned=n.pinned, created_at=n.created_at)
+
+
+# ---- 고객지원: FAQ ----
+
+def _faq_out(f: Faq) -> FaqAdminOut:
+    return FaqAdminOut(id=f.id, category=f.category, question=f.question, answer=f.answer,
+                       sort_order=f.sort_order, published=f.published, updated_at=f.updated_at)
+
+
+def _faq(db: Session, faq_id: int) -> Faq:
+    f = db.get(Faq, faq_id)
+    if f is None:
+        raise AppError(404, "FAQ_NOT_FOUND", "FAQ를 찾을 수 없어요.")
+    return f
+
+
+@router.get("/faqs", response_model=list[FaqAdminOut])
+def list_faqs_admin(admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    """숨긴 것까지 모두."""
+    return [_faq_out(f) for f in db.scalars(select(Faq).order_by(Faq.sort_order, Faq.id))]
+
+
+@router.post("/faqs", response_model=FaqAdminOut, status_code=201)
+def create_faq(body: FaqIn, admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    f = Faq(**body.model_dump())
+    db.add(f)
+    db.flush()
+    _audit(db, admin, "faq.create", "faq", f.id)
+    db.commit()
+    return _faq_out(f)
+
+
+@router.put("/faqs/{faq_id}", response_model=FaqAdminOut)
+def update_faq(faq_id: int, body: FaqPut, admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    f = _faq(db, faq_id)
+    for k, v in body.model_dump(exclude_unset=True).items():
+        if v is not None:
+            setattr(f, k, v)
+    f.updated_at = datetime.now(timezone.utc)
+    _audit(db, admin, "faq.update", "faq", f.id)
+    db.commit()
+    return _faq_out(f)
+
+
+@router.delete("/faqs/{faq_id}", status_code=204)
+def delete_faq(faq_id: int, admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    db.delete(_faq(db, faq_id))
+    _audit(db, admin, "faq.delete", "faq", faq_id)
+    db.commit()
+    return Response(status_code=204)
+
+
+# ---- 고객지원: 1:1 문의 ----
+
+def _inquiry_admin_out(i: Inquiry, u: User | None) -> InquiryAdminOut:
+    return InquiryAdminOut(**inquiry_out(i), user_email=u.email if u else None,
+                           user_status=u.status if u else None)
+
+
+@router.get("/inquiries", response_model=InquiryPage)
+def list_inquiries_admin(
+    status: str | None = Query(None, description="open(답변 대기) | answered"),
+    page: int = Query(1, ge=1),
+    size: int = Query(50, ge=1, le=200),
+    admin: User = Depends(admin_user),
+    db: Session = Depends(get_db),
+):
+    """답변 대기 중인 것은 오래된 것부터, 그 밖에는 최근 것부터."""
+    cond = [Inquiry.status == status] if status else []
+    order = (Inquiry.created_at.asc(), Inquiry.id.asc()) if status == "open" else \
+        (Inquiry.created_at.desc(), Inquiry.id.desc())
+    total = db.scalar(select(func.count()).select_from(Inquiry).where(*cond))
+    rows = db.execute(select(Inquiry, User).outerjoin(User, User.id == Inquiry.user_id).where(*cond)
+                      .order_by(*order).offset((page - 1) * size).limit(size))
+    return InquiryPage(items=[_inquiry_admin_out(i, u) for i, u in rows], total=total, page=page, size=size)
+
+
+@router.put("/inquiries/{inquiry_id}/answer", response_model=InquiryAdminOut)
+def answer_inquiry(inquiry_id: int, body: InquiryAnswerIn, admin: User = Depends(admin_user),
+                   db: Session = Depends(get_db)):
+    """답변 달기(이미 답했으면 고치기). 앱의 내 문의에 바로 보인다."""
+    i = db.get(Inquiry, inquiry_id)
+    if i is None:
+        raise AppError(404, "INQUIRY_NOT_FOUND", "문의를 찾을 수 없어요.")
+    i.answer, i.status = body.answer.strip(), "answered"
+    i.answered_by, i.answered_at = admin.id, datetime.now(timezone.utc)
+    _audit(db, admin, "inquiry.answer", "inquiry", i.id)
+    db.commit()
+    return _inquiry_admin_out(i, db.get(User, i.user_id))

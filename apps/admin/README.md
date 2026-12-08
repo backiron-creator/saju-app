@@ -1,6 +1,6 @@
 # 운영자 웹 (Next.js)
 
-1차 계획서의 운영자 웹: 로그인, 운세 문장 등록·검수·게시, 문장 현황표, 공지 관리, 작업 기록 조회.
+1차 계획서의 운영자 웹: 로그인, 운세 문장 등록·검수·게시, 문장 현황표, 공지 관리, 자주 묻는 질문 관리, 1:1 문의 답변, 작업 기록 조회.
 
 ## 실행
 
@@ -31,6 +31,8 @@ cd server && python -m app.cli make-admin admin@example.com
 | 운세 문장 | GET/POST /admin/contents, GET/PUT /admin/contents/{id}, GET /admin/fortune-rules |
 | 문장 현황표 | GET /admin/fortune-rules, GET /admin/contents (전부) |
 | 공지 | GET/POST /admin/notices, PUT/DELETE /admin/notices/{id} |
+| 자주 묻는 질문 | GET/POST /admin/faqs, PUT/DELETE /admin/faqs/{id} |
+| 1:1 문의 | GET /admin/inquiries, PUT /admin/inquiries/{id}/answer |
 | 작업 기록 | GET /admin/audit-logs |
 
 ## 검수 흐름
