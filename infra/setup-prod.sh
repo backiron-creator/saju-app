@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # 회사 리눅스 서버에 사주앱 서버를 설치한다. 다시 실행해도 안전하다(비밀값은 새로 만들지 않음).
 #   sudo bash infra/setup-prod.sh
+#   sudo bash infra/setup-prod.sh --site saju.회사도메인.co.kr   # 주소 바꾸기
 # 안내서: docs/deploy-company-server.md
 #
 # HTTPS 방식은 자동으로 고른다.
@@ -19,6 +20,9 @@ env_get() { grep -E "^$1=" "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2- || t
 env_set() { if grep -qE "^$1=" "$ENV_FILE"; then sed -i "s#^$1=.*#$1=$2#" "$ENV_FILE"; else echo "$1=$2" >> "$ENV_FILE"; fi; }
 port_busy() { ss -ltnH "( sport = :$1 )" 2>/dev/null | grep -q .; }
 confirm() { local a; read -r -p "  $1 [y/N]: " a; [[ "$a" =~ ^[yY] ]]; }
+
+new_site=""
+if [ "${1:-}" = --site ] && [ -n "${2:-}" ]; then new_site=$2; fi
 
 [ "$(id -u)" = 0 ] || fail "sudo 를 붙여 실행하세요:  sudo bash infra/setup-prod.sh"
 
@@ -70,6 +74,10 @@ else
 fi
 
 say "4/6 주소와 내부 포트 정하기"
+if [ -n "$new_site" ]; then  # sudo bash infra/setup-prod.sh --site saju.회사도메인.co.kr
+  new_site=${new_site#https://}; new_site=${new_site#http://}; new_site=${new_site%%/*}
+  env_set SITE_ADDRESS "$new_site"
+fi
 site=$(env_get SITE_ADDRESS)
 if [ -z "$site" ]; then
   ip=$(curl -fsS --max-time 10 https://api.ipify.org || true)
@@ -102,25 +110,40 @@ echo "  OK: API 켜짐"
 
 if [ "$mode" = nginx ]; then
   say "6/6 nginx 에 주소 붙이고 인증서 받기"
-  if [ -d /etc/nginx/sites-available ] && [ -d /etc/nginx/sites-enabled ]; then
+  # nginx.conf 가 실제로 읽어 들이는 폴더에 넣는다(sites-enabled 가 있어도 안 읽는 서버가 있음)
+  dump=$(nginx -T 2>/dev/null || true)
+  if echo "$dump" | grep -qE '^[[:space:]]*include[[:space:]]+/etc/nginx/sites-enabled/'; then
     conf=/etc/nginx/sites-available/$NGINX_NAME; link=/etc/nginx/sites-enabled/$NGINX_NAME
-  else
+  elif echo "$dump" | grep -qE '^[[:space:]]*include[[:space:]]+/etc/nginx/conf\.d/'; then
     conf=/etc/nginx/conf.d/$NGINX_NAME; link=""
-  fi
-  if [ -f "$conf" ]; then
-    echo "  이미 있는 $conf 를 그대로 씁니다."
   else
-    if grep -rqsE "server_name[^;]*[[:space:]]$site[[:space:];]" /etc/nginx/; then
-      fail "nginx 설정에 이미 $site 주소가 있습니다. 다른 주소를 쓰거나 IT 담당자에게 확인하세요."
+    echo "$dump" | grep -nE '^[[:space:]]*include' || true
+    fail "nginx 가 설정 파일을 어느 폴더에서 읽는지 찾지 못했습니다. 위 내용을 Claude 에게 보내 주세요."
+  fi
+  loaded() { nginx -T 2>/dev/null | grep -qE "server_name[[:space:]]+$1;"; }
+
+  if loaded "$site" && grep -qs "server_name $site;" "$conf"; then
+    echo "  이미 nginx 에 붙어 있습니다: $conf"
+  else
+    # 예전 실행에서 남은 사주앱 파일(안 읽히는 폴더나 예전 주소)은 지우고 새로 만든다
+    old=$(ls /etc/nginx/sites-available/$NGINX_NAME /etc/nginx/sites-enabled/$NGINX_NAME /etc/nginx/conf.d/$NGINX_NAME 2>/dev/null || true)
+    [ -n "$old" ] && echo "  예전 사주앱 nginx 파일을 정리합니다: $(echo $old)"
+    rm -f /etc/nginx/sites-available/$NGINX_NAME /etc/nginx/sites-enabled/$NGINX_NAME /etc/nginx/conf.d/$NGINX_NAME
+    if loaded "$site"; then
+      fail "nginx 설정에 이미 $site 주소가 있습니다(다른 사이트). 다른 주소를 쓰거나 IT 담당자에게 확인하세요."
     fi
     echo "  추가할 파일: $conf  (이 주소로 오는 요청만 받음)"
-    confirm "nginx 에 이 파일을 추가하고 다시 읽게 할까요?" || fail "취소했습니다. 바뀐 것은 없습니다."
+    confirm "nginx 에 이 파일을 추가하고 다시 읽게 할까요?" || {
+      [ -n "$old" ] && { nginx -t >/dev/null 2>&1 && (systemctl reload nginx 2>/dev/null || nginx -s reload); }
+      fail "취소했습니다."; }
     sed -e "s#__SITE__#$site#g" -e "s#__PORT__#$port#g" infra/nginx-saju.conf.template > "$conf"
     [ -n "$link" ] && ln -sf "$conf" "$link"
     if ! nginx -t; then
       rm -f "$conf"; [ -n "$link" ] && rm -f "$link"
       fail "nginx 설정 검사에 실패해 방금 추가한 파일을 지웠습니다(기존 사이트는 그대로). 위 내용을 Claude 에게 보내 주세요."
     fi
+    loaded "$site" || { rm -f "$conf"; [ -n "$link" ] && rm -f "$link"
+      fail "파일을 넣었지만 nginx 가 읽지 않습니다. 'sudo nginx -T | grep -n include' 결과를 Claude 에게 보내 주세요."; }
     systemctl reload nginx 2>/dev/null || nginx -s reload
     echo "  OK: nginx 설정 검사 통과, 다시 읽음(기존 사이트는 끊기지 않음)"
   fi

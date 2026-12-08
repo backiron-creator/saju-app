@@ -155,9 +155,27 @@ sudo bash infra/backup-prod.sh   # 지금 한 번 해 보기 → "백업: infra/
 | "nginx 설정 검사에 실패해 방금 추가한 파일을 지웠습니다" | 기존 사이트는 그대로입니다. 화면의 `[emerg]` 줄을 Claude 에게 보내 주세요 |
 | "인증서를 받지 못했습니다" | 주소가 이 서버 IP 를 가리키는지(`nslookup 주소`), 회사 방화벽에서 80 번이 인터넷 쪽으로 열려 있는지. DNS 를 바꾼 직후라면 30분쯤 뒤 `sudo bash infra/setup-prod.sh` 다시 실행 |
 | "https://…/healthz 에 접속하지 못했습니다" | 회사 방화벽(또는 클라우드 보안그룹)에서 443 이 열려 있는지. 서버 안 방화벽: `sudo ufw allow 80,443/tcp` 또는 `sudo firewall-cmd --add-service={http,https} --permanent && sudo firewall-cmd --reload` |
+| `http://주소/healthz` 가 nginx 404 | 사주앱 nginx 파일이 nginx 가 읽지 않는 폴더에 들어간 경우입니다(옛 버전). `git pull` 뒤 `sudo bash infra/setup-prod.sh` 를 다시 실행하면 읽는 폴더로 옮겨 붙입니다 |
 | "nginx 명령을 찾지 못했습니다" | nginx 가 Docker 안에서 돌고 있는 경우입니다. Claude 에게 알려 주세요 |
 | 앱에서 "연결하지 못했어요" | 주소 앞에 `https://` 를 넣었는지, 휴대폰 브라우저로 `/healthz` 가 열리는지 |
 | `permission denied ... docker.sock` | 명령 앞에 `sudo` 를 붙이기 |
+
+## 주소를 회사 도메인으로 바꾸기 (추천)
+
+`IP.sslip.io` 주소는 바로 쓸 수 있지만, 외부 무료 서비스에 기대고 서버 IP 가 바뀌면 주소도 바뀝니다.
+회사 도메인이 있으면 `saju.회사도메인.co.kr` 같은 주소가 더 오래 안정적입니다.
+
+1. 도메인 관리하는 곳(가비아, Cloudflare 등)에서 **A 레코드** 추가: 이름 `saju`, 값 = 서버 외부 IP
+2. 몇 분 뒤 `nslookup saju.회사도메인.co.kr` 에 서버 IP 가 나오면
+3. 서버에서:
+
+   ```bash
+   cd ~/saju-app && git pull
+   sudo bash infra/setup-prod.sh --site saju.회사도메인.co.kr
+   ```
+
+   예전 주소의 사주앱 nginx 파일을 정리하고 새 주소로 다시 붙인 뒤 인증서를 받습니다. 데이터와 비밀값은 그대로입니다.
+4. 앱의 서버 주소를 `https://saju.회사도메인.co.kr` 로 바꿉니다(가입한 계정은 그대로).
 
 ## nginx 에 붙인 것을 되돌리려면
 
