@@ -238,4 +238,18 @@ void main() {
     expect(find.byKey(const Key('signout_notice')), findsOneWidget);
     expect(find.textContaining('(INVALID_TOKEN)'), findsOneWidget);
   });
+
+  testWidgets('회원가입: 생년월일은 숫자 8자리만 넣으면 된다', (tester) async {
+    await pumpApp(tester, signedIn: false);
+    await tester.tap(find.textContaining('회원가입').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('signup_birth')), '19900515');
+    await tester.pump();
+    expect(find.text('1990.05.15'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('signup_birth')), '19900231');
+    await tester.ensureVisible(find.text('가입하기').last);
+    await tester.tap(find.text('가입하기').last);
+    await tester.pumpAndSettle();
+    expect(find.text('없는 날짜예요. 다시 확인해 주세요.'), findsOneWidget);
+  });
 }

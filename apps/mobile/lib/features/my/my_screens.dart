@@ -120,6 +120,12 @@ class SettingsScreen extends ConsumerWidget {
         appBar: AppBar(title: const Text('설정')),
         body: ListView(children: [
           const ListTile(
+            key: Key('app_build'),
+            leading: Icon(Icons.info_outline),
+            title: Text('앱 버전'),
+            subtitle: Text('시험판 #${AppConfig.appBuild}'),
+          ),
+          const ListTile(
             leading: Icon(Icons.notifications_none),
             title: Text('알림'),
             subtitle: Text('2차에 추가돼요'),

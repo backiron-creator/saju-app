@@ -7,6 +7,9 @@ class AppConfig {
   static const apiBaseUrl =
       String.fromEnvironment('API_BASE_URL', defaultValue: 'http://localhost:8000/api/v1');
 
+  /// 설치용 APK 를 만든 순번(GitHub Actions 실행 번호). 어느 APK 가 깔렸는지 설정 화면에서 확인한다.
+  static const appBuild = String.fromEnvironment('APP_BUILD', defaultValue: '개발');
+
   /// 문의 메일 주소. 정해지면 --dart-define=SUPPORT_EMAIL=... (가정: 아직 없음)
   static const supportEmail = String.fromEnvironment('SUPPORT_EMAIL');
 
