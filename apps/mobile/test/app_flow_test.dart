@@ -156,6 +156,23 @@ void main() {
     expect(find.text('경자'), findsOneWidget);
   });
 
+  testWidgets('홈 토정비결 바로가기 → 괘·한 해 풀이·계절별 흐름, 해 바꾸기', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.ensureVisible(find.byKey(const Key('home_tojeong')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home_tojeong')));
+    await tester.pumpAndSettle();
+    final first = api.calls.lastWhere((c) => c.startsWith('tojeong:'));
+    expect(find.byKey(const Key('tojeong_gua')), findsOneWidget);
+    expect(find.textContaining('괘'), findsWidgets);
+    expect(find.text('계절별 흐름'), findsOneWidget);
+    expect(find.textContaining('봄 (1~3월)'), findsOneWidget);
+    await tester.tap(find.byTooltip('다음 해'));
+    await tester.pumpAndSettle();
+    final next = api.calls.lastWhere((c) => c.startsWith('tojeong:'));
+    expect(int.parse(next.split(':').last), int.parse(first.split(':').last) + 1);
+  });
+
   testWidgets('운세·궁합 화면의 책갈피 → 보관함 저장', (tester) async {
     final api = await pumpApp(tester);
     await tester.tap(find.text('운세').last);

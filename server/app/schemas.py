@@ -130,6 +130,23 @@ class FortuneOut(BaseModel):
     months: list[dict] | None = None
 
 
+class TojeongOut(BaseModel):
+    profile_id: uuid.UUID
+    year: int
+    age: int  # 세는 나이
+    gua: str  # 상·중·하 세 자리, 예: "342"
+    upper: int
+    middle: int
+    lower: int
+    trigram: dict  # 상괘의 팔괘 {name, image}
+    basis: dict  # 계산 근거(음력 생일, 태세·월건·일진과 그 수, 생월 날수)
+    notes: list[str]  # 윤달생·작은달 30일생 처리 안내
+    summary: list[str | None]  # [한 해 바탕, 한 해 마무리] 게시 전이면 null
+    seasons: list[dict]  # {season, label, months, text}
+    notice: str
+    disclaimer: str
+
+
 class NoticeOut(BaseModel):
     id: int
     title: str

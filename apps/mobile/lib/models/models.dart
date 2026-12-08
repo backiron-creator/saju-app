@@ -461,3 +461,49 @@ class Inquiry {
         DateTime.parse(j['created_at'] as String).toLocal(),
       );
 }
+
+/// 토정비결: 144괘 중 하나와 새로 쓴 풀이
+class Tojeong {
+  const Tojeong({
+    required this.year,
+    required this.age,
+    required this.gua,
+    required this.trigramName,
+    required this.trigramImage,
+    required this.basis,
+    required this.notes,
+    required this.summary,
+    required this.seasons,
+    required this.notice,
+    required this.disclaimer,
+  });
+
+  final int year, age;
+  final String gua, trigramName, trigramImage, notice, disclaimer;
+  final Map<String, dynamic> basis;
+  final List<String> notes;
+  final List<String?> summary; // [한 해 바탕, 마무리] 게시 전이면 null
+  final List<TojeongSeason> seasons;
+
+  factory Tojeong.fromJson(Map<String, dynamic> j) => Tojeong(
+        year: (j['year'] as num).toInt(),
+        age: (j['age'] as num).toInt(),
+        gua: j['gua'] as String,
+        trigramName: (j['trigram'] as Map)['name'] as String,
+        trigramImage: (j['trigram'] as Map)['image'] as String,
+        basis: (j['basis'] as Map).cast<String, dynamic>(),
+        notes: [for (final n in (j['notes'] as List? ?? [])) n as String],
+        summary: [for (final s in (j['summary'] as List? ?? [])) s as String?],
+        seasons: _l(j['seasons'])
+            .map((s) => TojeongSeason(s['label'] as String, s['months'] as String, s['text'] as String?))
+            .toList(),
+        notice: j['notice'] as String? ?? '',
+        disclaimer: j['disclaimer'] as String? ?? '운세는 참고용이며 전문 상담을 대신하지 않습니다.',
+      );
+}
+
+class TojeongSeason {
+  const TojeongSeason(this.label, this.months, this.text);
+  final String label, months;
+  final String? text;
+}

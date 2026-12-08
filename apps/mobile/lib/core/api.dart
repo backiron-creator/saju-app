@@ -139,6 +139,9 @@ class Api {
               query: {'period': period.name, 'date': ymd(date)})) as Map)
           .cast());
 
+  Future<Tojeong> tojeong(String profileId, int year) async => Tojeong.fromJson(
+      ((await _call('GET', '/profiles/$profileId/tojeong', query: {'year': '$year'})) as Map).cast());
+
   // ---- 궁합 ----
 
   Future<Compatibility> createCompatibility(String profileId, String partnerId, String relationType) async =>
