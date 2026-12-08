@@ -27,3 +27,13 @@ def test_input_hash_is_keyed():
 def test_dev_secrets_rejected_outside_dev():
     with pytest.raises(ValueError):
         Settings(env="prod")
+
+
+@pytest.mark.parametrize("given", [
+    "postgres://u:p@h:5432/d",
+    "postgresql://u:p@h:5432/d",
+    "postgresql+psycopg://u:p@h:5432/d",
+])
+def test_hosting_database_url_uses_psycopg(given):
+    # Render 같은 호스팅이 주는 주소 형식을 그대로 넣어도 psycopg 드라이버로 붙는다
+    assert Settings(database_url=given).database_url == "postgresql+psycopg://u:p@h:5432/d"

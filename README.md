@@ -28,3 +28,5 @@ pytest -q
 모바일 앱(Flutter)은 [apps/mobile/README.md](apps/mobile/README.md)를 보세요.
 
 **휴대폰에 설치해서 써 보기**(안드로이드, 개발 도구 없이): [docs/phone-test.md](docs/phone-test.md)
+
+**컴퓨터를 꺼 두어도 쓰게 회사 리눅스 서버에 올리기**: [docs/deploy-company-server.md](docs/deploy-company-server.md)
