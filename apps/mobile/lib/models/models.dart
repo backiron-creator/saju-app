@@ -385,3 +385,30 @@ class CompatBrief {
         j['grade'] as String,
       );
 }
+
+/// 보관함 항목. snapshot 은 저장 당시 운세(Fortune) 또는 궁합(Compatibility) 응답 그대로다.
+class SavedBrief {
+  const SavedBrief(this.id, this.kind, this.title, this.subtitle, this.createdAt);
+  final String id, kind, title, subtitle; // kind: fortune | compat
+  final DateTime createdAt;
+
+  factory SavedBrief.fromJson(Map<String, dynamic> j) => SavedBrief(j['id'] as String, j['kind'] as String,
+      j['title'] as String, j['subtitle'] as String, DateTime.parse(j['created_at'] as String).toLocal());
+}
+
+class SavedItem {
+  SavedItem(this.brief, this.fortune, this.compat);
+  final SavedBrief brief;
+  final Fortune? fortune;
+  final Compatibility? compat;
+
+  factory SavedItem.fromJson(Map<String, dynamic> j) {
+    final snap = _m(j['snapshot']);
+    final kind = j['kind'] as String;
+    return SavedItem(
+      SavedBrief.fromJson(j),
+      kind == 'fortune' ? Fortune.fromJson(snap) : null,
+      kind == 'compat' ? Compatibility.fromJson(snap) : null,
+    );
+  }
+}

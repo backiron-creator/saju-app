@@ -24,6 +24,16 @@ class _FortuneScreenState extends ConsumerState<FortuneScreen> {
   Period _period = Period.day;
   late DateTime _date = todayKst();
 
+  Future<void> _save(String profileId, DateTime date) async {
+    try {
+      await ref.read(apiProvider).saveFortune(profileId, _period, date);
+      ref.invalidate(savedListProvider);
+      if (mounted) showSnack(context, '보관함에 저장했어요.');
+    } catch (e) {
+      if (mounted) showSnack(context, e);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = ref.watch(selectedProfileProvider);
@@ -33,6 +43,14 @@ class _FortuneScreenState extends ConsumerState<FortuneScreen> {
       appBar: AppBar(
         title: const Text('운세'),
         automaticallyImplyLeading: false,
+        actions: [
+          if (p != null)
+            IconButton(
+              tooltip: '보관함에 저장',
+              icon: const Icon(Icons.bookmark_add_outlined),
+              onPressed: () => _save(p.id, date),
+            ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(52),
           child: Padding(
@@ -91,12 +109,20 @@ class _FortuneBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(fortuneProvider(q))) {
-        AsyncData(:final value) => _content(value),
+        AsyncData(:final value) => FortuneView(f: value, highlight: highlight),
         AsyncError(:final error) => ErrorView(error, onRetry: () => ref.invalidate(fortuneProvider(q))),
         _ => const Loading(),
       };
+}
 
-  Widget _content(Fortune f) {
+/// 운세 결과 본문(머리말·주간 띠·분야 카드·고지). 보관함에서도 그대로 쓴다.
+class FortuneView extends StatelessWidget {
+  const FortuneView({super.key, required this.f, this.highlight});
+  final Fortune f;
+  final String? highlight;
+
+  @override
+  Widget build(BuildContext context) {
     final ordered = [
       ...f.sections.where((s) => s.field == highlight),
       ...f.sections.where((s) => s.field != highlight),

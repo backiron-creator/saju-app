@@ -158,6 +158,29 @@ class Api {
 
   Future<void> deleteCompatibility(String id) => _call('DELETE', '/compatibility/$id');
 
+  // ---- 보관함 ----
+
+  Future<SavedBrief> saveFortune(String profileId, Period period, DateTime date) async =>
+      SavedBrief.fromJson(((await _call('POST', '/saved', data: {
+        'kind': 'fortune',
+        'profile_id': profileId,
+        'period': period.name,
+        'fortune_date': ymd(date),
+      })) as Map)
+          .cast());
+
+  Future<SavedBrief> saveCompatibility(String compatibilityId) async => SavedBrief.fromJson(
+      ((await _call('POST', '/saved', data: {'kind': 'compat', 'compatibility_id': compatibilityId})) as Map).cast());
+
+  Future<List<SavedBrief>> savedList() async => ((await _call('GET', '/saved')) as List)
+      .map((e) => SavedBrief.fromJson((e as Map).cast()))
+      .toList();
+
+  Future<SavedItem> saved(String id) async =>
+      SavedItem.fromJson(((await _call('GET', '/saved/$id')) as Map).cast());
+
+  Future<void> deleteSaved(String id) => _call('DELETE', '/saved/$id');
+
   Future<List<Notice>> notices() async => ((await _call('GET', '/notices', auth: false)) as List)
       .map((e) => Notice.fromJson((e as Map).cast()))
       .toList();

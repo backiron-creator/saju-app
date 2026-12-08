@@ -180,22 +180,41 @@ class CompatResultScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _save(BuildContext context, WidgetRef ref) async {
+    try {
+      await ref.read(apiProvider).saveCompatibility(id);
+      ref.invalidate(savedListProvider);
+      if (context.mounted) showSnack(context, '보관함에 저장했어요.');
+    } catch (e) {
+      if (context.mounted) showSnack(context, e);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.watch(compatProvider(id));
     return Scaffold(
       appBar: AppBar(title: const Text('궁합 결과'), actions: [
+        IconButton(
+            tooltip: '보관함에 저장', icon: const Icon(Icons.bookmark_add_outlined), onPressed: () => _save(context, ref)),
         IconButton(tooltip: '삭제', icon: const Icon(Icons.delete_outline), onPressed: () => _delete(context, ref)),
       ]),
       body: switch (c) {
-        AsyncData(:final value) => _content(value),
+        AsyncData(:final value) => CompatView(c: value),
         AsyncError(:final error) => ErrorView(error, onRetry: () => ref.invalidate(compatProvider(id))),
         _ => const Loading(),
       },
     );
   }
+}
 
-  Widget _content(Compatibility c) => ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: [
+/// 궁합 결과 본문. 보관함에서도 그대로 쓴다.
+class CompatView extends StatelessWidget {
+  const CompatView({super.key, required this.c});
+  final Compatibility c;
+
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: [
         _ScoreHeader(c: c),
         const SizedBox(height: 12),
         Row(children: [

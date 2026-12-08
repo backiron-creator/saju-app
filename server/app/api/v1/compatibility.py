@@ -22,14 +22,14 @@ def _natal(db: Session, p: Profile) -> dict:
     return saju.current(db, p, decrypt_birth(p.birth_enc, p.id)).result
 
 
-def _refresh(db: Session, row: CompatibilityReport, a: Profile, b: Profile) -> None:
+def refresh(db: Session, row: CompatibilityReport, a: Profile, b: Profile) -> None:
     """지금 프로필(별칭·생년월일시)과 지금 규칙으로 다시 계산해, 바뀌었으면 저장한다."""
     r = compatibility.compute(a.nickname, _natal(db, a), b.nickname, _natal(db, b), row.relation_type)
     if row.result != r:
         row.result, row.score = r, r["score"]
 
 
-def _out(row: CompatibilityReport) -> CompatibilityOut:
+def out(row: CompatibilityReport) -> CompatibilityOut:
     r = row.result
     return CompatibilityOut(
         id=row.id, profile_id=row.profile_id, partner_profile_id=row.partner_profile_id,
@@ -39,7 +39,7 @@ def _out(row: CompatibilityReport) -> CompatibilityOut:
     )
 
 
-def _own_report(db: Session, user: User, report_id: uuid.UUID) -> CompatibilityReport:
+def own_report(db: Session, user: User, report_id: uuid.UUID) -> CompatibilityReport:
     row = db.get(CompatibilityReport, report_id)
     if row is None or row.user_id != user.id:
         raise AppError(404, "COMPATIBILITY_NOT_FOUND", "궁합 결과를 찾을 수 없어요.")
@@ -59,9 +59,9 @@ def create_compatibility(body: CompatibilityIn, user: User = Depends(current_use
         row = CompatibilityReport(user_id=user.id, profile_id=a.id, partner_profile_id=b.id,
                                   relation_type=body.relation_type, score=0, result={})
         db.add(row)
-    _refresh(db, row, a, b)
+    refresh(db, row, a, b)
     db.commit()
-    return _out(row)
+    return out(row)
 
 
 @router.get("/compatibility", response_model=list[CompatibilityBrief])
@@ -79,14 +79,14 @@ def list_compatibility(user: User = Depends(current_user), db: Session = Depends
 
 @router.get("/compatibility/{report_id}", response_model=CompatibilityOut)
 def get_compatibility(report_id: uuid.UUID, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    row = _own_report(db, user, report_id)
-    _refresh(db, row, db.get(Profile, row.profile_id), db.get(Profile, row.partner_profile_id))
+    row = own_report(db, user, report_id)
+    refresh(db, row, db.get(Profile, row.profile_id), db.get(Profile, row.partner_profile_id))
     db.commit()
-    return _out(row)
+    return out(row)
 
 
 @router.delete("/compatibility/{report_id}", status_code=204)
 def delete_compatibility(report_id: uuid.UUID, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    db.delete(_own_report(db, user, report_id))
+    db.delete(own_report(db, user, report_id))
     db.commit()
     return Response(status_code=204)

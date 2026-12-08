@@ -93,4 +93,16 @@ void main() {
     final l = fixtureList('compat_list').map((e) => CompatBrief.fromJson((e as Map).cast())).toList();
     expect(l.single.nicknames, ['나', '엄마']);
   });
+
+  test('보관함: 목록과 저장본(운세·궁합 그대로)', () {
+    final l = fixtureList('saved_list').map((e) => SavedBrief.fromJson((e as Map).cast())).toList();
+    expect(l.map((s) => s.kind).toSet(), {'fortune', 'compat'});
+    final f = SavedItem.fromJson(fixture('saved_fortune'));
+    expect(f.brief.title, '나 · 주간 운세');
+    expect(f.fortune!.days, hasLength(7));
+    expect(f.compat, isNull);
+    final c = SavedItem.fromJson(fixture('saved_compat'));
+    expect(c.brief.subtitle, '가족 · 46점 중');
+    expect(c.compat!.score, 46);
+  });
 }

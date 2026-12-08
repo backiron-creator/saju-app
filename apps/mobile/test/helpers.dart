@@ -71,6 +71,37 @@ class FakeApi extends Api {
     _compatSeen = false;
   }
 
+  // 보관함: fixture 두 개(주간 운세, 궁합)로 시작. 저장하면 호출만 기록한다.
+  final _saved = <String>{'5a1e0c55-0f01-4d0e-9b5f-2f6a3e0b7c11', '5a1e0c55-0f01-4d0e-9b5f-2f6a3e0b7c22'};
+
+  @override
+  Future<SavedBrief> saveFortune(String profileId, Period period, DateTime date) async {
+    calls.add('save_fortune:$profileId:${period.name}:${ymd(date)}');
+    return SavedBrief.fromJson(fixture('saved_fortune'));
+  }
+
+  @override
+  Future<SavedBrief> saveCompatibility(String compatibilityId) async {
+    calls.add('save_compat:$compatibilityId');
+    return SavedBrief.fromJson(fixture('saved_compat'));
+  }
+
+  @override
+  Future<List<SavedBrief>> savedList() async => fixtureList('saved_list')
+      .map((e) => SavedBrief.fromJson((e as Map).cast()))
+      .where((s) => _saved.contains(s.id))
+      .toList();
+
+  @override
+  Future<SavedItem> saved(String id) async =>
+      SavedItem.fromJson(fixture(id.endsWith('11') ? 'saved_fortune' : 'saved_compat'));
+
+  @override
+  Future<void> deleteSaved(String id) async {
+    calls.add('saved_delete:$id');
+    _saved.remove(id);
+  }
+
   @override
   Future<List<Notice>> notices() async => const [];
 }

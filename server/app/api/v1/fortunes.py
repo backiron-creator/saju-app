@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from ...core.security import decrypt_birth
 from ...db import get_db
-from ...models import FortuneCache, User
+from ...models import FortuneCache, Profile, User
 from ...schemas import FortuneOut
 from ...services import fortune, saju
 from ..deps import current_user
@@ -27,7 +27,11 @@ def get_fortune(
     db: Session = Depends(get_db),
 ):
     p = _own(db, user, profile_id)
-    d = date or fortune.today_kst()
+    return build(db, p, period, date or fortune.today_kst())
+
+
+def build(db: Session, p: Profile, period: str, d: Date) -> FortuneOut:
+    """프로필 하나의 기간 운세(캐시 사용). 보관함 저장에서도 쓴다."""
     natal = saju.current(db, p, decrypt_birth(p.birth_enc, p.id))
     key = fortune.period_key(period, d)
     cached = db.get(FortuneCache, (p.id, period, key))
