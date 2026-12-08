@@ -113,6 +113,7 @@ class AuthController extends Notifier<AuthStatus> {
   void _reset() {
     ref.invalidate(profilesProvider);
     ref.invalidate(selectedProfileIdProvider);
+    ref.invalidate(compatListProvider);
   }
 }
 
@@ -122,10 +123,10 @@ class ProfilesController extends AsyncNotifier<List<Profile>> {
   @override
   Future<List<Profile>> build() => ref.read(apiProvider).profiles();
 
-  Future<Profile> create(ProfileInput input) async {
+  Future<Profile> create(ProfileInput input, {bool select = true}) async {
     final p = await ref.read(apiProvider).createProfile(input);
     await _reload();
-    ref.read(selectedProfileIdProvider.notifier).select(p.id);
+    if (select) ref.read(selectedProfileIdProvider.notifier).select(p.id);
     return p;
   }
 
@@ -133,12 +134,15 @@ class ProfilesController extends AsyncNotifier<List<Profile>> {
     final p = await ref.read(apiProvider).updateProfile(id, input);
     ref.invalidate(sajuProvider(id));
     ref.invalidate(fortuneProvider);
+    ref.invalidate(compatListProvider);
+    ref.invalidate(compatProvider);
     await _reload();
     return p;
   }
 
   Future<void> remove(String id) async {
     await ref.read(apiProvider).deleteProfile(id);
+    ref.invalidate(compatListProvider);
     await _reload();
   }
 
@@ -174,6 +178,11 @@ typedef FortuneQuery = ({String profileId, Period period, DateTime date});
 
 final fortuneProvider = FutureProvider.family<Fortune, FortuneQuery>(
     (ref, q) => ref.read(apiProvider).fortune(q.profileId, q.period, q.date));
+
+final compatListProvider = FutureProvider<List<CompatBrief>>((ref) => ref.read(apiProvider).compatibilityList());
+
+final compatProvider =
+    FutureProvider.family<Compatibility, String>((ref, id) => ref.read(apiProvider).compatibility(id));
 
 final noticesProvider = FutureProvider<List<Notice>>((ref) => ref.read(apiProvider).notices());
 

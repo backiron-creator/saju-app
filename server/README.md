@@ -32,6 +32,10 @@ API 문서: http://localhost:8000/docs
 | DELETE | /profiles/{id} | 삭제(결과·캐시 함께) |
 | GET | /profiles/{id}/saju | 사주 결과 전체 |
 | GET | /profiles/{id}/fortunes?period=day\|week\|month\|year&date=YYYY-MM-DD | 운세(점수·등급·검수 문장) |
+| POST | /compatibility | 두 프로필 궁합(관계 유형: lover·spouse·family·friend·business). 같은 조합이면 다시 계산해 같은 결과 한 줄 |
+| GET | /compatibility | 내가 본 궁합 목록(최근 순) |
+| GET | /compatibility/{id} | 궁합 결과(지금 프로필·규칙으로 다시 계산) |
+| DELETE | /compatibility/{id} | 궁합 결과 삭제 |
 | GET | /notices | 공지 목록 (로그인 불필요) |
 | GET | /admin/me | 운영자 계정 확인 (운영자) |
 | GET | /admin/fortune-rules | 운세 문장 키 재료: 분야·십성·등급·기간 (운영자) |

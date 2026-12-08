@@ -135,3 +135,18 @@ class Notice(Base):
     published: Mapped[bool] = mapped_column(Boolean, default=True)
     created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class CompatibilityReport(Base):
+    """궁합 결과. 같은 두 프로필·같은 관계 유형이면 한 줄을 다시 계산해 덮어쓴다. (0003)"""
+    __tablename__ = "compatibility_reports"
+    __table_args__ = (UniqueConstraint("profile_id", "partner_profile_id", "relation_type"),)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"))
+    partner_profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    relation_type: Mapped[str] = mapped_column(String(20))  # lover | spouse | family | friend | business
+    score: Mapped[int] = mapped_column(Integer)
+    result: Mapped[dict] = mapped_column(JSONType)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)

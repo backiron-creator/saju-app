@@ -80,4 +80,17 @@ void main() {
     expect(j.containsKey('birth_time'), isTrue);
     expect(j['is_leap_month'], isFalse);
   });
+
+  test('궁합 결과: 점수·등급, 잘 맞는 점/주의할 점 나누기, 안내', () {
+    final c = Compatibility.fromJson(fixture('compat_result'));
+    expect(c.relationLabel, '가족');
+    expect(c.score, 46);
+    expect(c.grade, '중');
+    expect(c.people.map((p) => p.animal), ['말', '말']);
+    expect(c.strengths.map((i) => i.category), ['일간']);
+    expect(c.cautions.map((i) => i.category), ['띠', '오행']);
+    expect(c.notes.single, contains('6글자'));
+    final l = fixtureList('compat_list').map((e) => CompatBrief.fromJson((e as Map).cast())).toList();
+    expect(l.single.nicknames, ['나', '엄마']);
+  });
 }

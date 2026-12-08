@@ -56,8 +56,19 @@ void main() {
     expect(await api.profiles(), hasLength(2));
     expect((await store.read())!.refresh, isNot(t.refresh));
 
+    // 궁합: 두 프로필, 목록, 다시 보기, 같은 프로필끼리는 거절
+    final c = await api.createCompatibility(p.id, lunarOk.id, 'family');
+    expect(c.relationLabel, '가족');
+    expect(c.score, inInclusiveRange(0, 100));
+    expect(c.people.map((x) => x.nickname), ['나', '음력끝']);
+    expect((await api.compatibilityList()).single.id, c.id);
+    expect((await api.compatibility(c.id)).score, c.score);
+    await expectLater(api.createCompatibility(p.id, p.id, 'lover'),
+        throwsA(isA<ApiException>().having((e) => e.code, 'code', 'SAME_PROFILE')));
+
     await api.deleteProfile(lunarOk.id);
     expect(await api.profiles(), hasLength(1));
+    expect(await api.compatibilityList(), isEmpty);
     await api.notices();
     await api.withdraw();
     expect(await store.read(), isNull);

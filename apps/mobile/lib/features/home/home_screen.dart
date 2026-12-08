@@ -39,7 +39,19 @@ class HomeScreen extends ConsumerWidget {
               _TodayCard(profile: p),
               const SectionTitle('분야별 운세'),
               const _Shortcuts(),
-              const SizedBox(height: 20),
+              const SizedBox(height: 12),
+              Card(
+                child: ListTile(
+                  key: const Key('home_compat'),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  leading: const Icon(Icons.favorite_border, color: AppColors.navy),
+                  title: const Text('궁합 보기', style: TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: const Text('가족·연인·친구와 얼마나 잘 맞는지 알아봐요'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.go('/compat'),
+                ),
+              ),
+              const SizedBox(height: 12),
               Card(
                 color: AppColors.navy,
                 child: ListTile(

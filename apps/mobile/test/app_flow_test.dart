@@ -96,4 +96,44 @@ void main() {
     await pumpApp(tester, signedIn: false);
     expect(find.byKey(const Key('login_email')), findsOneWidget);
   });
+
+  testWidgets('궁합 탭: 나·상대·관계 고르기 → 결과(잘 맞는 점, 맞춰 갈 점) → 최근 목록 → 삭제', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.tap(find.text('궁합').last);
+    await tester.pumpAndSettle();
+    expect(find.text('아직 본 궁합이 없어요.'), findsOneWidget);
+    await tester.tap(find.text('가족').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('compat_run')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('compat:f26d8a60-ba60-4960-99b6-104380d399fa:fbf09a02-518c-4a46-b677-266ee5cb4ed8:family'));
+    expect(find.text('궁합 결과'), findsOneWidget);
+    expect(find.text('46'), findsOneWidget);
+    expect(find.text('잘 맞는 점'), findsOneWidget);
+    expect(find.text('일간의 기운이 같아요'), findsOneWidget);
+    await tester.ensureVisible(find.text('띠가 형이에요'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('6글자로 셌어요'), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('46점 · 중'), findsOneWidget);
+    await tester.tap(find.text('46점 · 중'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('삭제'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('삭제').last);
+    await tester.pumpAndSettle();
+    expect(api.calls.last, startsWith('compat_delete:'));
+    expect(find.text('아직 본 궁합이 없어요.'), findsOneWidget);
+  });
+
+  testWidgets('홈 궁합 바로가기 → 궁합 탭', (tester) async {
+    await pumpApp(tester);
+    await tester.ensureVisible(find.byKey(const Key('home_compat')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home_compat')));
+    await tester.pumpAndSettle();
+    expect(find.text('최근 본 궁합'), findsOneWidget);
+  });
 }
