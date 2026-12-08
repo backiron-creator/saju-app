@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -180,6 +181,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: Form(
             key: _form,
             child: ListView(padding: const EdgeInsets.all(24), children: [
+              if (ref.watch(signOutNoticeProvider) case final notice?)
+                Container(
+                  key: const Key('signout_notice'),
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: const Color(0xFFFFF2D6), borderRadius: BorderRadius.circular(10)),
+                  child: Text(notice),
+                ),
               TextFormField(
                 key: const Key('login_email'),
                 controller: _email,
@@ -236,27 +245,18 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   final _email = TextEditingController();
   final _pw = TextEditingController();
   final _pw2 = TextEditingController();
-  DateTime? _birth;
   bool _terms = false, _privacy = false, _marketing = false, _ai = false, _busy = false;
 
   bool get _allChecked => _terms && _privacy && _marketing && _ai;
 
-  Future<void> _pickBirth() async {
-    final now = DateTime.now();
-    final d = await showDatePicker(
-      context: context,
-      initialDate: _birth ?? DateTime(now.year - 25, 1, 1),
-      firstDate: DateTime(1900),
-      lastDate: now,
-      helpText: '생년월일(가입 나이 확인용)',
-      initialEntryMode: DatePickerEntryMode.input,
-    );
-    if (d != null) setState(() => _birth = d);
-  }
+  final _birthText = TextEditingController();
+
+  /// 숫자 8자리를 다 넣었을 때만 날짜가 된다. 없는 날짜(2월 30일 등)는 null.
+  DateTime? get _birth => parseBirthDigits(_birthText.text);
 
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
-    if (_birth == null) return showSnack(context, '생년월일을 입력해 주세요.');
+    if (_birth == null) return showSnack(context, '생년월일 8자리를 입력해 주세요. 예: 19900515');
     if (ageOn(_birth!, DateTime.now()) < AppConfig.minSignupAge) {
       return showSnack(context, '만 ${AppConfig.minSignupAge}세 미만은 가입할 수 없어요.');
     }
@@ -328,18 +328,24 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 validator: (v) => v != _pw.text ? '비밀번호가 서로 달라요.' : null,
               ),
               const SizedBox(height: 12),
-              InkWell(
-                onTap: _pickBirth,
-                child: InputDecorator(
-                  decoration: const InputDecoration(
-                    labelText: '생년월일',
-                    helperText: '만 14세 이상만 가입할 수 있어요. 나이 확인에만 쓰고 저장하지 않아요.',
-                    helperMaxLines: 2,
-                  ),
-                  child: Text(_birth == null
-                      ? '눌러서 입력'
-                      : '${_birth!.year}년 ${_birth!.month}월 ${_birth!.day}일'),
+              TextFormField(
+                key: const Key('signup_birth'),
+                controller: _birthText,
+                keyboardType: TextInputType.number,
+                inputFormatters: [BirthDigitsFormatter()],
+                decoration: const InputDecoration(
+                  labelText: '생년월일',
+                  hintText: '숫자 8자리, 예: 19900515',
+                  helperText: '숫자만 누르면 점은 저절로 찍혀요. 만 14세 이상만 가입할 수 있고, 나이 확인에만 쓰고 저장하지 않아요.',
+                  helperMaxLines: 3,
                 ),
+                validator: (v) {
+                  final digits = (v ?? '').replaceAll('.', '');
+                  if (digits.length < 8) return '생년월일 8자리를 입력해 주세요. 예: 19900515';
+                  final d = parseBirthDigits(v ?? '');
+                  if (d == null || d.isAfter(DateTime.now())) return '없는 날짜예요. 다시 확인해 주세요.';
+                  return null;
+                },
               ),
               const SizedBox(height: 20),
               const Text('약관 동의', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -388,4 +394,31 @@ class TermsScreen extends StatelessWidget {
           child: Text('본문을 준비하고 있어요. 확정되면 이곳에 표시돼요.'),
         ),
       );
+}
+
+
+/// "19900515" 또는 "1990.05.15" → 날짜. 8자리가 아니거나 없는 날짜면 null.
+DateTime? parseBirthDigits(String text) {
+  final d = text.replaceAll(RegExp(r'[^0-9]'), '');
+  if (d.length != 8) return null;
+  final y = int.parse(d.substring(0, 4)), m = int.parse(d.substring(4, 6)), day = int.parse(d.substring(6));
+  if (y < 1900 || m < 1 || m > 12 || day < 1) return null;
+  final date = DateTime(y, m, day);
+  return (date.month == m && date.day == day) ? date : null;
+}
+
+/// 숫자만 받고 1990.05.15 모양으로 점을 찍는다(최대 8자리).
+class BirthDigitsFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    var digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length > 8) digits = digits.substring(0, 8);
+    final b = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i == 4 || i == 6) b.write('.');
+      b.write(digits[i]);
+    }
+    final text = b.toString();
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+  }
 }

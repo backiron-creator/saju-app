@@ -3,7 +3,7 @@ import 'package:saju_app/app.dart';
 import 'package:saju_app/features/fortune/fortune_screen.dart' show withParticle;
 import 'package:saju_app/features/fortune/period_math.dart';
 import 'package:saju_app/features/profile/birth_rules.dart';
-import 'package:saju_app/features/start/start_screens.dart' show ageOn;
+import 'package:saju_app/features/start/start_screens.dart' show BirthDigitsFormatter, ageOn, parseBirthDigits;
 import 'package:saju_app/models/models.dart';
 import 'package:saju_app/state/providers.dart';
 
@@ -77,5 +77,19 @@ void main() {
     expect(normalizeApiBaseUrl(' https://saju.example.com/ '), 'https://saju.example.com/api/v1');
     expect(normalizeApiBaseUrl('http://10.0.2.2:8000/api/v1/'), 'http://10.0.2.2:8000/api/v1');
     expect(normalizeApiBaseUrl('  '), '');
+  });
+
+  test('가입 생년월일: 숫자만 넣으면 점이 찍히고, 없는 날짜는 거른다', () {
+    TextEditingValue type(String t) =>
+        BirthDigitsFormatter().formatEditUpdate(TextEditingValue.empty, TextEditingValue(text: t));
+    expect(type('1990').text, '1990');
+    expect(type('19900').text, '1990.0');
+    expect(type('19900515').text, '1990.05.15');
+    expect(type('1990-05-15').text, '1990.05.15');
+    expect(type('199005151234').text, '1990.05.15');
+    expect(parseBirthDigits('1990.05.15'), DateTime(1990, 5, 15));
+    expect(parseBirthDigits('19900230'), isNull);
+    expect(parseBirthDigits('1990.05'), isNull);
+    expect(parseBirthDigits('18991231'), isNull);
   });
 }

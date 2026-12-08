@@ -52,7 +52,7 @@ jobs:
           # 설치용 APK 는 회사 운영 서버를 기본으로 쓴다(docs/deploy-company-server.md)
           API_BASE_URL: ${{ inputs.api_base_url || 'https://saju.datawings.co.kr/api/v1' }}
         run: |
-          args=(--release --build-number "${{ github.run_number }}")
+          args=(--release --build-number "${{ github.run_number }}" --dart-define=APP_BUILD="${{ github.run_number }}")
           if [ -n "$API_BASE_URL" ]; then args+=(--dart-define=API_BASE_URL="$API_BASE_URL"); fi
           flutter build apk "${args[@]}"
           cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/saju-alpha-${{ github.run_number }}.apk"

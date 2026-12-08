@@ -40,6 +40,11 @@ API 문서: http://localhost:8000/docs
 | GET | /saved | 보관함 목록(최근 순, 제목·부제만) |
 | GET | /saved/{id} | 저장한 결과(snapshot: 운세·궁합 응답과 같은 모양) |
 | DELETE | /saved/{id} | 보관함에서 삭제 |
+| GET | /faqs | 자주 묻는 질문 (로그인 불필요, 공개 중인 것만) |
+| POST | /inquiries | 1:1 문의 남기기(분류·제목·내용, 하루 10건) |
+| GET | /inquiries | 내 문의 목록(답변 포함) |
+| GET | /inquiries/{id} | 내 문의 하나 |
+| DELETE | /inquiries/{id} | 내 문의 지우기 |
 | GET | /notices | 공지 목록 (로그인 불필요) |
 | GET | /admin/me | 운영자 계정 확인 (운영자) |
 | GET | /admin/fortune-rules | 운세 문장 키 재료: 분야·십성·등급·기간 (운영자) |
@@ -52,6 +57,10 @@ API 문서: http://localhost:8000/docs
 | PUT | /admin/notices/{id} | 공지 수정·숨기기·고정 (운영자) |
 | DELETE | /admin/notices/{id} | 공지 삭제 (운영자) |
 | GET | /admin/audit-logs | 운영자 작업 기록 (운영자) |
+| GET·POST | /admin/faqs | FAQ 전체(숨김 포함)·등록 (운영자) |
+| PUT·DELETE | /admin/faqs/{id} | FAQ 수정·숨기기·순서·삭제 (운영자) |
+| GET | /admin/inquiries?status=open\|answered | 문의 목록(답변 대기는 오래된 것부터, 가입 이메일 포함) (운영자) |
+| PUT | /admin/inquiries/{id}/answer | 문의 답변 달기·고치기 (운영자) |
 
 운영자 웹은 `apps/admin` ([README](../apps/admin/README.md)).
 

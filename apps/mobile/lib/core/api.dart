@@ -26,8 +26,8 @@ class Api {
   final TokenStore tokens;
   final Dio _dio;
 
-  /// refresh 도 실패해 다시 로그인해야 할 때 불린다.
-  final void Function()? onSignedOut;
+  /// refresh 도 실패해 다시 로그인해야 할 때 불린다. 서버가 거절한 까닭(오류 코드)을 넘긴다.
+  final void Function(String reason)? onSignedOut;
 
   Completer<bool>? _refreshing;
 
@@ -75,7 +75,7 @@ class Api {
     } on DioException catch (e) {
       if (e.response != null) {
         await tokens.clear();
-        onSignedOut?.call();
+        onSignedOut?.call(ApiException.fromBody(e.response!.statusCode, e.response!.data).code);
       }
       c.complete(false);
     } finally {
@@ -180,6 +180,25 @@ class Api {
       SavedItem.fromJson(((await _call('GET', '/saved/$id')) as Map).cast());
 
   Future<void> deleteSaved(String id) => _call('DELETE', '/saved/$id');
+
+  // ---- 고객지원 ----
+
+  Future<List<Faq>> faqs() async => ((await _call('GET', '/faqs', auth: false)) as List)
+      .map((e) => Faq.fromJson((e as Map).cast()))
+      .toList();
+
+  Future<Inquiry> createInquiry(String category, String title, String body) async => Inquiry.fromJson(
+      ((await _call('POST', '/inquiries', data: {'category': category, 'title': title, 'body': body})) as Map)
+          .cast());
+
+  Future<List<Inquiry>> inquiries() async => ((await _call('GET', '/inquiries')) as List)
+      .map((e) => Inquiry.fromJson((e as Map).cast()))
+      .toList();
+
+  Future<Inquiry> inquiry(int id) async =>
+      Inquiry.fromJson(((await _call('GET', '/inquiries/$id')) as Map).cast());
+
+  Future<void> deleteInquiry(int id) => _call('DELETE', '/inquiries/$id');
 
   Future<List<Notice>> notices() async => ((await _call('GET', '/notices', auth: false)) as List)
       .map((e) => Notice.fromJson((e as Map).cast()))

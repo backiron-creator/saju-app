@@ -50,7 +50,7 @@ final apiBaseUrlProvider = NotifierProvider<ApiBaseUrlController, String>(ApiBas
 final apiProvider = Provider<Api>((ref) => Api(
       ref.watch(apiBaseUrlProvider),
       ref.watch(tokenStoreProvider),
-      onSignedOut: () => ref.read(authProvider.notifier).markSignedOut(),
+      onSignedOut: (reason) => ref.read(authProvider.notifier).markSignedOut(reason: reason),
     ));
 
 enum AuthStatus { unknown, signedOut, signedIn }
@@ -69,6 +69,7 @@ class AuthController extends Notifier<AuthStatus> {
 
   Future<void> login(String email, String password) async {
     await ref.read(apiProvider).login(email, password);
+    ref.read(signOutNoticeProvider.notifier).set(null);
     _reset();
     state = AuthStatus.signedIn;
   }
@@ -105,8 +106,10 @@ class AuthController extends Notifier<AuthStatus> {
     markSignedOut();
   }
 
-  void markSignedOut() {
+  /// reason 이 있으면(서버가 로그인을 거절해 풀린 경우) 로그인 화면에 까닭을 보여 준다.
+  void markSignedOut({String? reason}) {
     _reset();
+    ref.read(signOutNoticeProvider.notifier).set(reason == null ? null : '로그인이 풀렸어요. 다시 로그인해 주세요. ($reason)');
     state = AuthStatus.signedOut;
   }
 
@@ -115,10 +118,20 @@ class AuthController extends Notifier<AuthStatus> {
     ref.invalidate(selectedProfileIdProvider);
     ref.invalidate(compatListProvider);
     ref.invalidate(savedListProvider);
+    ref.invalidate(inquiriesProvider);
   }
 }
 
 final authProvider = NotifierProvider<AuthController, AuthStatus>(AuthController.new);
+
+/// 로그인이 저절로 풀렸을 때 로그인 화면에 띄울 안내
+class SignOutNotice extends Notifier<String?> {
+  @override
+  String? build() => null;
+  void set(String? v) => state = v;
+}
+
+final signOutNoticeProvider = NotifierProvider<SignOutNotice, String?>(SignOutNotice.new);
 
 class ProfilesController extends AsyncNotifier<List<Profile>> {
   @override
@@ -189,6 +202,12 @@ final compatProvider =
 final savedListProvider = FutureProvider<List<SavedBrief>>((ref) => ref.read(apiProvider).savedList());
 
 final savedProvider = FutureProvider.family<SavedItem, String>((ref, id) => ref.read(apiProvider).saved(id));
+
+final faqsProvider = FutureProvider<List<Faq>>((ref) => ref.read(apiProvider).faqs());
+
+final inquiriesProvider = FutureProvider<List<Inquiry>>((ref) => ref.read(apiProvider).inquiries());
+
+final inquiryProvider = FutureProvider.family<Inquiry, int>((ref, id) => ref.read(apiProvider).inquiry(id));
 
 final noticesProvider = FutureProvider<List<Notice>>((ref) => ref.read(apiProvider).notices());
 

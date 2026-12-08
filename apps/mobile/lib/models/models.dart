@@ -412,3 +412,35 @@ class SavedItem {
     );
   }
 }
+
+class Faq {
+  const Faq(this.id, this.category, this.question, this.answer);
+  final int id;
+  final String category, question, answer;
+
+  factory Faq.fromJson(Map<String, dynamic> j) => Faq((j['id'] as num).toInt(), j['category'] as String,
+      j['question'] as String, j['answer'] as String);
+}
+
+/// 1:1 문의 분류(서버 SupportCategory 와 같게)
+const inquiryCategories = ['계정', '사주·운세', '궁합', '보관함', '오류 신고', '기타'];
+
+class Inquiry {
+  const Inquiry(this.id, this.category, this.title, this.body, this.answer, this.answeredAt, this.createdAt);
+  final int id;
+  final String category, title, body;
+  final String? answer;
+  final DateTime? answeredAt;
+  final DateTime createdAt;
+  bool get answered => answer != null;
+
+  factory Inquiry.fromJson(Map<String, dynamic> j) => Inquiry(
+        (j['id'] as num).toInt(),
+        j['category'] as String,
+        j['title'] as String,
+        j['body'] as String,
+        j['answer'] as String?,
+        j['answered_at'] == null ? null : DateTime.parse(j['answered_at'] as String).toLocal(),
+        DateTime.parse(j['created_at'] as String).toLocal(),
+      );
+}

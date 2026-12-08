@@ -37,3 +37,23 @@ def test_dev_secrets_rejected_outside_dev():
 def test_hosting_database_url_uses_psycopg(given):
     # Render 같은 호스팅이 주는 주소 형식을 그대로 넣어도 psycopg 드라이버로 붙는다
     assert Settings(database_url=given).database_url == "postgresql+psycopg://u:p@h:5432/d"
+
+
+def test_unexpected_error_is_json_with_request_id():
+    """예상 못 한 서버 오류도 앱이 읽을 수 있는 JSON + 요청 번호로 답한다(서버 기록에서 그 번호로 찾음)."""
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    app = create_app()
+
+    @app.get("/boom")
+    def boom():
+        raise RuntimeError("x")
+
+    with TestClient(app, raise_server_exceptions=False) as c:
+        r = c.get("/boom", headers={"x-request-id": "req_test1"})
+    assert r.status_code == 500
+    err = r.json()["error"]
+    assert err["code"] == "INTERNAL_ERROR" and err["request_id"] == "req_test1"
+    assert "req_test1" in err["message"] and r.headers["x-request-id"] == "req_test1"
