@@ -125,6 +125,9 @@ class FortuneOut(BaseModel):
     sections: list[FortuneSection]
     disclaimer: str
     weights_version: str
+    # 연간(신년운세)만: 한 해 주제 문장, 1~12월 {month, ganzhi, ten_god, total, grade, relations, content_key, text}
+    theme: str | None = None
+    months: list[dict] | None = None
 
 
 class NoticeOut(BaseModel):

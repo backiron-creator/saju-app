@@ -14,6 +14,7 @@ import 'features/profile/profile_form_screen.dart';
 import 'features/saju/saju_screens.dart';
 import 'features/start/server_screen.dart';
 import 'features/start/start_screens.dart';
+import 'models/models.dart' show Period;
 import 'state/providers.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
@@ -80,10 +81,15 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [
             GoRoute(
               path: '/fortune',
-              builder: (_, s) => FortuneScreen(
-                key: ValueKey(s.uri.queryParameters['field']),
-                field: s.uri.queryParameters['field'],
-              ),
+              builder: (_, s) {
+                final q = s.uri.queryParameters;
+                return FortuneScreen(
+                  key: ValueKey(s.uri.query),
+                  field: q['field'],
+                  period: q['period'] == 'year' ? Period.year : null,
+                  date: DateTime.tryParse(q['date'] ?? ''),
+                );
+              },
             ),
           ]),
           StatefulShellBranch(routes: [

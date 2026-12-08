@@ -37,7 +37,7 @@ def build(db: Session, p: Profile, period: str, d: Date) -> FortuneOut:
     cached = db.get(FortuneCache, (p.id, period, key))
     # 프로필(원국)·엔진 버전·가중치가 바뀌었으면 캐시를 다시 만든다
     stamp = {"saju_hash": natal.input_hash, "calc_version": natal.calc_version,
-             "weights_version": fortune.weights()["version"]}
+             "weights_version": fortune.weights()["version"], "format": fortune.RESULT_FORMAT}
     if cached is None or cached.result.get("_stamp") != stamp:
         f = fortune.compute(natal.result, period, d)
         f["_stamp"] = stamp
@@ -52,5 +52,5 @@ def build(db: Session, p: Profile, period: str, d: Date) -> FortuneOut:
         profile_id=p.id, period=period, period_key=key, ganzhi=f.get("ganzhi"), ten_god=f["ten_god"],
         interactions=f.get("interactions"), days=f.get("days"),
         sections=fortune.pick_texts(db, str(p.id), f), disclaimer=fortune.DISCLAIMER,
-        weights_version=f["weights_version"],
+        weights_version=f["weights_version"], **fortune.year_extras(db, str(p.id), f),
     )

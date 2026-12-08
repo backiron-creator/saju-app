@@ -5,6 +5,10 @@
 3. 분야별 점수 = 기본점 + 십성 가중치 + 관계 가중치 × 궁위 배수 (가중치는 rules/fortune_weights.json)
 4. 점수 구간(상·중·하) + 십성 + 분야로 콘텐츠 키를 만들고 published 문장을 고름
 5. 같은 키에 문장이 여럿이면 hash(profile_id + 기간 + 분야)로 하나를 고름 → 다시 열어도 같음
+
+연간(신년운세)은 여기에 더해 그해 세운 십성으로 '한 해 주제'(yearly_theme:<십성>)를 붙이고,
+1~12월 각 달의 월건으로 달별 흐름(yearly_month:<십성>:<등급>)을 낸다. 달 점수는
+그달 월운 70% + 그해 세운 30% (세운이 한 해 바탕이 되므로).
 """
 
 from __future__ import annotations
@@ -29,6 +33,9 @@ PERIODS = ("day", "week", "month", "year")
 KEY_PREFIX = {"day": "daily", "week": "weekly", "month": "monthly", "year": "yearly"}
 GRADE_KO = {"high": "상", "mid": "중", "low": "하"}
 CONTENT_CATEGORY = "fortune"
+# 계산 결과 모양이 바뀌면 올린다(캐시를 다시 만듦). 2: 연간에 theme·months 추가
+RESULT_FORMAT = 2
+MONTH_WEIGHT = 0.7
 DISCLAIMER = "운세는 참고용이며 전문 상담을 대신하지 않습니다."
 
 
@@ -120,7 +127,24 @@ def compute(result: dict, period: str, d: date) -> dict:
     else:
         out["ganzhi"] = parts[0]["ganzhi"]
         out["interactions"] = parts[0]["interactions"]
+    if period == "year":
+        out["theme_key"] = f"yearly_theme:{main_tg}"
+        out["months"] = _months(d.year, day_stem, natal, parts[0]["scores"]["total"])
     return out
+
+
+def _months(year: int, day_stem: int, natal: dict[str, int], year_total: float) -> list[dict]:
+    """양력 1~12월 각 달의 월건(그달 15일 기준)으로 본 달별 흐름."""
+    months = []
+    for m in range(1, 13):
+        part = _score_one(_month_pillar(date(year, m, 1)), day_stem, natal)
+        total = round(MONTH_WEIGHT * part["scores"]["total"] + (1 - MONTH_WEIGHT) * year_total)
+        total = max(0, min(100, total))
+        grade = GRADE_KO[_grade(total)]
+        months.append({"month": m, "ganzhi": part["ganzhi"], "ten_god": part["ten_god"], "total": total,
+                       "grade": grade, "relations": sorted({i["relation"] for i in part["interactions"]}),
+                       "content_key": f"yearly_month:{part['ten_god']}:{grade}"})
+    return months
 
 
 def _published_variants(db: Session, prefix: str) -> list[Content]:
@@ -132,6 +156,26 @@ def _published_variants(db: Session, prefix: str) -> list[Content]:
     return list(db.scalars(select(Content).join(latest, (Content.key == latest.c.key) &
                                                 (Content.version == latest.c.v))
                            .where(Content.category == CONTENT_CATEGORY).order_by(Content.key)))
+
+
+def pick_one(db: Session, key: str, seed: str) -> str | None:
+    """키에 맞는 published 문장 하나. 여럿이면 seed 로 늘 같은 것을 고른다."""
+    variants = _published_variants(db, key)
+    if not variants:
+        return None
+    h = hashlib.sha256(seed.encode()).digest()
+    return variants[int.from_bytes(h[:4], "big") % len(variants)].body
+
+
+def year_extras(db: Session, profile_id: str, f: dict) -> dict:
+    """신년운세의 한 해 주제 문장과 달별 문장."""
+    if f["period"] != "year" or "months" not in f:
+        return {}
+    seed = f"{profile_id}|year|{f['period_key']}"
+    return {
+        "theme": pick_one(db, f["theme_key"], seed + "|theme"),
+        "months": [m | {"text": pick_one(db, m["content_key"], f"{seed}|m{m['month']}")} for m in f["months"]],
+    }
 
 
 def pick_texts(db: Session, profile_id: str, f: dict) -> list[dict]:

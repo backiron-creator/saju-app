@@ -52,6 +52,8 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 12),
+              const _NewYearCard(),
+              const SizedBox(height: 12),
               Card(
                 color: AppColors.navy,
                 child: ListTile(
@@ -176,4 +178,27 @@ class _Shortcuts extends StatelessWidget {
             ),
           ),
       ]);
+}
+
+/// 신년운세 바로가기. 11·12월에는 다음 해를, 그 밖에는 올해를 보여 준다.
+class _NewYearCard extends StatelessWidget {
+  const _NewYearCard();
+
+  static int targetYear(DateTime today) => today.month >= 11 ? today.year + 1 : today.year;
+
+  @override
+  Widget build(BuildContext context) {
+    final y = targetYear(todayKst());
+    return Card(
+      child: ListTile(
+        key: const Key('home_newyear'),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        leading: const Icon(Icons.wb_sunny_outlined, color: AppColors.gold),
+        title: Text('$y년 신년운세', style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: const Text('한 해의 흐름과 1월부터 12월까지 달별 운세'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.go('/fortune?period=year&date=$y-01-01'),
+      ),
+    );
+  }
 }

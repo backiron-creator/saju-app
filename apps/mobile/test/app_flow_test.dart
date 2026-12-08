@@ -34,6 +34,8 @@ void main() {
     await pumpApp(tester);
     expect(find.text('오늘의 운세'), findsOneWidget);
     expect(find.textContaining('자세한 풀이는 준비 중이에요'), findsOneWidget);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -800)); // 홈 아래쪽(신년운세 카드 뒤)
+    await tester.pumpAndSettle();
     expect(find.text('곧 출시'), findsOneWidget);
     expect(find.textContaining('운세는 참고용이며'), findsOneWidget);
   });
@@ -135,6 +137,23 @@ void main() {
     await tester.tap(find.byKey(const Key('home_compat')));
     await tester.pumpAndSettle();
     expect(find.text('최근 본 궁합'), findsOneWidget);
+  });
+
+  testWidgets('홈 신년운세 바로가기 → 한 해 주제와 1~12월 흐름', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.ensureVisible(find.byKey(const Key('home_newyear')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home_newyear')));
+    await tester.pumpAndSettle();
+    expect(api.calls.where((c) => c.startsWith('fortune:year:')), isNotEmpty);
+    expect(find.byKey(const Key('year_theme')), findsOneWidget);
+    expect(find.text('2026년, 편관의 해'), findsOneWidget);
+    expect(find.textContaining('단련되는 해예요'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('month_12')));
+    await tester.pumpAndSettle();
+    expect(find.text('달별 흐름'), findsOneWidget);
+    expect(find.text('12월'), findsOneWidget);
+    expect(find.text('경자'), findsOneWidget);
   });
 
   testWidgets('운세·궁합 화면의 책갈피 → 보관함 저장', (tester) async {
