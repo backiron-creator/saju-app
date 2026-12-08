@@ -10,6 +10,7 @@ COPY server/pyproject.toml /srv/pyproject.toml
 COPY server/app /srv/app
 COPY server/migrations /srv/migrations
 COPY server/alembic.ini /srv/alembic.ini
+COPY server/content /srv/content
 
 RUN pip install /tmp/saju_engine /srv && rm -rf /tmp/saju_engine \
     && useradd --create-home --uid 10001 app

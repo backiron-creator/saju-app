@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEV_SECRET = "dev-only-change-me-dev-only-change-me"  # 32바이트 이상
@@ -33,6 +33,16 @@ class Settings(BaseSettings):
 
     min_signup_age: int = 14
     max_profiles: int = 10
+
+    @field_validator("database_url")
+    @classmethod
+    def _use_psycopg_driver(cls, v: str) -> str:
+        # 호스팅 업체(Render 등)는 postgres:// 나 postgresql:// 로 주소를 준다.
+        # 설치된 드라이버는 psycopg(3) 이므로 SQLAlchemy 가 그걸 쓰도록 맞춘다.
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v[len(prefix):]
+        return v
 
     @model_validator(mode="after")
     def _no_dev_secrets_outside_dev(self):
