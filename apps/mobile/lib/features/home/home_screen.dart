@@ -38,6 +38,8 @@ class HomeScreen extends ConsumerWidget {
                 const ProfileChips(),
                 const SizedBox(height: 10),
                 _TodayCard(profile: p),
+                const SizedBox(height: 12),
+                const _AttendanceCard(),
                 const SectionTitle('무엇이 궁금하세요?'),
                 const _Shortcuts(),
                 const SizedBox(height: 4),
@@ -94,6 +96,14 @@ class HomeScreen extends ConsumerWidget {
                   title: '궁합 보기',
                   subtitle: '가족·연인·친구와 얼마나 잘 맞는지 알아봐요',
                   onTap: () => context.go('/compat'),
+                ),
+                const SizedBox(height: 12),
+                _WideCard(
+                  key: const Key('home_lifetime'),
+                  icon: Icons.timeline,
+                  title: '평생운세',
+                  subtitle: '타고난 성향과 10년 단위 큰 흐름',
+                  onTap: () => context.push('/lifetime'),
                 ),
                 const SizedBox(height: 12),
                 const _AiCard(),
@@ -417,6 +427,24 @@ class _TojeongCard extends StatelessWidget {
       title: '$y년 토정비결',
       subtitle: '괘로 보는 계절별 흐름',
       onTap: () => context.push('/tojeong?year=$y'),
+    );
+  }
+}
+
+/// 출석 도장: 연속 출석을 보여 주고 누르면 출석 화면으로
+class _AttendanceCard extends ConsumerWidget {
+  const _AttendanceCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final a = ref.watch(attendanceProvider(null)).value;
+    final done = a?.checkedToday ?? false;
+    return _WideCard(
+      key: const Key('home_attendance'),
+      icon: done ? Icons.verified : Icons.approval,
+      title: done ? '오늘 출석 완료' : '오늘 출석 도장 찍기',
+      subtitle: a == null || a.streak == 0 ? '매일 들러 도장을 모아 보세요' : '${a.streak}일 연속 출석 중',
+      onTap: () => context.push('/attendance'),
     );
   }
 }

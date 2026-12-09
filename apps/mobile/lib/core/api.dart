@@ -118,6 +118,13 @@ class Api {
     await tokens.clear();
   }
 
+  // ---- 출석하기 ----
+
+  Future<Attendance> attendance({String? month}) async => Attendance.fromJson(
+      ((await _call('GET', '/me/attendance', query: {'month': ?month})) as Map).cast());
+
+  Future<Attendance> checkIn() async => Attendance.fromJson(((await _call('POST', '/me/attendance')) as Map).cast());
+
   // ---- 아침 운세 알림 ----
 
   Future<void> registerDevice(String token) =>
@@ -153,6 +160,9 @@ class Api {
 
   Future<Tojeong> tojeong(String profileId, int year) async => Tojeong.fromJson(
       ((await _call('GET', '/profiles/$profileId/tojeong', query: {'year': '$year'})) as Map).cast());
+
+  Future<Lifetime> lifetime(String profileId) async =>
+      Lifetime.fromJson(((await _call('GET', '/profiles/$profileId/lifetime')) as Map).cast());
 
   Future<Zodiac> zodiac(DateTime date) async =>
       Zodiac.fromJson(((await _call('GET', '/zodiac', query: {'date': ymd(date)})) as Map).cast());

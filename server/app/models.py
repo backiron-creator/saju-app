@@ -211,3 +211,11 @@ class DeviceToken(Base):
     platform: Mapped[str] = mapped_column(String(20), default="android")  # android | ios
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class Attendance(Base):
+    """출석 도장. 한국 날짜로 하루 한 번. (0007)"""
+    __tablename__ = "attendance"
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

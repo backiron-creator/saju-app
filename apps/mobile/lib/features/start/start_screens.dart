@@ -40,7 +40,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   static const _pages = [
     ('정확한 만세력', '절기가 바뀌는 시각을 천문 데이터로 계산해\n사주를 세워요.', Icons.auto_awesome),
     ('내 사주 한눈에', '네 기둥 여덟 글자와 오행, 십성, 대운을\n쉽게 풀어 보여 드려요.', Icons.grid_view_rounded),
-    ('오늘·이번 주·올해의 운세', '총운, 재물, 애정, 직장, 건강을\n점수로 확인해 보세요.', Icons.wb_sunny_outlined),
+    ('오늘·이번 주·올해의 운세', '총운, 재물, 애정, 직장·사업, 건강과\n오늘의 행운을 확인해 보세요.', Icons.wb_sunny_outlined),
   ];
 
   Future<void> _done(String to) async {

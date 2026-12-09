@@ -147,3 +147,22 @@ def test_old_year_cache_is_rebuilt_with_months(client, auth, engine):
         s.commit()
     r = client.get(f"/api/v1/profiles/{pid}/fortunes?period=year&date=2027-01-01", headers=auth).json()
     assert len(r["months"]) == 12
+
+
+def test_lucky_is_stable_and_fills_weakest_element():
+    from app.services import lucky
+    a = lucky.compute(NATAL, date(2026, 12, 4), "p1")
+    assert a == lucky.compute(NATAL, date(2026, 12, 4), "p1")
+    # 원국 목0 화2 토2 금3 수1 + 임자(수·수) → 목 0 이 가장 적다
+    assert a["element"] == "wood" and a["direction"] == "동쪽" and a["number"] in (3, 8)
+    assert a["color"] in lucky.TABLE["wood"]["colors"] and "임자" in a["reason"]
+
+
+def test_day_fortune_has_lucky_and_business_label(client, auth):
+    pid = client.post("/api/v1/profiles", headers=auth, json=BASE).json()["id"]
+    day = client.get(f"/api/v1/profiles/{pid}/fortunes?period=day&date=2026-12-04", headers=auth).json()
+    assert day["lucky"]["element_ko"] == "목"
+    career = next(s for s in day["sections"] if s["field"] == "career")
+    assert career["label"] == "직장·사업" and ":직장:" in career["content_key"]
+    month = client.get(f"/api/v1/profiles/{pid}/fortunes?period=month&date=2026-12-04", headers=auth).json()
+    assert month["lucky"] is None

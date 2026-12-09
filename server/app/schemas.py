@@ -128,6 +128,20 @@ class FortuneOut(BaseModel):
     # 연간(신년운세)만: 한 해 주제 문장, 1~12월 {month, ganzhi, ten_god, total, grade, relations, content_key, text}
     theme: str | None = None
     months: list[dict] | None = None
+    # 오늘의 운세만: 행운의 색·숫자·방향·물건 {element, element_ko, color, number, direction, item, reason}
+    lucky: dict | None = None
+
+
+class LifetimeOut(BaseModel):
+    profile_id: uuid.UUID
+    day_master: str  # 일간 한 글자
+    sections: list[dict]  # {field, label, content_key, text} 성향·재물·애정·직장·사업·건강
+    elements: list[dict]  # {kind: many|few, element, element_ko, key, text} 많거나 없는 오행
+    daeun: list[dict]  # {order, age, ganzhi, ten_god, total, grade, relations, current, key, text}
+    peak: dict | None  # 점수가 가장 높은 대운 {age, ganzhi}
+    age: int  # 오늘 만 나이
+    notice: str
+    disclaimer: str
 
 
 class DreamOut(BaseModel):
@@ -439,3 +453,14 @@ class DeviceIn(BaseModel):
 class NotificationSettings(BaseModel):
     morning_push: bool
     push_hour: int = Field(ge=0, le=23)
+
+
+class AttendanceOut(BaseModel):
+    month: str  # YYYY-MM
+    days: list[date]  # 그달 도장 찍은 날
+    today: date
+    checked_today: bool
+    streak: int  # 오늘(아직이면 어제)까지 이어진 연속 출석
+    best_streak: int
+    total: int
+    message: str | None = None  # 방금 도장을 찍었을 때 한마디

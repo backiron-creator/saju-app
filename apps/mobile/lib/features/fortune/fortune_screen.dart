@@ -146,6 +146,7 @@ class FortuneView extends StatelessWidget {
       if (f.theme != null) ...[_ThemeCard(f: f), const SizedBox(height: 12)],
       _Header(f: f),
       if (f.days.isNotEmpty) ...[const SizedBox(height: 12), _WeekStrip(days: f.days)],
+      if (f.lucky != null) ...[const SizedBox(height: 12), _LuckyCard(l: f.lucky!)],
       const SizedBox(height: 12),
       for (final s in ordered)
         Padding(
@@ -183,6 +184,42 @@ class _Header extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         for (final l in lines) Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text(l)),
       ]),
+    );
+  }
+}
+
+/// 오늘의 행운: 색·숫자·방향·물건
+class _LuckyCard extends StatelessWidget {
+  const _LuckyCard({required this.l});
+  final Lucky l;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget cell(String label, String value) => Expanded(
+          child: Column(children: [
+            Text(label, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+            const SizedBox(height: 4),
+            Text(value, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
+          ]),
+        );
+    return Card(
+      key: const Key('lucky_card'),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('오늘의 행운 · ${l.elementKo}의 기운',
+              style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.navy)),
+          const SizedBox(height: 10),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            cell('색', l.color),
+            cell('숫자', '${l.number}'),
+            cell('방향', l.direction),
+            cell('물건', l.item),
+          ]),
+          const SizedBox(height: 10),
+          Text(l.reason, style: const TextStyle(fontSize: 12, color: Colors.black54, height: 1.4)),
+        ]),
+      ),
     );
   }
 }
