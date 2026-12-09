@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/config.dart';
 import '../../core/ganji.dart';
 import '../../core/theme.dart';
+import '../../models/models.dart' show NotificationSettings;
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
 import '../saju/saju_screens.dart' show birthLine;
@@ -125,11 +126,11 @@ class SettingsScreen extends ConsumerWidget {
             title: Text('앱 버전'),
             subtitle: Text('시험판 #${AppConfig.appBuild}'),
           ),
-          const ListTile(
-            leading: Icon(Icons.notifications_none),
-            title: Text('알림'),
-            subtitle: Text('2차에 추가돼요'),
-            enabled: false,
+          ListTile(
+            key: const Key('notifications_tile'),
+            leading: const Icon(Icons.notifications_none),
+            title: const Text('아침 운세 알림'),
+            onTap: () => context.push('/my/notifications'),
           ),
           ListTile(
             leading: const Icon(Icons.description_outlined),
@@ -175,6 +176,90 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ]),
       );
+}
+
+/// 아침 운세 알림 켜기·시각 고르기.
+class NotificationScreen extends ConsumerStatefulWidget {
+  const NotificationScreen({super.key});
+
+  @override
+  ConsumerState<NotificationScreen> createState() => _NotificationScreenState();
+}
+
+class _NotificationScreenState extends ConsumerState<NotificationScreen> {
+  static const hours = [5, 6, 7, 8, 9, 10, 11, 12];
+  bool _busy = false;
+
+  Future<void> _save(NotificationSettings next) async {
+    setState(() => _busy = true);
+    try {
+      if (next.morningPush) {
+        final push = ref.read(pushServiceProvider);
+        if (!await push.requestPermission()) {
+          if (mounted) showSnack(context, '휴대폰 설정에서 이 앱의 알림을 허용해 주세요.');
+          return;
+        }
+        await ref.read(pushControllerProvider).syncDevice();
+      }
+      await ref.read(apiProvider).putNotificationSettings(next);
+      ref.invalidate(notificationSettingsProvider);
+    } catch (e) {
+      if (mounted) showSnack(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final available = ref.watch(pushAvailableProvider);
+    final settings = ref.watch(notificationSettingsProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('아침 운세 알림')),
+      body: available.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => ErrorView(e, onRetry: () => ref.invalidate(pushAvailableProvider)),
+        data: (ok) => !ok
+            ? const Padding(
+                key: Key('push_unavailable'),
+                padding: EdgeInsets.all(24),
+                child: Text('이 앱 버전에서는 알림을 쓸 수 없어요. 새 시험판을 설치하면 켤 수 있어요.'),
+              )
+            : settings.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => ErrorView(e, onRetry: () => ref.invalidate(notificationSettingsProvider)),
+                data: (s) => ListView(
+                  children: [
+                    SwitchListTile(
+                      key: const Key('morning_push_switch'),
+                      title: const Text('매일 아침 오늘의 운세 받기'),
+                      subtitle: const Text('본인 프로필의 오늘 총운을 알려 드려요.'),
+                      value: s.morningPush,
+                      onChanged: _busy ? null : (v) => _save(s.copyWith(morningPush: v)),
+                    ),
+                    ListTile(
+                      title: const Text('받을 시각'),
+                      enabled: s.morningPush && !_busy,
+                      trailing: DropdownButton<int>(
+                        key: const Key('push_hour'),
+                        value: hours.contains(s.pushHour) ? s.pushHour : null,
+                        hint: Text('${s.pushHour}시'),
+                        items: [
+                          for (final h in hours) DropdownMenuItem(value: h, child: Text(h < 12 ? '오전 $h시' : '낮 12시')),
+                        ],
+                        onChanged: s.morningPush && !_busy ? (h) => _save(s.copyWith(pushHour: h)) : null,
+                      ),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      child: Text('한국 시각 기준이에요. 정한 시각부터 몇 분 안에 와요.', style: TextStyle(color: Colors.black54)),
+                    ),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
 }
 
 class NoticesScreen extends ConsumerWidget {

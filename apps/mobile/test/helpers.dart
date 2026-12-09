@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:saju_app/core/api.dart';
+import 'package:saju_app/core/push.dart';
 import 'package:saju_app/core/token_store.dart';
 import 'package:saju_app/models/models.dart';
 
@@ -20,6 +21,22 @@ class FakeApi extends Api {
 
   List<Profile> _profiles;
   final calls = <String>[];
+  NotificationSettings _notif = const NotificationSettings(morningPush: false, pushHour: 8);
+
+  @override
+  Future<void> registerDevice(String token) async => calls.add('device+:$token');
+
+  @override
+  Future<void> removeDevice(String token) async => calls.add('device-:$token');
+
+  @override
+  Future<NotificationSettings> notificationSettings() async => _notif;
+
+  @override
+  Future<NotificationSettings> putNotificationSettings(NotificationSettings s) async {
+    calls.add('notif:${s.morningPush}:${s.pushHour}');
+    return _notif = s;
+  }
 
   @override
   Future<List<Profile>> profiles() async {
@@ -165,4 +182,25 @@ class FakeApi extends Api {
 
   @override
   Future<List<Notice>> notices() async => const [];
+}
+
+
+/// 알림 가짜. Firebase 없이 토큰과 권한 응답만 흉내 낸다.
+class FakePush implements PushService {
+  FakePush({this.isAvailable = true, this.allow = true});
+  final bool isAvailable;
+  final bool allow;
+
+  @override
+  Future<bool> available() async => isAvailable;
+  @override
+  Future<bool> requestPermission() async => allow;
+  @override
+  Future<String?> token() async => isAvailable ? 'tok-1' : null;
+  @override
+  Stream<String> get onTokenRefresh => const Stream.empty();
+  @override
+  Stream<String> get onOpenRoute => const Stream.empty();
+  @override
+  Future<String?> initialRoute() async => null;
 }

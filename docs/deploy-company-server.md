@@ -138,6 +138,29 @@ sudo bash infra/backup-prod.sh   # 지금 한 번 해 보기 → "백업: infra/
 
 ---
 
+## 9. 아침 운세 알림 켜기 (Firebase)
+
+알림은 구글 Firebase 를 거쳐 휴대폰으로 갑니다. 두 가지 비밀 파일이 필요하고, **둘 다 저장소에 올리지 않습니다**(이 저장소는 공개).
+
+1. **앱 쪽 — google-services.json**: GitHub 저장소 Settings → Secrets and variables → Actions → New repository secret,
+   이름 `GOOGLE_SERVICES_JSON`, 값에 파일 내용을 통째로 붙여 넣습니다. 그 뒤에 만든 APK 부터 알림을 켤 수 있어요.
+2. **서버 쪽 — 서비스 계정 키**: Firebase 콘솔 → 프로젝트 설정 → 서비스 계정 → "새 비공개 키 생성"으로 받은 JSON 을
+   서버의 `~/saju-app/infra/firebase-key.json` 에 넣습니다(대화방·메일로 옮기지 말 것).
+
+   ```bash
+   nano ~/saju-app/infra/firebase-key.json   # 내용 붙여 넣고 Ctrl+O, Enter, Ctrl+X
+   sudo bash infra/update-prod.sh            # 권한을 맞추고 서버를 다시 켭니다
+   ```
+
+`update-prod.sh` 가 매시 5분에 알림을 보내는 예약(/etc/cron.d/saju-morning)도 만들어 둡니다.
+각자 앱에서 고른 시각(한국 시각)이 된 사람에게 하루 한 번만 갑니다. 기록은 `/var/log/saju-morning.log`.
+
+시험으로 한 통 보내기(앱 설정에서 아침 운세 알림을 켠 계정):
+
+```bash
+sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli test-push 이메일주소
+```
+
 ## 자주 쓰는 명령
 
 모두 `cd ~/saju-app` 한 뒤 실행합니다.

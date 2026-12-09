@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, Response
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -13,7 +13,7 @@ from ...core.security import (
     DUMMY_HASH, decode_token, hash_password, make_access_token, make_refresh_token, verify_password,
 )
 from ...db import get_db
-from ...models import Consent, RefreshToken, User
+from ...models import Consent, DeviceToken, RefreshToken, User
 from ...schemas import LoginIn, RefreshIn, SignupIn, TokensOut
 from ..deps import current_user
 
@@ -97,6 +97,7 @@ def withdraw(user: User = Depends(current_user), db: Session = Depends(get_db)):
     user.withdrawn_at = now
     db.execute(update(RefreshToken).where(RefreshToken.user_id == user.id,
                                           RefreshToken.revoked_at.is_(None)).values(revoked_at=now))
+    db.execute(delete(DeviceToken).where(DeviceToken.user_id == user.id))  # 탈퇴하면 알림도 멈춘다
     db.commit()
     return Response(status_code=204)
 

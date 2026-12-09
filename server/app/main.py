@@ -9,7 +9,9 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 
-from .api.v1 import admin, auth, compatibility, dreams, fortunes, notices, profiles, saved, support, tarot, tojeong, zodiac
+from .api.v1 import (
+    admin, auth, compatibility, dreams, fortunes, notices, profiles, push, saved, support, tarot, tojeong, zodiac,
+)
 from .core import errors
 
 log = logging.getLogger("saju.access")
@@ -66,6 +68,7 @@ def create_app() -> FastAPI:
     app.include_router(saved.router, prefix="/api/v1")
     app.include_router(support.router, prefix="/api/v1")
     app.include_router(notices.router, prefix="/api/v1")
+    app.include_router(push.router, prefix="/api/v1")
     app.include_router(admin.router, prefix="/api/v1")
     _mount_admin_web(app)
     return app

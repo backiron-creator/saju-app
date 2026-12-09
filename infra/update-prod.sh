@@ -7,6 +7,18 @@ bash infra/backup-prod.sh
 # sudo 로 실행해도 저장소 주인 계정으로 받아야 git 이 거부하지 않는다
 owner=$(stat -c %U .)
 if [ "$(id -u)" = 0 ] && [ "$owner" != root ]; then sudo -u "$owner" git pull --ff-only; else git pull --ff-only; fi
+# 아침 운세 알림용 Firebase 키: 없으면 빈 파일을 둔다(빈 파일이면 알림만 꺼진 채로 돈다).
+# API 컨테이너는 uid 10001 로 돌아서 그 계정만 읽을 수 있게 맞춘다.
+[ -e infra/firebase-key.json ] || touch infra/firebase-key.json
+chown 10001 infra/firebase-key.json 2>/dev/null || true
+chmod 600 infra/firebase-key.json
 docker compose -f infra/docker-compose.prod.yml --env-file infra/.env up -d --build
+# 매시 5분에 아침 알림을 보낸다(각자 정한 시각이 된 사람에게만, 하루 한 번).
+if [ "$(id -u)" = 0 ] && [ -d /etc/cron.d ]; then
+  cat > /etc/cron.d/saju-morning <<CRON
+5 * * * * root cd $(pwd) && docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec -T api python -m app.cli send-morning >> /var/log/saju-morning.log 2>&1
+CRON
+  chmod 644 /etc/cron.d/saju-morning
+fi
 docker image prune -f >/dev/null
 echo "업데이트 완료"

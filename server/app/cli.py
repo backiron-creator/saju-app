@@ -2,6 +2,8 @@
 
     python -m app.cli make-admin user@example.com     # 가입한 계정을 운영자로
     python -m app.cli import-contents contents.csv    # category,key,body CSV 를 초안으로 넣기
+    python -m app.cli send-morning [--dry-run]        # 지금 시각(한국)에 아침 알림을 켠 사람에게 보내기 (매시 cron)
+    python -m app.cli test-push user@example.com      # 그 계정의 휴대폰으로 시험 알림 한 통
 """
 
 from __future__ import annotations
@@ -43,7 +45,101 @@ def import_contents(path: str) -> int:
     return 0
 
 
+def _morning_message(db, user: User) -> tuple[str, str] | None:
+    """본인 프로필(없으면 처음 등록한 프로필)의 오늘 총운으로 알림 문구를 만든다."""
+    from .api.v1.fortunes import build
+    from .models import Profile
+    from .services.fortune import today_kst
+
+    profiles = list(db.scalars(select(Profile).where(Profile.user_id == user.id).order_by(Profile.created_at)))
+    if not profiles:
+        return None
+    p = next((x for x in profiles if x.relation == "self"), profiles[0])
+    f = build(db, p, "day", today_kst())
+    total = next(s for s in f.sections if s.field == "total")
+    body = f"총운 {total.score}점 · {total.grade}"
+    if total.text:
+        body += f" — {total.text}"
+    return f"{p.nickname}님의 오늘 운세", body
+
+
+def _send_to_user(db, sender, user: User, title: str, body: str) -> int:
+    from .models import DeviceToken
+
+    sent = 0
+    for t in list(db.scalars(select(DeviceToken).where(DeviceToken.user_id == user.id))):
+        r = sender.send(t.token, title, body, {"route": "/fortune"})
+        if r.ok:
+            sent += 1
+        elif r.unregistered:
+            db.delete(t)
+        else:
+            print(f"보내기 실패 ({user.id}): {r.error}", file=sys.stderr)
+    return sent
+
+
+def send_morning(dry_run: bool = False, hour: int | None = None) -> int:
+    from datetime import datetime, timedelta, timezone
+
+    from .models import DeviceToken
+    from .services import push
+    from .services.fortune import today_kst
+
+    sender = None if dry_run else push.sender()
+    if sender is None and not dry_run:
+        print("Firebase 키가 없어 알림을 보내지 않았어요 (infra/firebase-key.json 확인).", file=sys.stderr)
+        return 1
+    db = next(get_db())
+    today = today_kst()
+    if hour is None:
+        hour = (datetime.now(timezone.utc) + timedelta(hours=9)).hour
+    # 정각에 못 돌았어도 그날 안에는 보낸다: 설정 시각이 지났고 오늘 아직 안 보낸 사람
+    users = list(db.scalars(
+        select(User).where(User.status == "active", User.morning_push.is_(True), User.push_hour <= hour,
+                           (User.morning_sent_on.is_(None)) | (User.morning_sent_on < today),
+                           User.id.in_(select(DeviceToken.user_id)))))
+    people = devices = 0
+    for u in users:
+        msg = _morning_message(db, u)
+        if msg is None:
+            continue
+        if dry_run:
+            print(f"[dry-run] {u.id}: {msg[0]} / {msg[1]}")
+            people += 1
+            continue
+        n = _send_to_user(db, sender, u, *msg)
+        u.morning_sent_on = today
+        db.commit()
+        people += 1 if n else 0
+        devices += n
+    print(f"아침 알림: {people}명, 휴대폰 {devices}대")
+    return 0
+
+
+def test_push(email: str) -> int:
+    from .services import push
+
+    sender = push.sender()
+    if sender is None:
+        print("Firebase 키가 없어요. infra/firebase-key.json 을 확인해 주세요.", file=sys.stderr)
+        return 1
+    db = next(get_db())
+    user = db.scalar(select(User).where(User.email == email.lower()))
+    if user is None:
+        print("그 이메일로 가입한 계정이 없어요.", file=sys.stderr)
+        return 1
+    msg = _morning_message(db, user) or ("시험 알림", "알림이 잘 와요.")
+    n = _send_to_user(db, sender, user, *msg)
+    db.commit()
+    print(f"휴대폰 {n}대에 보냈어요." if n else "보낼 휴대폰이 없어요. 앱에서 아침 알림을 켰는지 확인해 주세요.")
+    return 0 if n else 1
+
+
 def main(argv: list[str]) -> int:
+    if argv and argv[0] == "send-morning":
+        return send_morning(dry_run="--dry-run" in argv[1:])
+    if len(argv) == 2 and argv[0] == "test-push":
+        return test_push(argv[1])
     if len(argv) == 2 and argv[0] == "make-admin":
         return make_admin(argv[1])
     if len(argv) == 2 and argv[0] == "import-contents":

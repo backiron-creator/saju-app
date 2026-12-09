@@ -429,3 +429,13 @@ class AdminStats(BaseModel):
     faqs_published: int
     contents: dict[str, int]  # draft, reviewed, published
     signups_daily: list[dict]  # [{date, count}] 최근 14일(한국 날짜)
+
+
+class DeviceIn(BaseModel):
+    token: str = Field(min_length=20, max_length=512)
+    platform: Literal["android", "ios"] = "android"
+
+
+class NotificationSettings(BaseModel):
+    morning_push: bool
+    push_hour: int = Field(ge=0, le=23)

@@ -610,3 +610,18 @@ class DreamResult {
         j['disclaimer'] as String? ?? '',
       );
 }
+
+/// 아침 운세 알림 설정. 서버가 한국 시각 pushHour 시에 보낸다.
+class NotificationSettings {
+  const NotificationSettings({required this.morningPush, required this.pushHour});
+  final bool morningPush;
+  final int pushHour;
+
+  factory NotificationSettings.fromJson(Map<String, dynamic> j) =>
+      NotificationSettings(morningPush: j['morning_push'] as bool, pushHour: j['push_hour'] as int);
+
+  Map<String, dynamic> toJson() => {'morning_push': morningPush, 'push_hour': pushHour};
+
+  NotificationSettings copyWith({bool? morningPush, int? pushHour}) =>
+      NotificationSettings(morningPush: morningPush ?? this.morningPush, pushHour: pushHour ?? this.pushHour);
+}

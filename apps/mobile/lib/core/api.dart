@@ -118,6 +118,18 @@ class Api {
     await tokens.clear();
   }
 
+  // ---- 아침 운세 알림 ----
+
+  Future<void> registerDevice(String token) =>
+      _call('POST', '/me/devices', data: {'token': token, 'platform': 'android'});
+  Future<void> removeDevice(String token) => _call('POST', '/me/devices/remove', data: {'token': token});
+
+  Future<NotificationSettings> notificationSettings() async =>
+      NotificationSettings.fromJson(((await _call('GET', '/me/notifications')) as Map).cast());
+
+  Future<NotificationSettings> putNotificationSettings(NotificationSettings s) async =>
+      NotificationSettings.fromJson(((await _call('PUT', '/me/notifications', data: s.toJson())) as Map).cast());
+
   // ---- 프로필·사주 ----
 
   Future<List<Profile>> profiles() async =>

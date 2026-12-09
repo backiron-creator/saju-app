@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api.dart';
 import '../core/config.dart';
+import '../core/push.dart';
 import '../core/token_store.dart';
 import '../models/models.dart';
 
@@ -65,6 +68,7 @@ class AuthController extends Notifier<AuthStatus> {
   Future<void> _load() async {
     final t = await ref.read(tokenStoreProvider).read();
     state = t == null ? AuthStatus.signedOut : AuthStatus.signedIn;
+    if (t != null) unawaited(ref.read(pushControllerProvider).syncDevice());
   }
 
   Future<void> login(String email, String password) async {
@@ -72,6 +76,7 @@ class AuthController extends Notifier<AuthStatus> {
     ref.read(signOutNoticeProvider.notifier).set(null);
     _reset();
     state = AuthStatus.signedIn;
+    unawaited(ref.read(pushControllerProvider).syncDevice());
   }
 
   Future<void> signup({
@@ -93,10 +98,12 @@ class AuthController extends Notifier<AuthStatus> {
         aiTransfer: aiTransfer);
     _reset();
     state = AuthStatus.signedIn;
+    unawaited(ref.read(pushControllerProvider).syncDevice());
   }
 
   /// 서버에 로그아웃 API 가 아직 없어 기기의 토큰만 지운다(가정: 1차는 이것으로 충분).
   Future<void> logout() async {
+    await ref.read(pushControllerProvider).forgetDevice(); // 이 휴대폰으로 더는 알림이 오지 않게
     await ref.read(tokenStoreProvider).clear();
     markSignedOut();
   }
@@ -123,6 +130,55 @@ class AuthController extends Notifier<AuthStatus> {
 }
 
 final authProvider = NotifierProvider<AuthController, AuthStatus>(AuthController.new);
+
+// ---- 아침 운세 알림 ----
+
+/// 테스트에서는 가짜로 바꿔 끼운다.
+final pushServiceProvider = Provider<PushService>((ref) => FirebasePushService());
+
+/// 이 휴대폰의 알림 토큰을 서버에 알려 두고(로그인할 때·토큰이 바뀔 때), 로그아웃 때 지운다.
+/// 실패해도 앱 사용은 막지 않는다.
+class PushController {
+  PushController(this.ref) {
+    _sub = ref.read(pushServiceProvider).onTokenRefresh.listen((t) async {
+      if (ref.read(authProvider) == AuthStatus.signedIn) await _register(t);
+    });
+    ref.onDispose(() => _sub?.cancel());
+  }
+
+  final Ref ref;
+  StreamSubscription<String>? _sub;
+
+  Future<void> syncDevice() async {
+    final push = ref.read(pushServiceProvider);
+    if (!await push.available()) return;
+    final t = await push.token();
+    if (t != null) await _register(t);
+  }
+
+  Future<void> forgetDevice() async {
+    try {
+      final push = ref.read(pushServiceProvider);
+      if (!await push.available()) return;
+      final t = await push.token();
+      if (t != null) await ref.read(apiProvider).removeDevice(t);
+    } catch (_) {}
+  }
+
+  Future<void> _register(String token) async {
+    try {
+      await ref.read(apiProvider).registerDevice(token);
+    } catch (_) {}
+  }
+}
+
+final pushControllerProvider = Provider<PushController>(PushController.new);
+
+final pushAvailableProvider = FutureProvider<bool>((ref) => ref.read(pushServiceProvider).available());
+
+final notificationSettingsProvider = FutureProvider<NotificationSettings>(
+  (ref) => ref.read(apiProvider).notificationSettings(),
+);
 
 /// 로그인이 저절로 풀렸을 때 로그인 화면에 띄울 안내
 class SignOutNotice extends Notifier<String?> {

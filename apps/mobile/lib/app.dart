@@ -46,7 +46,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.listen(authProvider, (_, s) => refresh.value = s);
   ref.onDispose(refresh.dispose);
 
-  return GoRouter(
+  final router = GoRouter(
     navigatorKey: _rootKey,
     initialLocation: '/splash',
     refreshListenable: refresh,
@@ -126,6 +126,8 @@ final routerProvider = Provider<GoRouter>((ref) {
               routes: [
                 GoRoute(path: 'profiles', parentNavigatorKey: _rootKey, builder: (_, _) => const ProfilesScreen()),
                 GoRoute(path: 'settings', parentNavigatorKey: _rootKey, builder: (_, _) => const SettingsScreen()),
+                GoRoute(
+                    path: 'notifications', parentNavigatorKey: _rootKey, builder: (_, _) => const NotificationScreen()),
                 GoRoute(path: 'notices', parentNavigatorKey: _rootKey, builder: (_, _) => const NoticesScreen()),
                 GoRoute(path: 'support', parentNavigatorKey: _rootKey, builder: (_, _) => const SupportScreen()),
                 GoRoute(
@@ -152,6 +154,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+  // 알림을 눌러 앱이 앞으로 오면 그 화면(오늘의 운세)으로 간다. 로그인돼 있을 때만.
+  final sub = ref.read(pushServiceProvider).onOpenRoute.listen((route) {
+    if (ref.read(authProvider) == AuthStatus.signedIn) router.go(route);
+  });
+  ref.onDispose(sub.cancel);
+  return router;
 });
 
 class _TabShell extends StatelessWidget {

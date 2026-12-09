@@ -51,9 +51,24 @@ jobs:
         env:
           # 설치용 APK 는 회사 운영 서버를 기본으로 쓴다(docs/deploy-company-server.md)
           API_BASE_URL: ${{ inputs.api_base_url || 'https://saju.datawings.co.kr/api/v1' }}
+          # 아침 운세 알림용 Firebase 설정(google-services.json 내용). 공개 저장소라 파일은 커밋하지 않고
+          # 저장소 Settings > Secrets and variables > Actions 의 GOOGLE_SERVICES_JSON 에 넣어 둔다.
+          # 없으면(포크의 PR 등) 알림 기능만 꺼진 APK 가 만들어진다.
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           args=(--release --build-number "${{ github.run_number }}" --dart-define=APP_BUILD="${{ github.run_number }}")
           if [ -n "$API_BASE_URL" ]; then args+=(--dart-define=API_BASE_URL="$API_BASE_URL"); fi
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            gs() { jq -r "$1" <<<"$GOOGLE_SERVICES_JSON"; }
+            client='.client[] | select(.client_info.android_client_info.package_name == "app.saju.saju_app")'
+            args+=(--dart-define=FIREBASE_PROJECT_ID="$(gs '.project_info.project_id')"
+                   --dart-define=FIREBASE_SENDER_ID="$(gs '.project_info.project_number')"
+                   --dart-define=FIREBASE_APP_ID="$(gs "first($client | .client_info.mobilesdk_app_id)")"
+                   --dart-define=FIREBASE_API_KEY="$(gs "first($client | .api_key[0].current_key)")")
+            echo "Firebase 설정을 넣었어요 (아침 운세 알림 켜짐)"
+          else
+            echo "::warning::GOOGLE_SERVICES_JSON 비밀값이 없어 알림 기능 없이 만듭니다"
+          fi
           flutter build apk "${args[@]}"
           cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/saju-alpha-${{ github.run_number }}.apk"
           ls -l "$RUNNER_TEMP"/*.apk

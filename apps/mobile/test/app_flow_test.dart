@@ -13,7 +13,7 @@ import 'helpers.dart';
 /// 공유 시트 대신 보낸 내용을 모아 둔다
 final shared = <(int, String)>[];
 
-Future<FakeApi> pumpApp(WidgetTester tester, {FakeApi? api, bool signedIn = true}) async {
+Future<FakeApi> pumpApp(WidgetTester tester, {FakeApi? api, bool signedIn = true, FakePush? push}) async {
   shared.clear();
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
@@ -28,6 +28,7 @@ Future<FakeApi> pumpApp(WidgetTester tester, {FakeApi? api, bool signedIn = true
       sharedPrefsProvider.overrideWithValue(prefs),
       tokenStoreProvider.overrideWithValue(store),
       apiProvider.overrideWithValue(fake),
+      pushServiceProvider.overrideWithValue(push ?? FakePush()),
       imageSharerProvider.overrideWithValue((png, text) async => shared.add((png.length, text))),
     ],
     child: const SajuApp(),
@@ -394,6 +395,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.calls.last, 'inquiry_delete:2');
     expect(find.text('궁합 점수 기준이 궁금해요'), findsNothing);
+  });
+
+  testWidgets('설정 > 아침 운세 알림: 켜면 휴대폰을 등록하고 시각을 바꾼다, 로그아웃하면 지운다', (tester) async {
+    final api = await pumpApp(tester);
+    expect(api.calls, contains('device+:tok-1')); // 로그인돼 있으면 앱을 켤 때 등록
+    api.calls.clear();
+    await tester.tap(find.text('마이').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('설정'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('notifications_tile')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('morning_push_switch')));
+    await tester.pumpAndSettle();
+    expect(api.calls, ['device+:tok-1', 'notif:true:8']);
+    await tester.tap(find.byKey(const Key('push_hour')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('오전 7시').last);
+    await tester.pumpAndSettle();
+    expect(api.calls.last, 'notif:true:7');
+
+    await tester.tap(find.byType(BackButton).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('로그아웃'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('로그아웃').last); // 확인 창
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('device-:tok-1'));
+  });
+
+  testWidgets('알림을 쓸 수 없는 빌드면 안내만 보여 준다', (tester) async {
+    final api = await pumpApp(tester, push: FakePush(isAvailable: false));
+    await tester.tap(find.text('마이').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('설정'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('notifications_tile')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('push_unavailable')), findsOneWidget);
+    expect(api.calls.where((c) => c.startsWith('device')), isEmpty);
   });
 
   testWidgets('로그인이 저절로 풀리면 로그인 화면에 까닭을 보여 준다', (tester) async {
