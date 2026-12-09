@@ -448,17 +448,26 @@ class _StageCard extends StatelessWidget {
   );
 }
 
-/// 대운·세운 한 칸의 자세한 풀이
-class FlowDetail extends StatelessWidget {
+/// 대운·세운 한 칸의 자세한 풀이. 세운은 달별 풀이를 펼쳐 볼 수 있다.
+class FlowDetail extends StatefulWidget {
   const FlowDetail({super.key, required this.f, required this.isYear});
   final ReadingFlow f;
   final bool isYear;
 
   @override
+  State<FlowDetail> createState() => _FlowDetailState();
+}
+
+class _FlowDetailState extends State<FlowDetail> {
+  bool _open = false;
+
+  @override
   Widget build(BuildContext context) {
+    final f = widget.f;
+    final isYear = widget.isYear;
     final span = isYear ? '${f.year}년' : '${f.age}세 ~ ${(f.age ?? 0) + 9}세';
     return SoftCard(
-      key: Key(isYear ? 'year_detail' : 'daeun_detail'),
+      key: Key(isYear ? 'year_detail_${f.year}' : 'daeun_detail'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -475,6 +484,26 @@ class FlowDetail extends StatelessWidget {
               if (f.luck != null) LuckTag(f.luck!),
             ],
           ),
+          if (f.easyText != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(12)),
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    const TextSpan(
+                      text: '쉽게 말하면  ',
+                      style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.accentDeep),
+                    ),
+                    TextSpan(text: f.easyText),
+                  ],
+                ),
+                style: const TextStyle(height: 1.55, fontSize: 14),
+              ),
+            ),
+          ],
           const SizedBox(height: 10),
           Wrap(spacing: 6, children: [_Badge('천간 ${f.stemTenGod}'), _Badge('지지 ${f.branchTenGod}')]),
           const SizedBox(height: 8),
@@ -491,23 +520,143 @@ class FlowDetail extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Badge(
-                  c.tag,
-                  color: c.tone == 'good'
-                      ? AppColors.high
-                      : c.tone == 'warn'
-                      ? AppColors.low
-                      : AppColors.mid,
-                ),
+                _ToneBadge(c),
                 const SizedBox(width: 8),
                 Expanded(child: _Para(c.text)),
               ],
             ),
           ],
+          if (f.months.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            TextButton.icon(
+              key: Key('months_${f.year}'),
+              onPressed: () => setState(() => _open = !_open),
+              icon: Icon(_open ? Icons.expand_less : Icons.expand_more),
+              label: Text(_open ? '달별 풀이 접기' : '${f.year}년 달별 풀이 보기 (12달)'),
+            ),
+            if (_open) ...[
+              const Text(
+                '절기 기준 달이라 각 달은 그달 초순(입춘·경칩 같은 절기)부터 시작해요.',
+                style: TextStyle(fontSize: 12, color: AppColors.muted, height: 1.5),
+              ),
+              const SizedBox(height: 8),
+              for (final m in f.months) _MonthRow(m: m, year: f.year ?? 0),
+            ],
+          ],
         ],
       ),
     );
   }
+}
+
+class _ToneBadge extends StatelessWidget {
+  const _ToneBadge(this.c);
+  final ReadingChip c;
+  @override
+  Widget build(BuildContext context) => _Badge(
+    c.tag,
+    color: c.tone == 'good'
+        ? AppColors.high
+        : c.tone == 'warn'
+        ? AppColors.low
+        : AppColors.mid,
+  );
+}
+
+class _MonthRow extends StatelessWidget {
+  const _MonthRow({required this.m, required this.year});
+  final ReadingFlow m;
+  final int year;
+  @override
+  Widget build(BuildContext context) {
+    final extra = [
+      if (m.baseDesc != null) '바탕에는 ${m.baseDesc}의 기운이 함께해요.',
+      if (m.chips.isNotEmpty && m.chips.first.text != null) m.chips.first.text!,
+    ];
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                '${m.nextYear ? '${year + 1}년 ' : ''}${m.month}월',
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+              ),
+              Text(
+                '${m.ganzhi}(${ganzhiHanja(m.ganzhi)}) · ${m.stemTenGod}',
+                style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              ),
+              if (m.luck != null) LuckTag(m.luck!),
+              for (final c in m.chips.take(2)) _ToneBadge(c),
+            ],
+          ),
+          const SizedBox(height: 6),
+          _Para(m.text == null ? null : [m.text!, ...extra].join(' ')),
+        ],
+      ),
+    );
+  }
+}
+
+/// 대운 10개를 쉬운 말로 한눈에
+class DaeunEasyList extends StatelessWidget {
+  const DaeunEasyList({super.key, required this.items, required this.onTap});
+  final List<ReadingFlow> items;
+  final void Function(int index) onTap;
+  @override
+  Widget build(BuildContext context) => SoftCard(
+    key: const Key('daeun_easy'),
+    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+    child: Column(
+      children: [
+        for (final (i, f) in items.indexed)
+          InkWell(
+            onTap: () => onTap(i),
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: f.current ? AppColors.accentSoft : null,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 74,
+                    child: Text(
+                      '${f.age}~${(f.age ?? 0) + 9}세',
+                      style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.accentDeep),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      [f.easyText ?? _pending, if (f.current) '(지금 시기)'].join(' '),
+                      style: TextStyle(
+                        height: 1.5,
+                        fontSize: 13.5,
+                        color: f.easyText == null ? AppColors.muted : AppColors.ink,
+                        fontWeight: f.current ? FontWeight.w600 : FontWeight.w400,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 class LuckTag extends StatelessWidget {

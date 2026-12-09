@@ -40,17 +40,29 @@ class ReadingFlow {
     required this.chips,
     required this.current,
     required this.text,
+    this.easyText,
+    this.months = const [],
     this.age,
     this.year,
+    this.month,
+    this.nextYear = false,
   });
   final String title, ganzhi, stemTenGod, branchTenGod;
   final String? baseDesc, luck, text; // luck: good(용신운) | bad(기신운) | null
+  final String? easyText; // 나이대에 맞춘 쉬운 설명(대운·세운)
+  final List<ReadingFlow> months; // 세운만: 절기 달 12개(양력 2월 무렵부터)
+  final int? month; // 달만: 양력 달(대략)
+  final bool nextYear; // 달만: 다음 해 1월
   final List<ReadingChip> chips;
   final bool current;
   final int? age, year;
 
   static ReadingFlow fromJson(Map<String, dynamic> j, {required bool isYear, int? thisYear}) => ReadingFlow(
-    title: isYear ? '${j['year']}년' : '${j['age']}세',
+    title: j['month'] != null
+        ? '${j['month']}월'
+        : isYear
+        ? '${j['year']}년'
+        : '${j['age']}세',
     ganzhi: j['ganzhi'] as String,
     stemTenGod: j['stem_ten_god'] as String,
     branchTenGod: j['branch_ten_god'] as String,
@@ -59,6 +71,10 @@ class ReadingFlow {
     chips: _l(j['chips']).map((c) => ReadingChip(c['tag'] as String, c['tone'] as String, _s(c['text']))).toList(),
     current: isYear ? j['year'] == thisYear : j['current'] as bool? ?? false,
     text: _s(j['text']),
+    easyText: _s(j['easy_text']),
+    months: _l(j['months']).map((m) => ReadingFlow.fromJson(m, isYear: false)).toList(),
+    month: (j['month'] as num?)?.toInt(),
+    nextYear: j['next_year'] as bool? ?? false,
     age: (j['age'] as num?)?.toInt(),
     year: (j['year'] as num?)?.toInt(),
   );

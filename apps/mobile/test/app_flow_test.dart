@@ -95,7 +95,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('37세 ~ 46세 · 을유(乙酉)'), findsOneWidget);
     expect(find.textContaining('화합하고 손잡는 기운'), findsOneWidget); // 진유합
-    expect(find.text('해마다 흐름 (세운)'), findsOneWidget);
+    expect(find.textContaining('쉽게 말하면'), findsWidgets);
+    final dl = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.byKey(const Key('daeun_easy')), 300, scrollable: dl);
+    await tester.scrollUntilVisible(find.text('해마다 흐름 (세운)'), 300, scrollable: dl);
+    await tester.scrollUntilVisible(find.byKey(const Key('months_2026')), 300, scrollable: dl);
+    await tester.ensureVisible(find.byKey(const Key('months_2026'))); // 화면 위쪽으로 올려 탭 막대에 안 가리게
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('months_2026')));
+    await tester.pumpAndSettle();
+    expect(find.text('2027년 1월'), findsOneWidget); // 축월은 다음 해 1월
+    expect(find.text('달별 풀이 접기'), findsOneWidget);
   });
 
   testWidgets('운세 탭: 주간으로 바꾸면 7일 띠와 같은 카드', (tester) async {
