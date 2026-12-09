@@ -11,7 +11,7 @@ from ...core.security import decrypt_birth
 from ...db import get_db
 from ...models import FortuneCache, Profile, User
 from ...schemas import FortuneOut
-from ...services import fortune, saju
+from ...services import fortune, lucky, saju
 from ..deps import current_user
 from .profiles import _own
 
@@ -53,4 +53,5 @@ def build(db: Session, p: Profile, period: str, d: Date) -> FortuneOut:
         interactions=f.get("interactions"), days=f.get("days"),
         sections=fortune.pick_texts(db, str(p.id), f), disclaimer=fortune.DISCLAIMER,
         weights_version=f["weights_version"], **fortune.year_extras(db, str(p.id), f),
+        lucky=lucky.compute(natal.result, d, str(p.id)) if period == "day" else None,
     )

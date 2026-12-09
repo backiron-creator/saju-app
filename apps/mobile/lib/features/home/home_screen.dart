@@ -37,6 +37,8 @@ class HomeScreen extends ConsumerWidget {
               const ProfileChips(),
               const SizedBox(height: 8),
               _TodayCard(profile: p),
+              const SizedBox(height: 10),
+              const _AttendanceCard(),
               const SectionTitle('분야별 운세'),
               const _Shortcuts(),
               const SizedBox(height: 12),
@@ -88,6 +90,18 @@ class HomeScreen extends ConsumerWidget {
               const _NewYearCard(),
               const SizedBox(height: 12),
               const _TojeongCard(),
+              const SizedBox(height: 12),
+              Card(
+                child: ListTile(
+                  key: const Key('home_lifetime'),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  leading: const Icon(Icons.timeline, color: AppColors.gold),
+                  title: const Text('평생운세', style: TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: const Text('타고난 성향과 10년 단위 큰 흐름'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/lifetime'),
+                ),
+              ),
               const SizedBox(height: 12),
               Card(
                 color: AppColors.navy,
@@ -186,7 +200,7 @@ class _Shortcuts extends StatelessWidget {
   static const items = [
     ('wealth', '재물', Icons.savings_outlined),
     ('love', '애정', Icons.favorite_border),
-    ('career', '직장', Icons.work_outline),
+    ('career', '직장·사업', Icons.work_outline),
     ('health', '건강', Icons.spa_outlined),
   ];
 
@@ -254,6 +268,27 @@ class _TojeongCard extends StatelessWidget {
         subtitle: const Text('생년월일로 뽑은 괘와 계절별 흐름'),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => context.push('/tojeong?year=$y'),
+      ),
+    );
+  }
+}
+
+/// 출석 도장: 연속 출석을 보여 주고 누르면 출석 화면으로
+class _AttendanceCard extends ConsumerWidget {
+  const _AttendanceCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final a = ref.watch(attendanceProvider(null)).value;
+    final done = a?.checkedToday ?? false;
+    return Card(
+      child: ListTile(
+        key: const Key('home_attendance'),
+        leading: Icon(done ? Icons.verified : Icons.approval, color: AppColors.gold),
+        title: Text(done ? '오늘 출석 완료' : '오늘 출석 도장 찍기', style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(a == null || a.streak == 0 ? '매일 들러 도장을 모아 보세요' : '${a.streak}일 연속 출석 중'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.push('/attendance'),
       ),
     );
   }

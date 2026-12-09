@@ -28,17 +28,32 @@ class SendResult:
     error: str | None = None
 
 
-def load_key(path: str | None = None) -> dict | None:
+def key_problem(path: str | None = None) -> str | None:
+    """키 파일이 왜 안 되는지 사람이 읽을 말로. 문제가 없으면 None."""
     p = Path(path or get_settings().fcm_key_path)
     try:
-        if not p.is_file() or p.stat().st_size == 0:
-            return None
+        if not p.exists():
+            return "키 파일이 컨테이너에 없어요(infra/firebase-key.json 을 만들고 update-prod.sh 를 다시 실행)."
+        if p.is_dir():
+            return "infra/firebase-key.json 이 파일이 아니라 폴더예요. 지우고 파일로 다시 만들어 주세요."
+        if p.stat().st_size == 0:
+            return "키 파일이 비어 있어요(내용을 붙여 넣고 저장했는지 확인)."
         key = json.loads(p.read_text(encoding="utf-8"))
+    except PermissionError:
+        return "키 파일을 읽을 권한이 없어요(sudo bash infra/update-prod.sh 로 권한을 맞춰 주세요)."
     except (OSError, ValueError):
-        return None
+        return "키 파일 내용이 올바른 JSON 이 아니에요(붙여 넣다 잘렸는지 확인)."
+    if "project_info" in key:
+        return "google-services.json 이 들어 있어요. Firebase 서비스 계정 키(새 비공개 키 생성)로 바꿔 주세요."
     if key.get("type") != "service_account" or not key.get("private_key") or not key.get("project_id"):
+        return "서비스 계정 키가 아니에요(\"type\": \"service_account\" 가 있는 파일이어야 해요)."
+    return None
+
+
+def load_key(path: str | None = None) -> dict | None:
+    if key_problem(path) is not None:
         return None
-    return key
+    return json.loads(Path(path or get_settings().fcm_key_path).read_text(encoding="utf-8"))
 
 
 def configured() -> bool:

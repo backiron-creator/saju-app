@@ -4,10 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/theme.dart';
+import 'features/attendance/attendance_screen.dart';
 import 'features/compat/compat_screens.dart';
 import 'features/dream/dream_screen.dart';
 import 'features/fortune/fortune_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/lifetime/lifetime_screen.dart';
 import 'features/my/my_screens.dart';
 import 'features/my/saved_screens.dart';
 import 'features/my/support_screens.dart';
@@ -77,6 +79,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/tojeong',
         builder: (_, s) => TojeongScreen(year: int.tryParse(s.uri.queryParameters['year'] ?? '')),
       ),
+      GoRoute(path: '/attendance', builder: (_, _) => const AttendanceScreen()),
+      GoRoute(path: '/lifetime', builder: (_, _) => const LifetimeScreen()),
       GoRoute(path: '/profile/:id/edit', builder: (_, s) => ProfileFormScreen(editId: s.pathParameters['id'])),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => _TabShell(shell: shell),
