@@ -203,6 +203,11 @@ final zodiacProvider = FutureProvider.family<Zodiac, DateTime>((ref, d) => ref.r
 
 final tarotTodayProvider = FutureProvider<TarotResult>((ref) => ref.read(apiProvider).tarotToday());
 
+typedef DreamQuery = ({String q, String? category});
+
+final dreamsProvider = FutureProvider.family<DreamResult, DreamQuery>(
+    (ref, q) => ref.read(apiProvider).dreams(q: q.q, category: q.category));
+
 final compatListProvider = FutureProvider<List<CompatBrief>>((ref) => ref.read(apiProvider).compatibilityList());
 
 final compatProvider =

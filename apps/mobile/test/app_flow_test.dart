@@ -133,7 +133,7 @@ void main() {
 
   testWidgets('홈 궁합 바로가기 → 궁합 탭', (tester) async {
     await pumpApp(tester);
-    await tester.ensureVisible(find.byKey(const Key('home_compat')));
+    await tester.dragUntilVisible(find.byKey(const Key('home_compat')), find.byType(ListView).first, const Offset(0, -200));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('home_compat')));
     await tester.pumpAndSettle();
@@ -142,7 +142,7 @@ void main() {
 
   testWidgets('홈 신년운세 바로가기 → 한 해 주제와 1~12월 흐름', (tester) async {
     final api = await pumpApp(tester);
-    await tester.ensureVisible(find.byKey(const Key('home_newyear')));
+    await tester.dragUntilVisible(find.byKey(const Key('home_newyear')), find.byType(ListView).first, const Offset(0, -200));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('home_newyear')));
     await tester.pumpAndSettle();
@@ -159,7 +159,7 @@ void main() {
 
   testWidgets('홈 토정비결 바로가기 → 괘·한 해 풀이·계절별 흐름, 해 바꾸기', (tester) async {
     final api = await pumpApp(tester);
-    await tester.ensureVisible(find.byKey(const Key('home_tojeong')));
+    await tester.dragUntilVisible(find.byKey(const Key('home_tojeong')), find.byType(ListView).first, const Offset(0, -200));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('home_tojeong')));
     await tester.pumpAndSettle();
@@ -176,7 +176,7 @@ void main() {
 
   testWidgets('홈 띠 운세 → 내 띠(말띠)가 맨 위, 별자리로 바꾸면 황소자리가 맨 위', (tester) async {
     final api = await pumpApp(tester);
-    await tester.ensureVisible(find.byKey(const Key('home_tti')));
+    await tester.dragUntilVisible(find.byKey(const Key('home_tti')), find.byType(ListView).first, const Offset(0, -200));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('home_tti')));
     await tester.pumpAndSettle();
@@ -197,7 +197,7 @@ void main() {
 
   testWidgets('홈 타로 → 오늘의 카드 뒤집기 → 세 장 뽑아 하나씩 뒤집기', (tester) async {
     final api = await pumpApp(tester);
-    await tester.ensureVisible(find.byKey(const Key('home_tarot')));
+    await tester.dragUntilVisible(find.byKey(const Key('home_tarot')), find.byType(ListView).first, const Offset(0, -200));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('home_tarot')));
     await tester.pumpAndSettle();
@@ -220,6 +220,31 @@ void main() {
     final past = TarotResult.fromJson(fixture('tarot_three')).cards.first;
     expect(find.text('과거 · ${past.name}${past.reversed ? ' (역방향)' : ''}'), findsOneWidget);
     expect(find.textContaining('현재 · '), findsNothing);
+  });
+
+  testWidgets('홈 꿈해몽 → 검색 → 풀이 펼치기, 분류 고르기, 못 찾으면 안내', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.dragUntilVisible(find.byKey(const Key('home_dream')), find.byType(ListView).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home_dream')));
+    await tester.pumpAndSettle();
+    expect(find.text('돼지 꿈'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('dream_search')), '돼지');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('dreams:돼지:'));
+    expect(find.text('용 꿈'), findsNothing);
+    await tester.tap(find.text('돼지 꿈'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('재물과 복이 들어온다는'), findsOneWidget);
+    await tester.tap(find.text('사람'));
+    await tester.pumpAndSettle();
+    expect(api.calls.last, 'dreams::사람');
+    expect(find.text('조상 꿈'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('dream_search')), '외계인');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('찾지 못했어요'), findsOneWidget);
   });
 
   testWidgets('운세·궁합 화면의 책갈피 → 보관함 저장', (tester) async {

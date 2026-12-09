@@ -130,6 +130,12 @@ class FortuneOut(BaseModel):
     months: list[dict] | None = None
 
 
+class DreamOut(BaseModel):
+    items: list[dict]  # {keyword, category, text}
+    categories: list[str]
+    disclaimer: str
+
+
 class TarotOut(BaseModel):
     kind: str  # today | three
     date: str
