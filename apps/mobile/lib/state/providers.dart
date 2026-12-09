@@ -8,6 +8,7 @@ import '../core/config.dart';
 import '../core/push.dart';
 import '../core/token_store.dart';
 import '../models/models.dart';
+import '../models/newyear.dart';
 import '../models/reading.dart';
 
 /// 테스트에서는 MemoryTokenStore 로 바꿔 끼운다.
@@ -207,6 +208,7 @@ class ProfilesController extends AsyncNotifier<List<Profile>> {
     ref.invalidate(sajuProvider(id));
     ref.invalidate(readingProvider(id));
     ref.invalidate(fortuneProvider);
+    ref.invalidate(newyearProvider);
     ref.invalidate(compatListProvider);
     ref.invalidate(compatProvider);
     await _reload();
@@ -254,6 +256,10 @@ final fortuneProvider = FutureProvider.family<Fortune, FortuneQuery>(
     (ref, q) => ref.read(apiProvider).fortune(q.profileId, q.period, q.date));
 
 /// 사주 자세한 풀이(기본 풀이·오행·용신·격국·십성·신살·인생 흐름·대운·세운)
+/// 신년운세 깊게 보기(합·충, 12신살·12운성·귀인, 학업·계약, 달별 분야)
+final newyearProvider = FutureProvider.family<NewYearDeep, ({String profileId, int year})>(
+    (ref, q) => ref.read(apiProvider).newyear(q.profileId, q.year));
+
 final readingProvider =
     FutureProvider.family<SajuReading, String>((ref, profileId) => ref.read(apiProvider).reading(profileId));
 

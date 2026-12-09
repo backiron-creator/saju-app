@@ -209,11 +209,28 @@ void main() {
     expect(find.byKey(const Key('year_theme')), findsOneWidget);
     expect(find.text('2026년, 편관의 해'), findsOneWidget);
     expect(find.textContaining('단련되는 해예요'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('month_12')));
+    // 깊게 보기: 목차, 합·충, 신살·귀인, 학업·계약, 달별 그래프·풀이
+    expect(api.calls, contains('newyear:2027'));
+    await tester.dragUntilVisible(find.byKey(const Key('ny_toc')), find.byType(ListView).first, const Offset(0, -300));
     await tester.pumpAndSettle();
-    expect(find.text('달별 흐름'), findsOneWidget);
-    expect(find.text('12월'), findsOneWidget);
-    expect(find.text('경자'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('ny_toc_1')));
+    await tester.pumpAndSettle();
+    expect(find.text('12신살 · 장성살'), findsOneWidget);
+    expect(find.text('12운성 · 목욕'), findsOneWidget);
+    expect(find.text('천간합'), findsOneWidget);
+    expect(find.textContaining('학업·계약'), findsWidgets);
+    await tester.ensureVisible(find.byKey(const Key('ny_m_10')));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).first, const Offset(0, 250)); // 위 기간 탭에 가리지 않게
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ny_m_10')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ny_detail_10')), findsOneWidget);
+    expect(find.text('이달의 신살 · 화개살'), findsOneWidget);
+    for (final f in ['재물', '직장', '애정', '건강']) {
+      expect(find.descendant(of: find.byKey(const Key('ny_detail_10')), matching: find.text(f)), findsOneWidget);
+    }
+    expect(find.byKey(const Key('ny_chart')), findsOneWidget);
   });
 
   testWidgets('홈 토정비결 바로가기 → 괘·한 해 풀이·계절별 흐름, 해 바꾸기', (tester) async {
