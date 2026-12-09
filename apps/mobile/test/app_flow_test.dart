@@ -529,6 +529,19 @@ void main() {
     expect(api.calls, contains('device-:tok-1'));
   });
 
+  testWidgets('앱을 다시 깔았을 때 아침 알림이 켜져 있으면 알림 허용을 다시 묻는다', (tester) async {
+    final api = FakeApi();
+    await api.putNotificationSettings(const NotificationSettings(morningPush: true, pushHour: 8));
+    final push = FakePush();
+    await pumpApp(tester, api: api, push: push);
+    expect(api.calls, contains('device+:tok-1'));
+    expect(push.permissionAsks, 1);
+
+    final push2 = FakePush();
+    await pumpApp(tester, push: push2); // 알림을 안 켰으면 묻지 않음
+    expect(push2.permissionAsks, 0);
+  });
+
   testWidgets('알림을 쓸 수 없는 빌드면 안내만 보여 준다', (tester) async {
     final api = await pumpApp(tester, push: FakePush(isAvailable: false));
     await tester.tap(find.text('마이').last);
