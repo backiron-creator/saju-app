@@ -157,6 +157,8 @@ class ReadingOut(BaseModel):
     shinsal: list[dict]  # {name, where[], text}
     gongmang: list[str]
     stages: list[dict]  # 초년·청년·중년·말년
+    fun: dict | None = None  # 일주 캐릭터, 잘 맞는 띠·조심할 띠, 음식
+    positions: list[dict] = []  # 일간 뺀 일곱 자리 {label, meaning, char, ten_god, text}
     daeun: dict  # direction, start_age, items[{order, age, ganzhi, stem_ten_god, ..., luck, chips, current, text}]
     years: list[dict]  # 올해부터 10년 세운
     notice: str

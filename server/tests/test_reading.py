@@ -44,16 +44,32 @@ def test_known_case():
     assert d[3]["ganzhi"] == "을유" and [c["tag"] for c in d[3]["chips"]] == ["합", "도화"]  # 진유합, 신자진의 도화 유
     assert d[4]["luck"] == "good" and [c["tag"] for c in d[4]["chips"]] == ["충"]  # 병술: 용신 화, 진술충
     assert [x["year"] for x in r["years"]] == list(range(2026, 2036)) and r["years"][0]["ganzhi"] == "병오"
+    assert [x["key"] for x in r["positions"]] == [
+        "saju_pos:연간:비견", "saju_pos:연지:정관", "saju_pos:월간:겁재", "saju_pos:월지:편관",
+        "saju_pos:일지:편인", "saju_pos:시간:상관", "saju_pos:시지:정인"]
+    f = r["fun"]
+    assert f["character"]["name"] == "결단력 있는 용" and f["character"]["day_pillar"] == "경진"
+    assert f["match"]["good"] == ["원숭이띠", "닭띠", "쥐띠"] and f["match"]["bad"] == ["개띠", "돼지띠"]  # 진: 신자진·진유합 / 진술충·진해원진
+    assert f["food"]["yong"]["taste"] == "쓴맛" and f["food"]["gi"]["element_ko"] == "수"
+    # 쉬운 설명: 7세 대운은 성장기(가운데 12세), 67세 대운은 노년, 2026년(36세)은 어른
+    assert d[0]["easy_key"] == "saju_easy:성장기:식신" and d[6]["easy_key"] == "saju_easy:노년:편인"
+    assert r["years"][0]["easy_key"] == "saju_easy:어른:편관"
+    # 2026 병오년 달: 인월 경인(비견) … 축월 신축(겁재, 다음 해 1월)
+    m = r["years"][0]["months"]
+    assert [x["month"] for x in m] == [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1] and m[11]["next_year"]
+    assert m[0]["ganzhi"] == "경인" and m[0]["key"] == "saju_month:비견"
+    assert m[11]["ganzhi"] == "신축" and m[11]["stem_ten_god"] == "겁재"
 
 
 def test_hour_unknown():
     r = reading.compute(calculate(BirthInput(1990, 5, 15, gender="female")), 30, 2026)
     assert r["hour_unknown"] and r["stages"][3]["key"] is None
+    assert r["positions"][5]["char"] is None and r["positions"][6]["key"] is None
 
 
 def test_csv_covers_every_reachable_key():
     keys = [r["key"] for r in _rows()]
-    assert len(keys) == len(set(keys)) == 124
+    assert len(keys) == len(set(keys)) == 234
     seen = set()
     d = date(1950, 1, 3)
     while d < date(2010, 1, 1):  # 60년을 13일 간격으로: 일간·월지·시간 조합이 고르게 섞임

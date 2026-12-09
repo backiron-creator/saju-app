@@ -22,6 +22,13 @@ class ReadingChip {
   final String? text;
 }
 
+/// 여덟 글자 중 한 자리(일간 제외)
+class ReadingPosition {
+  const ReadingPosition(this.label, this.meaning, this.char, this.tenGod, this.text);
+  final String label, meaning;
+  final String? char, tenGod, text; // 시간 모름이면 char 가 null
+}
+
 class ReadingStage {
   const ReadingStage(this.label, this.span, this.pillar, this.ganzhi, this.text, this.extra);
   final String label, span, pillar;
@@ -40,17 +47,29 @@ class ReadingFlow {
     required this.chips,
     required this.current,
     required this.text,
+    this.easyText,
+    this.months = const [],
     this.age,
     this.year,
+    this.month,
+    this.nextYear = false,
   });
   final String title, ganzhi, stemTenGod, branchTenGod;
   final String? baseDesc, luck, text; // luck: good(용신운) | bad(기신운) | null
+  final String? easyText; // 나이대에 맞춘 쉬운 설명(대운·세운)
+  final List<ReadingFlow> months; // 세운만: 절기 달 12개(양력 2월 무렵부터)
+  final int? month; // 달만: 양력 달(대략)
+  final bool nextYear; // 달만: 다음 해 1월
   final List<ReadingChip> chips;
   final bool current;
   final int? age, year;
 
   static ReadingFlow fromJson(Map<String, dynamic> j, {required bool isYear, int? thisYear}) => ReadingFlow(
-    title: isYear ? '${j['year']}년' : '${j['age']}세',
+    title: j['month'] != null
+        ? '${j['month']}월'
+        : isYear
+        ? '${j['year']}년'
+        : '${j['age']}세',
     ganzhi: j['ganzhi'] as String,
     stemTenGod: j['stem_ten_god'] as String,
     branchTenGod: j['branch_ten_god'] as String,
@@ -59,6 +78,10 @@ class ReadingFlow {
     chips: _l(j['chips']).map((c) => ReadingChip(c['tag'] as String, c['tone'] as String, _s(c['text']))).toList(),
     current: isYear ? j['year'] == thisYear : j['current'] as bool? ?? false,
     text: _s(j['text']),
+    easyText: _s(j['easy_text']),
+    months: _l(j['months']).map((m) => ReadingFlow.fromJson(m, isYear: false)).toList(),
+    month: (j['month'] as num?)?.toInt(),
+    nextYear: j['next_year'] as bool? ?? false,
     age: (j['age'] as num?)?.toInt(),
     year: (j['year'] as num?)?.toInt(),
   );
@@ -98,6 +121,8 @@ class SajuReading {
     required this.shinsal,
     required this.gongmang,
     required this.stages,
+    this.positions = const [],
+    this.fun,
     required this.daeunDirection,
     required this.daeunStartAge,
     required this.daeun,
@@ -127,6 +152,8 @@ class SajuReading {
   final List<ReadingNote> shinsal; // title=이름, sub=자리
   final List<String> gongmang;
   final List<ReadingStage> stages;
+  final List<ReadingPosition> positions;
+  final ReadingFun? fun;
   final String? daeunDirection;
   final int? daeunStartAge;
   final List<ReadingFlow> daeun, years;
@@ -200,12 +227,61 @@ class SajuReading {
             ),
           )
           .toList(),
+      positions: _l(j['positions'])
+          .map(
+            (e) => ReadingPosition(
+              e['label'] as String,
+              e['meaning'] as String,
+              _s(e['char']),
+              _s(e['ten_god']),
+              _s(e['text']),
+            ),
+          )
+          .toList(),
+      fun: j['fun'] == null ? null : ReadingFun.fromJson(_m(j['fun'])),
       daeunDirection: _s(du['direction']),
       daeunStartAge: (du['start_age'] as num?)?.toInt(),
       daeun: _l(du['items']).map((e) => ReadingFlow.fromJson(e, isYear: false)).toList(),
       years: years.map((e) => ReadingFlow.fromJson(e, isYear: true, thisYear: thisYear)).toList(),
       notice: j['notice'] as String,
       disclaimer: j['disclaimer'] as String,
+    );
+  }
+}
+
+/// 재미로 보는 사주: 일주 캐릭터, 잘 맞는 띠·조심할 띠, 기운을 채우는 음식
+class ReadingFun {
+  const ReadingFun({
+    required this.name,
+    required this.dayPillar,
+    required this.characterText,
+    required this.goodAnimals,
+    required this.badAnimals,
+    required this.goodPerson,
+    required this.badPerson,
+    required this.yongFood,
+    required this.heeFood,
+    required this.giFood,
+    required this.foodNote,
+  });
+  final String name, dayPillar, characterText, goodPerson, badPerson, foodNote;
+  final List<String> goodAnimals, badAnimals;
+  final Map<String, dynamic> yongFood, heeFood, giFood; // element_ko, taste, tone, foods[], menu[], plain
+
+  factory ReadingFun.fromJson(Map<String, dynamic> j) {
+    final c = _m(j['character']), m = _m(j['match']), f = _m(j['food']);
+    return ReadingFun(
+      name: c['name'] as String,
+      dayPillar: c['day_pillar'] as String,
+      characterText: c['text'] as String,
+      goodAnimals: (m['good'] as List).cast<String>(),
+      badAnimals: (m['bad'] as List).cast<String>(),
+      goodPerson: m['good_person'] as String,
+      badPerson: m['bad_person'] as String,
+      yongFood: _m(f['yong']),
+      heeFood: _m(f['hee']),
+      giFood: _m(f['gi']),
+      foodNote: f['note'] as String,
     );
   }
 }

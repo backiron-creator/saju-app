@@ -10,8 +10,11 @@ DB 를 쓰지 않는 순수 계산이고, 문장은 콘텐츠 키(saju_*)로만 
   구신=기신을 생하는 오행, 한신=용신이 생하는 오행. 조후는 여름생(사오미월) 수, 겨울생(해자축월) 화를 참고로 붙인다.
 - 격국: 월지가 건록이면 건록격, 양인이면 양인격, 아니면 월지 지장간 중 천간에 드러난 것(정기 먼저), 없으면 정기.
 - 신살: 천을귀인·도화·역마·화개(연지·일지 기준 삼합)·양인·괴강·백호·공망(일주 순중).
+- 자리별 풀이: 연간·연지·월간·월지·일지·시간·시지 × 그 글자의 십성(saju_pos:*). 지지는 정기 십성.
 - 인생 흐름(근묘화실): 연주=초년, 월주=청년, 일주=중년, 시주=말년. 지지 십성 무리로 문장, 천간 무리가 다르면 한 줄 더.
 - 대운·세운: 천간 십성 문장 + 일지와의 합·충·원진·삼합, 도화·역마·화개 + 용신운/기신운 표시.
+  쉬운 설명은 나이대(20세 전 성장기, 62세부터 노년, 그 사이 어른) × 천간 십성(saju_easy:*).
+  세운마다 절기 달 12개(인월부터) 월운: 월건 천간 십성 문장(saju_month:*) + 일지 관계.
 """
 
 from __future__ import annotations
@@ -230,6 +233,49 @@ def _flow(ds: int, day_branch: int, stem: int, branch: int, gods: dict) -> dict:
             "luck": _luck(stem, branch, gods), "chips": chips(day_branch, branch)}
 
 
+# 여덟 글자 자리(궁위)와 그 자리가 뜻하는 것. 일간은 '나' 자신이라 따로 풀이(saju_dm)한다.
+POSITIONS = [
+    ("year", "stem", "연간", "윗세대·첫인상"),
+    ("year", "branch", "연지", "어린 시절·집안"),
+    ("month", "stem", "월간", "사회에서 보이는 모습"),
+    ("month", "branch", "월지", "나를 둘러싼 환경·바탕(가장 힘이 센 자리)"),
+    ("day", "branch", "일지", "속마음·가까운 관계(배우자 자리)"),
+    ("hour", "stem", "시간", "앞날의 계획·자녀"),
+    ("hour", "branch", "시지", "나중의 터전·말년"),
+]
+
+
+def positions(result: dict) -> list[dict]:
+    tgs = result["ten_gods"]
+    out = []
+    for pk, part, label, meaning in POSITIONS:
+        p = result["pillars"].get(pk)
+        if not p:
+            out.append({"pillar": pk, "part": part, "label": label, "meaning": meaning, "char": None,
+                        "ten_god": None, "key": None})
+            continue
+        tg = tgs[f"{pk}_{part}"]
+        out.append({"pillar": pk, "part": part, "label": label, "meaning": meaning, "char": p[part],
+                    "ten_god": tg, "key": f"saju_pos:{label}:{tg}"})
+    return out
+
+
+def life_stage(age: float) -> str:
+    """쉬운 설명의 나이대: 스무 살 전 성장기, 62세부터 노년, 그 사이 어른."""
+    return "성장기" if age < 20 else "노년" if age >= 62 else "어른"
+
+
+def months_of(ds: int, day_branch: int, year: int, gods: dict) -> list[dict]:
+    """그해 절기 달 12개(인월=양력 2월 무렵 … 축월=다음 해 1월 무렵)의 월운."""
+    first = (((year - 4) % 10) % 5 * 2 + 2) % 10
+    out = []
+    for i in range(12):
+        f = _flow(ds, day_branch, (first + i) % 10, (2 + i) % 12, gods)
+        out.append({"month": i + 2 if i <= 10 else 1, "next_year": i == 11, **f,
+                    "key": f"saju_month:{f['stem_ten_god']}"})
+    return out
+
+
 def compute(result: dict, age_now: float | None = None, this_year: int | None = None) -> dict:
     p = _idx(result)
     ds, db = p["day"]
@@ -300,14 +346,18 @@ def compute(result: dict, age_now: float | None = None, this_year: int | None = 
         daeun.append({"order": d["order"], "age": d["age"], **f,
                       "current": age_now is not None and start is not None
                       and start + 10 * i <= age_now < start + 10 * (i + 1),
-                      "key": f"saju_daeun:{f['stem_ten_god']}"})
+                      "key": f"saju_daeun:{f['stem_ten_god']}",
+                      "easy_key": f"saju_easy:{life_stage(d['age'] + 5)}:{f['stem_ten_god']}"})
 
     # 세운: 올해부터 10년
     years = []
     if this_year is not None:
         for y in range(this_year, this_year + 10):
             f = _flow(ds, db, (y - 4) % 10, (y - 4) % 12, gods)
-            years.append({"year": y, **f, "key": f"saju_year:{f['stem_ten_god']}"})
+            born = int(result["dates"]["solar"][:4])
+            years.append({"year": y, **f, "key": f"saju_year:{f['stem_ten_god']}",
+                          "easy_key": f"saju_easy:{life_stage(y - born)}:{f['stem_ten_god']}",
+                          "months": months_of(ds, db, y, gods)})
 
     return {
         "hour_unknown": "hour" not in p,
@@ -323,6 +373,8 @@ def compute(result: dict, age_now: float | None = None, this_year: int | None = 
         "shinsal": sal,
         "gongmang": gong,
         "stages": stages,
+        "positions": positions(result),
+        "fun": fun(result, gods),
         "daeun": {"direction": info.get("direction"), "start_age": info.get("start_age"), "items": daeun},
         "years": years,
     }
@@ -335,7 +387,7 @@ def all_keys(r: dict) -> list[str]:
     def walk(x):
         if isinstance(x, dict):
             for k, v in x.items():
-                if k in ("key", "branch_key", "balanced_key", "extra_key") and isinstance(v, str):
+                if k in ("key", "branch_key", "balanced_key", "extra_key", "easy_key") and isinstance(v, str):
                     out.append(v)
                 else:
                     walk(v)
@@ -344,3 +396,54 @@ def all_keys(r: dict) -> list[str]:
                 walk(v)
     walk(r)
     return out
+
+
+# ---- 재미 항목: 일주 캐릭터, 잘 맞는 띠·조심할 띠, 기운을 채우는 음식 (참고·재미용) ----
+STEM_ADJ = {"갑": "곧게 뻗는", "을": "부드럽고 끈질긴", "병": "밝게 타오르는", "정": "따뜻하고 섬세한", "무": "묵직하고 든든한",
+            "기": "실속 있고 성실한", "경": "결단력 있는", "신": "예리하고 세련된", "임": "지혜롭고 자유로운", "계": "감성적이고 직관적인"}
+ANIMALS = ["쥐", "소", "호랑이", "토끼", "용", "뱀", "말", "양", "원숭이", "닭", "개", "돼지"]
+BRANCH_TRAIT = ["재치 있고 눈치 빠르며 사람을 잘 사귀는", "묵묵하고 성실하며 참을성이 강한", "앞장서기 좋아하고 활동적인",
+                "온화하고 섬세하며 감각이 좋은", "꿈이 크고 상상력이 풍부한", "치밀하고 지적이며 눈썰미가 좋은",
+                "밝고 활발하며 자유로운", "따뜻하고 배려심 깊으며 예술 감각이 있는", "영리하고 재주가 많으며 순발력이 좋은",
+                "꼼꼼하고 깔끔하며 미적 감각이 있는", "의리 있고 정직하며 책임감이 강한", "순수하고 마음이 넓은"]
+EL_PERSON = ["추진력 있고 늘 성장하려는", "밝고 열정적인", "듬직하고 안정감 있는", "차분하고 결단력 있는", "지혜롭고 유연한"]
+EL_FOOD = [
+    {"taste": "신맛", "tone": "초록빛", "foods": ["샐러드·나물", "브로콜리·시금치", "유자차·레몬", "키위·매실"],
+     "menu": ["나물 듬뿍 비빔밥", "샐러드 볼", "시금치 된장국", "매실차 한 잔"],
+     "plain": "상큼하고 푸릇한 음식이 굳은 기운을 풀고 새 활력을 줘요."},
+    {"taste": "쓴맛", "tone": "붉은빛", "foods": ["토마토", "파프리카", "다크초콜릿", "구운 요리"],
+     "menu": ["토마토 파스타", "닭갈비", "쌈 채소와 제육", "구운 채소 한 접시"],
+     "plain": "따뜻하고 붉은 기운의 음식이 마음에 온기와 힘을 더해 줘요."},
+    {"taste": "단맛", "tone": "노란빛", "foods": ["단호박", "고구마", "옥수수", "대추차"],
+     "menu": ["단호박죽", "고구마 한 개", "대추차와 견과류", "계란찜 정식"],
+     "plain": "구수하고 든든한 음식이 흔들리는 마음에 안정감을 줘요."},
+    {"taste": "매운맛", "tone": "흰빛", "foods": ["무·배", "양파·마늘", "생강차", "흰살생선"],
+     "menu": ["배숙", "도라지 무침 정식", "대구탕", "양파 수프"],
+     "plain": "맑고 개운한 음식이 생각을 정리해 주고 숨을 편하게 해 줘요."},
+    {"taste": "짠맛", "tone": "검은빛", "foods": ["미역·다시마", "검은콩·흑임자", "김", "해산물"],
+     "menu": ["미역국", "검은콩 두유", "김밥", "해물 순두부"],
+     "plain": "바다의 기운을 담은 음식이 지친 몸에 촉촉한 쉼을 줘요."},
+]
+
+
+def fun(result: dict, gods: dict) -> dict:
+    p = _idx(result)
+    ds, db = p["day"]
+    stem = STEMS[ds]
+    harmony = next(b for b in range(12) if frozenset((db, b)) in SIX_HARMONY)
+    trio = [b for b in range(12) if b != db and SAMHAP_GROUP[b] == SAMHAP_GROUP[db]]
+    good = sorted({harmony, *trio}, key=lambda b: (b - db) % 12)
+    clash = (db + 6) % 12
+    wonjin = next(b for b in range(12) if frozenset((db, b)) in WONJIN)
+    u, h, g = gods["yong"], gods["hee"], gods["gi"]
+    return {
+        "character": {"name": f"{STEM_ADJ[stem]} {ANIMALS[db]}", "day_pillar": stem + BRANCHES[db],
+                      "animal": ANIMALS[db], "trait": BRANCH_TRAIT[db],
+                      "text": f"일지(배우자 자리)에 {ANIMALS[db]}({BRANCHES[db]})의 기운을 두어 {BRANCH_TRAIT[db]} 면이 더해져요."},
+        "match": {"good": [f"{ANIMALS[b]}띠" for b in good], "bad": [f"{ANIMALS[clash]}띠", f"{ANIMALS[wonjin]}띠"],
+                  "good_person": f"{EL_KO[u]}({EL_HANJA[u]}) 기운이 좋은 사람, {EL_PERSON[u]} 사람이 나의 빈 곳을 채워 줘요.",
+                  "bad_person": f"{EL_KO[g]}({EL_HANJA[g]}) 기운이 지나치게 강한 사람과는 쉽게 지칠 수 있어 서로 속도를 맞추면 좋아요."},
+        "food": {"yong": {"element_ko": EL_KO[u], **EL_FOOD[u]}, "hee": {"element_ko": EL_KO[h], **EL_FOOD[h]},
+                 "gi": {"element_ko": EL_KO[g], "taste": EL_FOOD[g]["taste"], "tone": EL_FOOD[g]["tone"]},
+                 "note": "오행과 다섯 맛(오미)을 짝지은 재미·참고용 추천이에요. 알레르기나 몸 상태가 먼저예요."},
+    }

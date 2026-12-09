@@ -385,19 +385,21 @@ class _DaeunBodyState extends State<_DaeunBody> {
   static const _w = 92.0;
   late final DaeunItem? _cur = widget.d.currentAt(DateTime.now().toUtc());
   late int _sel = _cur?.order ?? 1;
+  final _outer = ScrollController();
   late final ScrollController _sc =
       ScrollController(initialScrollOffset: _cur == null ? 0 : ((_cur.order - 2) * (_w + 10)).clamp(0, 9999).toDouble());
 
   @override
   void dispose() {
     _sc.dispose();
+    _outer.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final d = widget.d;
-    return ListView(padding: const EdgeInsets.all(20), children: [
+    return ListView(controller: _outer, padding: const EdgeInsets.all(20), children: [
       Text('${d.startAge}세부터 10년마다 바뀌어요 · ${d.direction == 'forward' ? '순행' : '역행'}',
           style: const TextStyle(color: AppColors.muted)),
       const SizedBox(height: 16),
@@ -450,8 +452,16 @@ class _DaeunBodyState extends State<_DaeunBody> {
       if (widget.reading == null)
         const Loading()
       else ...[
-        if (_flow(_sel) != null) FlowDetail(f: _flow(_sel)!, isYear: false),
+        if (_flow(_sel) != null) FlowDetail(key: ValueKey('daeun_$_sel'), f: _flow(_sel)!, isYear: false),
+        const SectionTitle('대운 한눈에 보기'),
+        DaeunEasyList(items: widget.reading!.daeun, onTap: (i) {
+          setState(() => _sel = i + 1);
+          _outer.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+        }),
         const SectionTitle('해마다 흐름 (세운)'),
+        const Text('연도마다 아래 버튼을 누르면 그해 12달 풀이를 볼 수 있어요.',
+            style: TextStyle(fontSize: 12, color: AppColors.muted)),
+        const SizedBox(height: 10),
         for (final y in widget.reading!.years) ...[FlowDetail(f: y, isYear: true), const SizedBox(height: 10)],
         const SizedBox(height: 6),
         Text(widget.reading!.disclaimer, style: const TextStyle(fontSize: 12, color: AppColors.muted)),

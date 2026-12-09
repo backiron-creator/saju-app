@@ -155,6 +155,21 @@ class ReadingSections extends StatelessWidget {
           ),
         ),
 
+        if (r.positions.isNotEmpty) ...[
+          const SectionTitle('여덟 글자 자리별 풀이'),
+          const Text(
+            '일간(나)을 뺀 일곱 글자가 내 삶의 어느 자리에서 어떤 기운으로 작용하는지 풀었어요. 지지는 그 속 정기의 십성으로 봐요.',
+            style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.5),
+          ),
+          const SizedBox(height: 10),
+          SoftCard(
+            key: const Key('reading_positions'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [for (final p in r.positions) _PositionBlock(p: p)],
+            ),
+          ),
+        ],
         const SectionTitle('타고난 힘의 균형과 용신'),
         _StrengthCard(r: r),
         const SizedBox(height: 12),
@@ -217,9 +232,42 @@ class ReadingSections extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         for (final s in r.stages) ...[_StageCard(s: s), const SizedBox(height: 10)],
+        if (r.fun != null) ...[const SectionTitle('재미로 보는 내 사주'), FunCards(f: r.fun!)],
         const SizedBox(height: 6),
         Text(r.notice, style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.5)),
       ],
+    );
+  }
+}
+
+class _PositionBlock extends StatelessWidget {
+  const _PositionBlock({required this.p});
+  final ReadingPosition p;
+  @override
+  Widget build(BuildContext context) {
+    final c = p.char;
+    final hanja = c == null
+        ? ''
+        : (stemHanja[c] != null && p.label.endsWith('간') ? stemHanja[c] : branchHanja[c]) ?? '';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _Badge(p.label),
+              if (c != null)
+                Text('$c($hanja) · ${p.tenGod}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              Text(p.meaning, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (c == null) const _Para('태어난 시간을 입력하면 이 자리도 볼 수 있어요.', muted: true) else _Para(p.text),
+        ],
+      ),
     );
   }
 }
@@ -448,17 +496,26 @@ class _StageCard extends StatelessWidget {
   );
 }
 
-/// 대운·세운 한 칸의 자세한 풀이
-class FlowDetail extends StatelessWidget {
+/// 대운·세운 한 칸의 자세한 풀이. 세운은 달별 풀이를 펼쳐 볼 수 있다.
+class FlowDetail extends StatefulWidget {
   const FlowDetail({super.key, required this.f, required this.isYear});
   final ReadingFlow f;
   final bool isYear;
 
   @override
+  State<FlowDetail> createState() => _FlowDetailState();
+}
+
+class _FlowDetailState extends State<FlowDetail> {
+  bool _open = false;
+
+  @override
   Widget build(BuildContext context) {
+    final f = widget.f;
+    final isYear = widget.isYear;
     final span = isYear ? '${f.year}년' : '${f.age}세 ~ ${(f.age ?? 0) + 9}세';
     return SoftCard(
-      key: Key(isYear ? 'year_detail' : 'daeun_detail'),
+      key: Key(isYear ? 'year_detail_${f.year}' : 'daeun_detail'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -475,6 +532,26 @@ class FlowDetail extends StatelessWidget {
               if (f.luck != null) LuckTag(f.luck!),
             ],
           ),
+          if (f.easyText != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(12)),
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    const TextSpan(
+                      text: '쉽게 말하면  ',
+                      style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.accentDeep),
+                    ),
+                    TextSpan(text: f.easyText),
+                  ],
+                ),
+                style: const TextStyle(height: 1.55, fontSize: 14),
+              ),
+            ),
+          ],
           const SizedBox(height: 10),
           Wrap(spacing: 6, children: [_Badge('천간 ${f.stemTenGod}'), _Badge('지지 ${f.branchTenGod}')]),
           const SizedBox(height: 8),
@@ -491,23 +568,143 @@ class FlowDetail extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Badge(
-                  c.tag,
-                  color: c.tone == 'good'
-                      ? AppColors.high
-                      : c.tone == 'warn'
-                      ? AppColors.low
-                      : AppColors.mid,
-                ),
+                _ToneBadge(c),
                 const SizedBox(width: 8),
                 Expanded(child: _Para(c.text)),
               ],
             ),
           ],
+          if (f.months.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            TextButton.icon(
+              key: Key('months_${f.year}'),
+              onPressed: () => setState(() => _open = !_open),
+              icon: Icon(_open ? Icons.expand_less : Icons.expand_more),
+              label: Text(_open ? '달별 풀이 접기' : '${f.year}년 달별 풀이 보기 (12달)'),
+            ),
+            if (_open) ...[
+              const Text(
+                '절기 기준 달이라 각 달은 그달 초순(입춘·경칩 같은 절기)부터 시작해요.',
+                style: TextStyle(fontSize: 12, color: AppColors.muted, height: 1.5),
+              ),
+              const SizedBox(height: 8),
+              for (final m in f.months) _MonthRow(m: m, year: f.year ?? 0),
+            ],
+          ],
         ],
       ),
     );
   }
+}
+
+class _ToneBadge extends StatelessWidget {
+  const _ToneBadge(this.c);
+  final ReadingChip c;
+  @override
+  Widget build(BuildContext context) => _Badge(
+    c.tag,
+    color: c.tone == 'good'
+        ? AppColors.high
+        : c.tone == 'warn'
+        ? AppColors.low
+        : AppColors.mid,
+  );
+}
+
+class _MonthRow extends StatelessWidget {
+  const _MonthRow({required this.m, required this.year});
+  final ReadingFlow m;
+  final int year;
+  @override
+  Widget build(BuildContext context) {
+    final extra = [
+      if (m.baseDesc != null) '바탕에는 ${m.baseDesc}의 기운이 함께해요.',
+      if (m.chips.isNotEmpty && m.chips.first.text != null) m.chips.first.text!,
+    ];
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                '${m.nextYear ? '${year + 1}년 ' : ''}${m.month}월',
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+              ),
+              Text(
+                '${m.ganzhi}(${ganzhiHanja(m.ganzhi)}) · ${m.stemTenGod}',
+                style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              ),
+              if (m.luck != null) LuckTag(m.luck!),
+              for (final c in m.chips.take(2)) _ToneBadge(c),
+            ],
+          ),
+          const SizedBox(height: 6),
+          _Para(m.text == null ? null : [m.text!, ...extra].join(' ')),
+        ],
+      ),
+    );
+  }
+}
+
+/// 대운 10개를 쉬운 말로 한눈에
+class DaeunEasyList extends StatelessWidget {
+  const DaeunEasyList({super.key, required this.items, required this.onTap});
+  final List<ReadingFlow> items;
+  final void Function(int index) onTap;
+  @override
+  Widget build(BuildContext context) => SoftCard(
+    key: const Key('daeun_easy'),
+    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+    child: Column(
+      children: [
+        for (final (i, f) in items.indexed)
+          InkWell(
+            onTap: () => onTap(i),
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: f.current ? AppColors.accentSoft : null,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 74,
+                    child: Text(
+                      '${f.age}~${(f.age ?? 0) + 9}세',
+                      style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.accentDeep),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      [f.easyText ?? _pending, if (f.current) '(지금 시기)'].join(' '),
+                      style: TextStyle(
+                        height: 1.5,
+                        fontSize: 13.5,
+                        color: f.easyText == null ? AppColors.muted : AppColors.ink,
+                        fontWeight: f.current ? FontWeight.w600 : FontWeight.w400,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 class LuckTag extends StatelessWidget {
@@ -516,4 +713,128 @@ class LuckTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       luck == 'good' ? const _Badge('용신운', color: AppColors.high) : const _Badge('기신운', color: AppColors.low);
+}
+
+/// 일주 캐릭터, 잘 맞는 띠·조심할 띠, 기운을 채우는 음식
+class FunCards extends StatelessWidget {
+  const FunCards({super.key, required this.f, this.today});
+  final ReadingFun f;
+  final DateTime? today;
+
+  Widget _tags(List items) => Wrap(
+    spacing: 6,
+    runSpacing: 6,
+    children: [
+      for (final t in items)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: AppColors.paper,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Text('$t', style: const TextStyle(fontSize: 13)),
+        ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final d = today ?? DateTime.now();
+    final menus = [...(f.yongFood['menu'] as List), ...(f.heeFood['menu'] as List)];
+    final menu = menus[(d.year * 372 + d.month * 31 + d.day) % menus.length];
+    String food(Map<String, dynamic> x) =>
+        '${x['element_ko']}(${elementHanja[_elKey[x['element_ko']]]}) · ${x['taste']}·${x['tone']} 음식';
+    return Column(
+      key: const Key('reading_fun'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SoftCard(
+          gradient: AppColors.heroGradient,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('나의 일주 캐릭터', style: TextStyle(fontSize: 12, color: AppColors.navyLight)),
+              const SizedBox(height: 4),
+              Text(f.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+              Text(
+                '${f.dayPillar}(${ganzhiHanja(f.dayPillar)}) 일주',
+                style: const TextStyle(fontSize: 12, color: AppColors.navyLight),
+              ),
+              const SizedBox(height: 10),
+              _Para(f.characterText),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        SoftCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _Badge('잘 맞는 사람', color: AppColors.high),
+              const SizedBox(height: 8),
+              Text(f.goodAnimals.join(' · '), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              const _Para('내 일지와 어울리는(합·삼합) 띠예요. 만나면 손발이 잘 맞고 편안해요.'),
+              const SizedBox(height: 4),
+              _Para(f.goodPerson),
+              const SizedBox(height: 14),
+              const _Badge('조금 신경 쓰면 좋은 사람', color: AppColors.low),
+              const SizedBox(height: 8),
+              Text(f.badAnimals.join(' · '), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              const _Para('부딪히거나(충) 괜한 서운함(원진)이 생기기 쉬운 띠예요. 피하라는 뜻이 아니라 말과 마음을 조금 더 챙기면 좋아요.'),
+              const SizedBox(height: 4),
+              _Para(f.badPerson),
+              const SizedBox(height: 8),
+              const Text(
+                '띠 궁합은 참고예요. 두 사람을 제대로 보려면 궁합 탭에서 함께 보세요.',
+                style: TextStyle(fontSize: 12, color: AppColors.muted),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        SoftCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _Badge('기운을 채워 주는 음식'),
+              const SizedBox(height: 8),
+              Text(food(f.yongFood), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              const SizedBox(height: 4),
+              _Para(f.yongFood['plain'] as String),
+              const SizedBox(height: 8),
+              _tags(f.yongFood['foods'] as List),
+              const SizedBox(height: 12),
+              Text('함께하면 좋은 ${food(f.heeFood)}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+              const SizedBox(height: 8),
+              _tags(f.heeFood['foods'] as List),
+              const SizedBox(height: 12),
+              _Para('${food(f.giFood)}은 지금 나에게 덜 필요한 기운이라 몰아서 먹기보다 적당히 즐기면 좋아요.'),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(12)),
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      const TextSpan(
+                        text: '오늘의 추천 메뉴  ',
+                        style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.accentDeep),
+                      ),
+                      TextSpan(text: '$menu 어때요? 날마다 바뀌어요.'),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(f.foodNote, style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.5)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }

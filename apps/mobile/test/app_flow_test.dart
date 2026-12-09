@@ -73,6 +73,9 @@ void main() {
     final list = find.byType(Scrollable).first;
     expect(find.text('강한 기운'), findsOneWidget);
     expect(find.textContaining('맺고 끊는 결단력이 커요.'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('reading_positions')), 300, scrollable: list);
+    expect(find.text('경(庚) · 비견'), findsOneWidget); // 연간
+    await tester.scrollUntilVisible(find.text('계(癸) · 상관'), 300, scrollable: list); // 시간
     await tester.scrollUntilVisible(find.byKey(const Key('reading_yong')), 300, scrollable: list);
     expect(find.text('신강'), findsOneWidget);
     expect(find.text('용신 · 화(火)'), findsOneWidget);
@@ -83,6 +86,9 @@ void main() {
     expect(find.text('괴강살'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('말년운'), 300, scrollable: list);
     expect(find.text('초년운'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('결단력 있는 용'), 300, scrollable: list);
+    expect(find.text('원숭이띠 · 닭띠 · 쥐띠'), findsOneWidget);
+    await tester.scrollUntilVisible(find.textContaining('오늘의 추천 메뉴'), 300, scrollable: list);
     await tester.scrollUntilVisible(find.text('대운'), 300, scrollable: list);
     await tester.drag(list, const Offset(0, -200)); // 아래 탭 막대에 가리지 않게
     await tester.pumpAndSettle();
@@ -95,7 +101,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('37세 ~ 46세 · 을유(乙酉)'), findsOneWidget);
     expect(find.textContaining('화합하고 손잡는 기운'), findsOneWidget); // 진유합
-    expect(find.text('해마다 흐름 (세운)'), findsOneWidget);
+    expect(find.textContaining('쉽게 말하면'), findsWidgets);
+    final dl = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.byKey(const Key('daeun_easy')), 300, scrollable: dl);
+    await tester.scrollUntilVisible(find.text('해마다 흐름 (세운)'), 300, scrollable: dl);
+    await tester.scrollUntilVisible(find.byKey(const Key('months_2026')), 300, scrollable: dl);
+    await tester.ensureVisible(find.byKey(const Key('months_2026'))); // 화면 위쪽으로 올려 탭 막대에 안 가리게
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('months_2026')));
+    await tester.pumpAndSettle();
+    expect(find.text('2027년 1월'), findsOneWidget); // 축월은 다음 해 1월
+    expect(find.text('달별 풀이 접기'), findsOneWidget);
   });
 
   testWidgets('운세 탭: 주간으로 바꾸면 7일 띠와 같은 카드', (tester) async {
