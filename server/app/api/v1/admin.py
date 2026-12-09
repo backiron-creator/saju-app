@@ -6,6 +6,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Query, Response
+from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -72,6 +73,29 @@ def list_contents(
     rows = db.scalars(select(Content).where(*cond).order_by(Content.category, Content.key, Content.version.desc())
                       .offset((page - 1) * size).limit(size))
     return ContentPage(items=[_out(c) for c in rows], total=total, page=page, size=size)
+
+
+class BulkPublishIn(BaseModel):
+    category: str = Field(min_length=1, max_length=40)
+    q: str = Field(default="", max_length=100)
+
+
+@router.post("/contents/publish-all")
+def publish_all(body: BulkPublishIn, admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    """분류 + 검색어(키나 본문)에 맞는 초안·검수 완료 문장을 한꺼번에 게시한다.
+    같은 키에 여러 버전이 있어도 앱은 게시된 것 중 가장 높은 버전을 쓰므로 그대로 올려도 된다."""
+    cond = [Content.category == body.category, Content.status.in_(("draft", "reviewed"))]
+    if body.q.strip():
+        like = f"%{body.q.strip()}%"
+        cond.append(or_(Content.key.like(like), Content.body.like(like)))
+    rows = list(db.scalars(select(Content).where(*cond)))
+    now = datetime.now(timezone.utc)
+    for c in rows:
+        c.status, c.updated_by, c.updated_at = "published", admin.id, now
+    if rows:
+        _audit(db, admin, f"content.publish_all:{len(rows)}", "content", f"{body.category}:{body.q.strip()}"[:64])
+    db.commit()
+    return {"published": len(rows)}
 
 
 @router.get("/contents/{content_id}", response_model=ContentOut)

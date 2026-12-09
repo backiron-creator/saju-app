@@ -9,6 +9,7 @@ import '../../models/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
 import '../saju/saju_screens.dart' show NoProfile;
+import '../share/share_card.dart';
 
 /// 궁합 탭: 나·상대·관계를 고르고 결과를 본다. 아래에는 최근 본 궁합.
 class CompatScreen extends ConsumerStatefulWidget {
@@ -195,6 +196,13 @@ class CompatResultScreen extends ConsumerWidget {
     final c = ref.watch(compatProvider(id));
     return Scaffold(
       appBar: AppBar(title: const Text('궁합 결과'), actions: [
+        IconButton(
+            tooltip: '공유하기',
+            icon: const Icon(Icons.ios_share),
+            onPressed: () {
+              final v = c.value;
+              if (v != null) SharePreviewScreen.open(context, ShareContent.compat(v));
+            }),
         IconButton(
             tooltip: '보관함에 저장', icon: const Icon(Icons.bookmark_add_outlined), onPressed: () => _save(context, ref)),
         IconButton(tooltip: '삭제', icon: const Icon(Icons.delete_outline), onPressed: () => _delete(context, ref)),

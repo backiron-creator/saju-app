@@ -3,13 +3,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saju_app/app.dart';
 import 'package:saju_app/core/token_store.dart';
+import 'package:saju_app/features/share/share_card.dart';
 import 'package:saju_app/models/models.dart';
 import 'package:saju_app/state/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
 
+/// 공유 시트 대신 보낸 내용을 모아 둔다
+final shared = <(int, String)>[];
+
 Future<FakeApi> pumpApp(WidgetTester tester, {FakeApi? api, bool signedIn = true}) async {
+  shared.clear();
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -23,6 +28,7 @@ Future<FakeApi> pumpApp(WidgetTester tester, {FakeApi? api, bool signedIn = true
       sharedPrefsProvider.overrideWithValue(prefs),
       tokenStoreProvider.overrideWithValue(store),
       apiProvider.overrideWithValue(fake),
+      imageSharerProvider.overrideWithValue((png, text) async => shared.add((png.length, text))),
     ],
     child: const SajuApp(),
   ));
@@ -210,10 +216,11 @@ void main() {
     expect(find.text(today.text!), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const Key('tarot_draw')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('tarot_draw')));
     await tester.pumpAndSettle();
     expect(api.calls, contains('tarot_draw'));
-    expect(find.text('다시 뽑기'), findsOneWidget);
+    expect(find.byKey(const Key('tarot_three_2')), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('tarot_three_0')));
     await tester.tap(find.byKey(const Key('tarot_three_0')));
     await tester.pumpAndSettle();
@@ -245,6 +252,55 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
     expect(find.textContaining('찾지 못했어요'), findsOneWidget);
+  });
+
+  testWidgets('운세 공유: 미리 보기 → 이미지로 보내기(PNG + 한 줄)', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('운세').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('공유하기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ShareCardView), findsOneWidget);
+    expect(find.textContaining('님의 운세'), findsOneWidget);
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('share_send')));
+      for (var i = 0; i < 20 && shared.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await tester.pump();
+      }
+    });
+    expect(shared, hasLength(1));
+    expect(shared.single.$1, greaterThan(1000)); // PNG 바이트
+    expect(shared.single.$2, contains('총운'));
+  });
+
+  testWidgets('궁합·타로 공유 버튼 → 미리 보기', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('궁합').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('가족').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('compat_run')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('공유하기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ShareCardView), findsOneWidget);
+    expect(find.text('궁합 점수'), findsOneWidget);
+    await tester.tap(find.byType(BackButton).first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('홈').last);
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(find.byKey(const Key('home_tarot')), find.byType(ListView).first, const Offset(0, -200));
+    await tester.tap(find.byKey(const Key('home_tarot')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tarot_today_card')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tarot_share')));
+    await tester.pumpAndSettle();
+    expect(find.text('오늘의 타로'), findsOneWidget);
   });
 
   testWidgets('운세·궁합 화면의 책갈피 → 보관함 저장', (tester) async {
