@@ -8,6 +8,7 @@ import '../core/config.dart';
 import '../core/push.dart';
 import '../core/token_store.dart';
 import '../models/models.dart';
+import '../models/reading.dart';
 
 /// 테스트에서는 MemoryTokenStore 로 바꿔 끼운다.
 final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore());
@@ -204,6 +205,7 @@ class ProfilesController extends AsyncNotifier<List<Profile>> {
   Future<Profile> edit(String id, ProfileInput input) async {
     final p = await ref.read(apiProvider).updateProfile(id, input);
     ref.invalidate(sajuProvider(id));
+    ref.invalidate(readingProvider(id));
     ref.invalidate(fortuneProvider);
     ref.invalidate(compatListProvider);
     ref.invalidate(compatProvider);
@@ -250,6 +252,10 @@ typedef FortuneQuery = ({String profileId, Period period, DateTime date});
 
 final fortuneProvider = FutureProvider.family<Fortune, FortuneQuery>(
     (ref, q) => ref.read(apiProvider).fortune(q.profileId, q.period, q.date));
+
+/// 사주 자세한 풀이(기본 풀이·오행·용신·격국·십성·신살·인생 흐름·대운·세운)
+final readingProvider =
+    FutureProvider.family<SajuReading, String>((ref, profileId) => ref.read(apiProvider).reading(profileId));
 
 final lifetimeProvider =
     FutureProvider.family<Lifetime, String>((ref, profileId) => ref.read(apiProvider).lifetime(profileId));

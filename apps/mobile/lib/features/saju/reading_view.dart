@@ -1,0 +1,519 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/ganji.dart';
+import '../../core/theme.dart';
+import '../../models/reading.dart';
+import '../../widgets/common.dart';
+
+/// 문장이 아직 검수·게시 전일 때
+const _pending = '이 풀이 문장은 검수 중이에요. 곧 보여 드릴게요.';
+
+const _elKey = {'목': 'wood', '화': 'fire', '토': 'earth', '금': 'metal', '수': 'water'};
+
+class _Para extends StatelessWidget {
+  const _Para(this.text, {this.muted = false});
+  final String? text;
+  final bool muted;
+  @override
+  Widget build(BuildContext context) => Text(
+    text ?? _pending,
+    style: TextStyle(height: 1.6, fontSize: 14.5, color: muted || text == null ? AppColors.muted : AppColors.ink),
+  );
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge(this.label, {this.color = AppColors.accent, this.filled = false});
+  final String label;
+  final Color color;
+  final bool filled;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+    decoration: BoxDecoration(
+      color: filled ? color : color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: filled ? Colors.white : color),
+    ),
+  );
+}
+
+class _ElementDot extends StatelessWidget {
+  const _ElementDot(this.ko, {this.size = 34});
+  final String ko;
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    final e = _elKey[ko] ?? 'earth';
+    final s = elementStyle(e);
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: s.background,
+        shape: BoxShape.circle,
+        border: Border.all(color: s.border),
+      ),
+      child: Text(
+        elementHanja[e]!,
+        style: TextStyle(color: s.foreground, fontWeight: FontWeight.w800, fontSize: size * 0.45),
+      ),
+    );
+  }
+}
+
+/// 제목 + 뱃지 + 문장 한 덩어리
+class _NoteBlock extends StatelessWidget {
+  const _NoteBlock({required this.badge, required this.title, this.sub, this.text, this.badgeColor});
+  final String badge, title;
+  final String? sub, text;
+  final Color? badgeColor;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            _Badge(badge, color: badgeColor ?? AppColors.accent),
+            if (title.isNotEmpty) Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            if (sub != null) Text(sub!, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+          ],
+        ),
+        const SizedBox(height: 6),
+        _Para(text),
+      ],
+    ),
+  );
+}
+
+/// 사주 탭 아래에 붙는 자세한 풀이 묶음
+class ReadingSections extends StatelessWidget {
+  const ReadingSections({super.key, required this.r});
+  final SajuReading r;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: const Key('reading_sections'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 오행 풀이(막대 바로 아래에 붙음)
+        const SizedBox(height: 12),
+        SoftCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final e in r.strongElements)
+                _NoteBlock(badge: '강한 기운', title: '${e.title}(${elementHanja[_elKey[e.title]]})', text: e.text),
+              for (final e in r.lackElements)
+                _NoteBlock(
+                  badge: '부족한 기운',
+                  title: '${e.title}(${elementHanja[_elKey[e.title]]})',
+                  text: e.text,
+                  badgeColor: AppColors.low,
+                ),
+              if (r.lackElements.isEmpty) _NoteBlock(badge: '균형', title: '다섯 기운이 모두 있어요', text: r.balancedText),
+            ],
+          ),
+        ),
+
+        const SectionTitle('기본 풀이'),
+        SoftCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text.rich(
+                TextSpan(
+                  children: [
+                    const TextSpan(text: '나를 나타내는 글자(일간)는 '),
+                    TextSpan(
+                      text: '${r.dayMaster}(${stemHanja[r.dayMaster]}) · ${r.yinYang}의 ${r.dayMasterElement}',
+                      style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.accentDeep),
+                    ),
+                    const TextSpan(text: ' 기운이에요.'),
+                  ],
+                ),
+                style: const TextStyle(height: 1.6, fontSize: 14.5),
+              ),
+              const SizedBox(height: 8),
+              _Para(r.dayMasterText),
+              const SizedBox(height: 14),
+              Text(
+                '일주 ${r.dayPillar}(${ganzhiHanja(r.dayPillar)})',
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+              ),
+              const SizedBox(height: 6),
+              _Para(r.dayBranchText),
+            ],
+          ),
+        ),
+
+        const SectionTitle('타고난 힘의 균형과 용신'),
+        _StrengthCard(r: r),
+        const SizedBox(height: 12),
+        _YongCard(r: r),
+        const SizedBox(height: 12),
+        SoftCard(
+          key: const Key('reading_gyeok'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  const _Badge('격국'),
+                  Text(r.gyeokName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(r.gyeokBasis, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+              const SizedBox(height: 8),
+              _Para(r.gyeokText),
+            ],
+          ),
+        ),
+
+        const SectionTitle('십성 분석'),
+        SoftCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _GroupBars(counts: r.groupCounts),
+              const SizedBox(height: 16),
+              for (final g in r.strongGroups) _NoteBlock(badge: '발달', title: g.title, sub: g.sub, text: g.text),
+              for (final g in r.lackGroups)
+                _NoteBlock(badge: '부족', title: g.title, sub: g.sub, text: g.text, badgeColor: AppColors.low),
+            ],
+          ),
+        ),
+
+        const SectionTitle('신살'),
+        SoftCard(
+          key: const Key('reading_shinsal'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (r.shinsal.isEmpty)
+                const _Para('대표 신살에 해당하는 글자가 없어요. 신살의 영향이 적은 담백한 사주예요.')
+              else
+                for (final s in r.shinsal) _NoteBlock(badge: s.title, title: '', sub: s.sub, text: s.text),
+              Text('공망: ${r.gongmang.join('·')} (일주 기준)', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+            ],
+          ),
+        ),
+
+        const SectionTitle('인생 흐름'),
+        const Text(
+          '연주는 뿌리(초년), 월주는 싹(청년), 일주는 꽃(중년), 시주는 열매(말년)로 보아 큰 흐름을 읽어요.',
+          style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.5),
+        ),
+        const SizedBox(height: 10),
+        for (final s in r.stages) ...[_StageCard(s: s), const SizedBox(height: 10)],
+        const SizedBox(height: 6),
+        Text(r.notice, style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.5)),
+      ],
+    );
+  }
+}
+
+class _StrengthCard extends StatelessWidget {
+  const _StrengthCard({required this.r});
+  final SajuReading r;
+  @override
+  Widget build(BuildContext context) {
+    final p = r.strengthPercent.clamp(0, 100);
+    return SoftCard(
+      key: const Key('reading_strength'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              _Badge(r.strengthLabel, filled: true),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  '나를 돕는 힘 $p% · 밖으로 쓰는 힘 ${100 - p}%',
+                  style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: p / 100,
+              minHeight: 12,
+              color: AppColors.accent,
+              backgroundColor: AppColors.peach,
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('← 신강', style: TextStyle(fontSize: 11, color: AppColors.muted)),
+                Text('신약 →', style: TextStyle(fontSize: 11, color: AppColors.muted)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          _Para(r.strengthText),
+        ],
+      ),
+    );
+  }
+}
+
+class _YongCard extends StatelessWidget {
+  const _YongCard({required this.r});
+  final SajuReading r;
+  @override
+  Widget build(BuildContext context) {
+    final g = r.gaeun;
+    return SoftCard(
+      key: const Key('reading_yong'),
+      gradient: AppColors.heroGradient,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              _ElementDot(r.yongElement, size: 44),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '용신 · ${r.yongElement}(${r.yongHanja})',
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink),
+                    ),
+                    Text(
+                      '나에게 필요한 기운 · 일간 기준 ${r.yongGroup}',
+                      style: const TextStyle(fontSize: 12, color: AppColors.navyLight),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(r.yongWhy, style: const TextStyle(height: 1.55, fontSize: 14)),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              for (final x in r.gods)
+                Expanded(
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: x.role == 'yong' ? 1 : 0.7),
+                      borderRadius: BorderRadius.circular(12),
+                      border: x.role == 'yong' ? Border.all(color: AppColors.accent, width: 1.5) : null,
+                    ),
+                    child: Column(
+                      children: [
+                        Text(x.label, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+                        const SizedBox(height: 4),
+                        _ElementDot(x.elementKo, size: 26),
+                        const SizedBox(height: 2),
+                        Text(x.elementKo, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _Para(r.yongText),
+          const SizedBox(height: 10),
+          Text(
+            '가까이하면 좋은 것 · 방향 ${g['direction']} · 색 ${g['color']} · 숫자 ${g['number']}',
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.navyLight),
+          ),
+          if (r.johuText != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              '계절 참고(조후) · ${r.johuText} '
+              '${r.johuAgrees ? '용신과 방향이 같아 더 뚜렷해요.' : '용신과 함께 ${r.johuElement} 기운도 챙겨 보세요.'}',
+              style: const TextStyle(fontSize: 12.5, height: 1.5, color: AppColors.ink),
+            ),
+          ],
+          const SizedBox(height: 8),
+          const Text(
+            '용신·희신 기운이 드는 대운과 해는 순조롭고, 기신·구신 기운이 드는 때는 조금 조심하면 좋다고 봐요.',
+            style: TextStyle(fontSize: 12, height: 1.5, color: AppColors.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GroupBars extends StatelessWidget {
+  const _GroupBars({required this.counts});
+  final Map<String, int> counts;
+  static const _desc = {'비겁': '나·동료', '식상': '표현·재능', '재성': '재물·현실', '관성': '명예·책임', '인성': '배움·생각'};
+  @override
+  Widget build(BuildContext context) {
+    final max = counts.values.fold<int>(1, (a, b) => b > a ? b : a);
+    return Column(
+      children: [
+        for (final e in _desc.entries)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 104,
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: e.key,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        TextSpan(
+                          text: ' ${e.value}',
+                          style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: Stack(
+                      children: [
+                        Container(height: 12, color: AppColors.track),
+                        FractionallySizedBox(
+                          widthFactor: (counts[e.key] ?? 0) / max,
+                          child: Container(height: 12, color: AppColors.lavender),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(width: 34, child: Text('${counts[e.key] ?? 0}개', textAlign: TextAlign.right)),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _StageCard extends StatelessWidget {
+  const _StageCard({required this.s});
+  final ReadingStage s;
+  @override
+  Widget build(BuildContext context) => SoftCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(s.label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                '${s.span} · ${s.pillar}',
+                style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (s.ganzhi != null) Text('${s.ganzhi}(${ganzhiHanja(s.ganzhi!)})', style: const TextStyle(fontSize: 12)),
+          ],
+        ),
+        const SizedBox(height: 6),
+        if (s.ganzhi == null)
+          const _Para('태어난 시간을 입력하면 말년운을 볼 수 있어요.', muted: true)
+        else
+          _Para(s.text == null ? null : [s.text, s.extra].whereType<String>().join(' ')),
+      ],
+    ),
+  );
+}
+
+/// 대운·세운 한 칸의 자세한 풀이
+class FlowDetail extends StatelessWidget {
+  const FlowDetail({super.key, required this.f, required this.isYear});
+  final ReadingFlow f;
+  final bool isYear;
+
+  @override
+  Widget build(BuildContext context) {
+    final span = isYear ? '${f.year}년' : '${f.age}세 ~ ${(f.age ?? 0) + 9}세';
+    return SoftCard(
+      key: Key(isYear ? 'year_detail' : 'daeun_detail'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                '$span · ${f.ganzhi}(${ganzhiHanja(f.ganzhi)})',
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+              ),
+              if (f.current) _Badge(isYear ? '올해' : '지금 지나는 중', filled: true),
+              if (f.luck != null) LuckTag(f.luck!),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(spacing: 6, children: [_Badge('천간 ${f.stemTenGod}'), _Badge('지지 ${f.branchTenGod}')]),
+          const SizedBox(height: 8),
+          _Para(f.text),
+          if (f.baseDesc != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              '이 ${isYear ? '해' : '10년'}의 바탕에는 ${f.baseDesc}의 기운이 깔려 있어요.',
+              style: const TextStyle(height: 1.55, fontSize: 13.5, color: AppColors.navyLight),
+            ),
+          ],
+          for (final c in f.chips) ...[
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _Badge(
+                  c.tag,
+                  color: c.tone == 'good'
+                      ? AppColors.high
+                      : c.tone == 'warn'
+                      ? AppColors.low
+                      : AppColors.mid,
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: _Para(c.text)),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class LuckTag extends StatelessWidget {
+  const LuckTag(this.luck, {super.key});
+  final String luck;
+  @override
+  Widget build(BuildContext context) =>
+      luck == 'good' ? const _Badge('용신운', color: AppColors.high) : const _Badge('기신운', color: AppColors.low);
+}

@@ -144,6 +144,25 @@ class LifetimeOut(BaseModel):
     disclaimer: str
 
 
+class ReadingOut(BaseModel):
+    """사주 자세한 풀이. 문장 자리(text·branch_text·balanced_text·extra_text)는 게시 전이면 null."""
+    profile_id: uuid.UUID
+    hour_unknown: bool
+    basic: dict  # 일간·일주
+    elements: dict  # counts, strong[], lack[], balanced_text
+    strength: dict  # label(극신강~극신약), percent(나를 돕는 힘 %)
+    yongshin: dict  # element_ko, group, why, gods[], johu, gaeun{direction,color,number}
+    gyeokguk: dict  # name, basis, stem, ten_god
+    ten_gods: dict  # counts{비겁..}, strong[], lack[]
+    shinsal: list[dict]  # {name, where[], text}
+    gongmang: list[str]
+    stages: list[dict]  # 초년·청년·중년·말년
+    daeun: dict  # direction, start_age, items[{order, age, ganzhi, stem_ten_god, ..., luck, chips, current, text}]
+    years: list[dict]  # 올해부터 10년 세운
+    notice: str
+    disclaimer: str
+
+
 class DreamOut(BaseModel):
     items: list[dict]  # {keyword, category, text}
     categories: list[str]
