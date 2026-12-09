@@ -4,7 +4,8 @@
 class AppConfig {
   /// 기본값은 내 컴퓨터에서 띄운 개발 서버.
   /// 안드로이드 에뮬레이터에서는 http://10.0.2.2:8000/api/v1 을 넘겨야 한다.
-  static const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://localhost:8000/api/v1');
+  static const apiBaseUrl =
+      String.fromEnvironment('API_BASE_URL', defaultValue: 'http://localhost:8000/api/v1');
 
   /// 설치용 APK 를 만든 순번(GitHub Actions 실행 번호). 어느 APK 가 깔렸는지 설정 화면에서 확인한다.
   static const appBuild = String.fromEnvironment('APP_BUILD', defaultValue: '개발');

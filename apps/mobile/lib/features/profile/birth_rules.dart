@@ -23,7 +23,8 @@ String? checkBirthDate({required bool lunar, required int y, required int m, req
 }
 
 extension on (int, int, int) {
-  bool operator >((int, int, int) o) => $1 != o.$1 ? $1 > o.$1 : ($2 != o.$2 ? $2 > o.$2 : $3 > o.$3);
+  bool operator >(( int, int, int) o) =>
+      $1 != o.$1 ? $1 > o.$1 : ($2 != o.$2 ? $2 > o.$2 : $3 > o.$3);
 }
 
 String two(int n) => n.toString().padLeft(2, '0');

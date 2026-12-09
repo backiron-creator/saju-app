@@ -10,27 +10,16 @@ import 'token_store.dart';
 /// 서버 API(/api/v1) 호출. access 토큰이 만료되면(401) refresh 로 한 번 바꿔 다시 보낸다.
 class Api {
   Api(this.baseUrl, this.tokens, {Dio? dio, this.onSignedOut})
-    : _dio =
-          dio ??
-          Dio(
-            BaseOptions(
-              baseUrl: baseUrl,
-              connectTimeout: const Duration(seconds: 10),
-              receiveTimeout: const Duration(seconds: 20),
-            ),
-          ) {
+      : _dio = dio ?? Dio(BaseOptions(baseUrl: baseUrl, connectTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 20))) {
     _dio.options.baseUrl = baseUrl;
-    _dio.interceptors.add(
-      InterceptorsWrapper(
-        onRequest: (o, h) async {
-          if (o.extra['auth'] != false) {
-            final t = await tokens.read();
-            if (t != null) o.headers['Authorization'] = 'Bearer ${t.access}';
-          }
-          h.next(o);
-        },
-      ),
-    );
+    _dio.interceptors.add(InterceptorsWrapper(onRequest: (o, h) async {
+      if (o.extra['auth'] != false) {
+        final t = await tokens.read();
+        if (t != null) o.headers['Authorization'] = 'Bearer ${t.access}';
+      }
+      h.next(o);
+    }));
   }
 
   final String baseUrl;
@@ -42,21 +31,13 @@ class Api {
 
   Completer<bool>? _refreshing;
 
-  Future<dynamic> _call(
-    String method,
-    String path, {
-    Object? data,
-    Map<String, dynamic>? query,
-    bool auth = true,
-    bool retried = false,
-  }) async {
+  Future<dynamic> _call(String method, String path,
+      {Object? data, Map<String, dynamic>? query, bool auth = true, bool retried = false}) async {
     try {
-      final r = await _dio.request<dynamic>(
-        path,
-        data: data,
-        queryParameters: query,
-        options: Options(method: method, extra: {'auth': auth}),
-      );
+      final r = await _dio.request<dynamic>(path,
+          data: data,
+          queryParameters: query,
+          options: Options(method: method, extra: {'auth': auth}));
       return r.data;
     } on DioException catch (e) {
       final res = e.response;
@@ -86,11 +67,8 @@ class Api {
       if (t == null) {
         c.complete(false);
       } else {
-        final r = await _dio.post<dynamic>(
-          '/auth/refresh',
-          data: {'refresh_token': t.refresh},
-          options: Options(extra: {'auth': false}),
-        );
+        final r = await _dio.post<dynamic>('/auth/refresh',
+            data: {'refresh_token': t.refresh}, options: Options(extra: {'auth': false}));
         await _save(r.data);
         c.complete(true);
       }
@@ -122,17 +100,12 @@ class Api {
     required bool marketing,
     required bool aiTransfer,
   }) async {
-    final body = await _call(
-      'POST',
-      '/auth/signup',
-      auth: false,
-      data: {
-        'email': email,
-        'password': password,
-        'birth_date': ymd(birthDate),
-        'consents': {'terms': terms, 'privacy': privacy, 'marketing': marketing, 'ai_transfer': aiTransfer},
-      },
-    );
+    final body = await _call('POST', '/auth/signup', auth: false, data: {
+      'email': email,
+      'password': password,
+      'birth_date': ymd(birthDate),
+      'consents': {'terms': terms, 'privacy': privacy, 'marketing': marketing, 'ai_transfer': aiTransfer},
+    });
     await _save(body);
   }
 
@@ -173,39 +146,40 @@ class Api {
   Future<SajuResult> saju(String profileId) async =>
       SajuResult.fromJson(((await _call('GET', '/profiles/$profileId/saju')) as Map).cast());
 
-  Future<Fortune> fortune(String profileId, Period period, DateTime date) async => Fortune.fromJson(
-    ((await _call('GET', '/profiles/$profileId/fortunes', query: {'period': period.name, 'date': ymd(date)})) as Map)
-        .cast(),
-  );
+  Future<Fortune> fortune(String profileId, Period period, DateTime date) async =>
+      Fortune.fromJson(((await _call('GET', '/profiles/$profileId/fortunes',
+              query: {'period': period.name, 'date': ymd(date)})) as Map)
+          .cast());
 
-  Future<Tojeong> tojeong(String profileId, int year) async =>
-      Tojeong.fromJson(((await _call('GET', '/profiles/$profileId/tojeong', query: {'year': '$year'})) as Map).cast());
+  Future<Tojeong> tojeong(String profileId, int year) async => Tojeong.fromJson(
+      ((await _call('GET', '/profiles/$profileId/tojeong', query: {'year': '$year'})) as Map).cast());
 
   Future<Zodiac> zodiac(DateTime date) async =>
       Zodiac.fromJson(((await _call('GET', '/zodiac', query: {'date': ymd(date)})) as Map).cast());
 
-  Future<TarotResult> tarotToday() async => TarotResult.fromJson(((await _call('GET', '/tarot/today')) as Map).cast());
+  Future<TarotResult> tarotToday() async =>
+      TarotResult.fromJson(((await _call('GET', '/tarot/today')) as Map).cast());
 
-  Future<TarotResult> tarotDraw() async => TarotResult.fromJson(((await _call('POST', '/tarot/draw')) as Map).cast());
+  Future<TarotResult> tarotDraw() async =>
+      TarotResult.fromJson(((await _call('POST', '/tarot/draw')) as Map).cast());
 
-  Future<DreamResult> dreams({String? q, String? category}) async => DreamResult.fromJson(
-    ((await _call('GET', '/dreams', query: {if (q != null && q.isNotEmpty) 'q': q, 'category': ?category})) as Map)
-        .cast(),
-  );
+  Future<DreamResult> dreams({String? q, String? category}) async => DreamResult.fromJson(((await _call('GET', '/dreams',
+          query: {if (q != null && q.isNotEmpty) 'q': q, 'category': ?category})) as Map)
+      .cast());
 
   // ---- 궁합 ----
 
   Future<Compatibility> createCompatibility(String profileId, String partnerId, String relationType) async =>
-      Compatibility.fromJson(
-        ((await _call(
-          'POST',
-          '/compatibility',
-          data: {'profile_id': profileId, 'partner_profile_id': partnerId, 'relation_type': relationType},
-        )) as Map).cast(),
-      );
+      Compatibility.fromJson(((await _call('POST', '/compatibility', data: {
+        'profile_id': profileId,
+        'partner_profile_id': partnerId,
+        'relation_type': relationType,
+      })) as Map)
+          .cast());
 
-  Future<List<CompatBrief>> compatibilityList() async =>
-      ((await _call('GET', '/compatibility')) as List).map((e) => CompatBrief.fromJson((e as Map).cast())).toList();
+  Future<List<CompatBrief>> compatibilityList() async => ((await _call('GET', '/compatibility')) as List)
+      .map((e) => CompatBrief.fromJson((e as Map).cast()))
+      .toList();
 
   Future<Compatibility> compatibility(String id) async =>
       Compatibility.fromJson(((await _call('GET', '/compatibility/$id')) as Map).cast());
@@ -214,43 +188,49 @@ class Api {
 
   // ---- 보관함 ----
 
-  Future<SavedBrief> saveFortune(String profileId, Period period, DateTime date) async => SavedBrief.fromJson(
-    ((await _call(
-      'POST',
-      '/saved',
-      data: {'kind': 'fortune', 'profile_id': profileId, 'period': period.name, 'fortune_date': ymd(date)},
-    )) as Map).cast(),
-  );
+  Future<SavedBrief> saveFortune(String profileId, Period period, DateTime date) async =>
+      SavedBrief.fromJson(((await _call('POST', '/saved', data: {
+        'kind': 'fortune',
+        'profile_id': profileId,
+        'period': period.name,
+        'fortune_date': ymd(date),
+      })) as Map)
+          .cast());
 
   Future<SavedBrief> saveCompatibility(String compatibilityId) async => SavedBrief.fromJson(
-    ((await _call('POST', '/saved', data: {'kind': 'compat', 'compatibility_id': compatibilityId})) as Map).cast(),
-  );
+      ((await _call('POST', '/saved', data: {'kind': 'compat', 'compatibility_id': compatibilityId})) as Map).cast());
 
-  Future<List<SavedBrief>> savedList() async =>
-      ((await _call('GET', '/saved')) as List).map((e) => SavedBrief.fromJson((e as Map).cast())).toList();
+  Future<List<SavedBrief>> savedList() async => ((await _call('GET', '/saved')) as List)
+      .map((e) => SavedBrief.fromJson((e as Map).cast()))
+      .toList();
 
-  Future<SavedItem> saved(String id) async => SavedItem.fromJson(((await _call('GET', '/saved/$id')) as Map).cast());
+  Future<SavedItem> saved(String id) async =>
+      SavedItem.fromJson(((await _call('GET', '/saved/$id')) as Map).cast());
 
   Future<void> deleteSaved(String id) => _call('DELETE', '/saved/$id');
 
   // ---- 고객지원 ----
 
-  Future<List<Faq>> faqs() async =>
-      ((await _call('GET', '/faqs', auth: false)) as List).map((e) => Faq.fromJson((e as Map).cast())).toList();
+  Future<List<Faq>> faqs() async => ((await _call('GET', '/faqs', auth: false)) as List)
+      .map((e) => Faq.fromJson((e as Map).cast()))
+      .toList();
 
   Future<Inquiry> createInquiry(String category, String title, String body) async => Inquiry.fromJson(
-    ((await _call('POST', '/inquiries', data: {'category': category, 'title': title, 'body': body})) as Map).cast(),
-  );
+      ((await _call('POST', '/inquiries', data: {'category': category, 'title': title, 'body': body})) as Map)
+          .cast());
 
-  Future<List<Inquiry>> inquiries() async =>
-      ((await _call('GET', '/inquiries')) as List).map((e) => Inquiry.fromJson((e as Map).cast())).toList();
+  Future<List<Inquiry>> inquiries() async => ((await _call('GET', '/inquiries')) as List)
+      .map((e) => Inquiry.fromJson((e as Map).cast()))
+      .toList();
 
-  Future<Inquiry> inquiry(int id) async => Inquiry.fromJson(((await _call('GET', '/inquiries/$id')) as Map).cast());
+  Future<Inquiry> inquiry(int id) async =>
+      Inquiry.fromJson(((await _call('GET', '/inquiries/$id')) as Map).cast());
 
   Future<void> deleteInquiry(int id) => _call('DELETE', '/inquiries/$id');
 
-  Future<List<Notice>> notices() async =>
-      ((await _call('GET', '/notices', auth: false)) as List).map((e) => Notice.fromJson((e as Map).cast())).toList();
+  Future<List<Notice>> notices() async => ((await _call('GET', '/notices', auth: false)) as List)
+      .map((e) => Notice.fromJson((e as Map).cast()))
+      .toList();
 }
 
 String ymd(DateTime d) => DateFormat('yyyy-MM-dd').format(d);

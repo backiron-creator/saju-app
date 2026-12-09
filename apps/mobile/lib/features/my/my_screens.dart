@@ -16,49 +16,46 @@ class MyScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: const Text('마이'), automaticallyImplyLeading: false),
-    body: ListView(
-      padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        const _MyHeader(),
-        ListTile(
-          leading: const Icon(Icons.people_outline),
-          title: const Text('프로필 관리'),
-          subtitle: Text('${ref.watch(profilesProvider).value?.length ?? 0} / ${AppConfig.maxProfiles}명'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/my/profiles'),
-        ),
-        ListTile(
-          key: const Key('my_saved'),
-          leading: const Icon(Icons.bookmarks_outlined),
-          title: const Text('보관함'),
-          subtitle: const Text('저장한 운세·궁합 결과'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/my/saved'),
-        ),
-        ListTile(
-          leading: const Icon(Icons.campaign_outlined),
-          title: const Text('공지사항'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/my/notices'),
-        ),
-        ListTile(
-          key: const Key('my_support'),
-          leading: const Icon(Icons.support_agent),
-          title: const Text('고객센터'),
-          subtitle: const Text('자주 묻는 질문, 1:1 문의'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/my/support'),
-        ),
-        ListTile(
-          leading: const Icon(Icons.settings_outlined),
-          title: const Text('설정'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/my/settings'),
-        ),
-      ],
-    ),
-  );
+        appBar: AppBar(title: const Text('마이'), automaticallyImplyLeading: false),
+        body: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+          const _MyHeader(),
+          ListTile(
+            leading: const Icon(Icons.people_outline),
+            title: const Text('프로필 관리'),
+            subtitle: Text('${ref.watch(profilesProvider).value?.length ?? 0} / ${AppConfig.maxProfiles}명'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/my/profiles'),
+          ),
+          ListTile(
+            key: const Key('my_saved'),
+            leading: const Icon(Icons.bookmarks_outlined),
+            title: const Text('보관함'),
+            subtitle: const Text('저장한 운세·궁합 결과'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/my/saved'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.campaign_outlined),
+            title: const Text('공지사항'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/my/notices'),
+          ),
+          ListTile(
+            key: const Key('my_support'),
+            leading: const Icon(Icons.support_agent),
+            title: const Text('고객센터'),
+            subtitle: const Text('자주 묻는 질문, 1:1 문의'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/my/support'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.settings_outlined),
+            title: const Text('설정'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/my/settings'),
+          ),
+        ]),
+      );
 }
 
 class ProfilesScreen extends ConsumerWidget {
@@ -82,41 +79,36 @@ class ProfilesScreen extends ConsumerWidget {
       body: list.when(
         loading: () => const Loading(),
         error: (e, _) => ErrorView(e, onRetry: () => ref.invalidate(profilesProvider)),
-        data: (ps) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-          children: [
-            Text(
-              '최대 ${AppConfig.maxProfiles}명까지 등록할 수 있어요. ($count/${AppConfig.maxProfiles})',
-              style: const TextStyle(color: AppColors.muted),
-            ),
-            const SizedBox(height: 8),
-            for (final p in ps)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Card(
-                  child: ListTile(
-                    title: Text('${p.nickname} · ${relationKo[p.relation] ?? p.relation}'),
-                    subtitle: Text(birthLine(p)),
-                    onTap: () => context.push('/profile/${p.id}/edit'),
-                    trailing: IconButton(
-                      tooltip: '삭제',
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () async {
-                        if (!await confirm(context, '프로필 삭제', '${p.nickname} 프로필과 사주 결과를 지울까요?', ok: '삭제')) {
-                          return;
-                        }
-                        try {
-                          await ref.read(profilesProvider.notifier).remove(p.id);
-                        } catch (e) {
-                          if (context.mounted) showSnack(context, e);
-                        }
-                      },
-                    ),
+        data: (ps) => ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: [
+          Text('최대 ${AppConfig.maxProfiles}명까지 등록할 수 있어요. ($count/${AppConfig.maxProfiles})',
+              style: const TextStyle(color: AppColors.muted)),
+          const SizedBox(height: 8),
+          for (final p in ps)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Card(
+                child: ListTile(
+                  title: Text('${p.nickname} · ${relationKo[p.relation] ?? p.relation}'),
+                  subtitle: Text(birthLine(p)),
+                  onTap: () => context.push('/profile/${p.id}/edit'),
+                  trailing: IconButton(
+                    tooltip: '삭제',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () async {
+                      if (!await confirm(context, '프로필 삭제', '${p.nickname} 프로필과 사주 결과를 지울까요?', ok: '삭제')) {
+                        return;
+                      }
+                      try {
+                        await ref.read(profilesProvider.notifier).remove(p.id);
+                      } catch (e) {
+                        if (context.mounted) showSnack(context, e);
+                      }
+                    },
                   ),
                 ),
               ),
-          ],
-        ),
+            ),
+        ]),
       ),
     );
   }
@@ -127,64 +119,64 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: const Text('설정')),
-    body: ListView(
-      children: [
-        const ListTile(
-          key: Key('app_build'),
-          leading: Icon(Icons.info_outline),
-          title: Text('앱 버전'),
-          subtitle: Text('시험판 #${AppConfig.appBuild}'),
-        ),
-        ListTile(
-          key: const Key('notifications_tile'),
-          leading: const Icon(Icons.notifications_none),
-          title: const Text('아침 운세 알림'),
-          onTap: () => context.push('/my/notifications'),
-        ),
-        ListTile(
-          leading: const Icon(Icons.description_outlined),
-          title: const Text('이용약관'),
-          onTap: () => context.push('/terms/terms'),
-        ),
-        ListTile(
-          leading: const Icon(Icons.privacy_tip_outlined),
-          title: const Text('개인정보 처리방침'),
-          onTap: () => context.push('/terms/privacy'),
-        ),
-        ListTile(
-          leading: const Icon(Icons.dns_outlined),
-          title: const Text('서버 주소 (시험용)'),
-          subtitle: Text(ref.watch(apiBaseUrlProvider)),
-          onTap: () => context.push('/server'),
-        ),
-        const Divider(),
-        ListTile(
-          leading: const Icon(Icons.logout),
-          title: const Text('로그아웃'),
-          onTap: () async {
-            if (await confirm(context, '로그아웃', '로그아웃할까요?', ok: '로그아웃')) {
-              await ref.read(authProvider.notifier).logout();
-            }
-          },
-        ),
-        ListTile(
-          leading: const Icon(Icons.person_remove_outlined, color: AppColors.low),
-          title: const Text('회원 탈퇴', style: TextStyle(color: AppColors.low)),
-          onTap: () async {
-            if (!await confirm(context, '회원 탈퇴', '탈퇴하면 바로 로그인할 수 없고, 30일 뒤 계정과 프로필·사주 결과가 모두 지워져요. 탈퇴할까요?', ok: '탈퇴')) {
-              return;
-            }
-            try {
-              await ref.read(authProvider.notifier).withdraw();
-            } catch (e) {
-              if (context.mounted) showSnack(context, e);
-            }
-          },
-        ),
-      ],
-    ),
-  );
+        appBar: AppBar(title: const Text('설정')),
+        body: ListView(children: [
+          const ListTile(
+            key: Key('app_build'),
+            leading: Icon(Icons.info_outline),
+            title: Text('앱 버전'),
+            subtitle: Text('시험판 #${AppConfig.appBuild}'),
+          ),
+          ListTile(
+            key: const Key('notifications_tile'),
+            leading: const Icon(Icons.notifications_none),
+            title: const Text('아침 운세 알림'),
+            onTap: () => context.push('/my/notifications'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.description_outlined),
+            title: const Text('이용약관'),
+            onTap: () => context.push('/terms/terms'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: const Text('개인정보 처리방침'),
+            onTap: () => context.push('/terms/privacy'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.dns_outlined),
+            title: const Text('서버 주소 (시험용)'),
+            subtitle: Text(ref.watch(apiBaseUrlProvider)),
+            onTap: () => context.push('/server'),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.logout),
+            title: const Text('로그아웃'),
+            onTap: () async {
+              if (await confirm(context, '로그아웃', '로그아웃할까요?', ok: '로그아웃')) {
+                await ref.read(authProvider.notifier).logout();
+              }
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.person_remove_outlined, color: AppColors.low),
+            title: const Text('회원 탈퇴', style: TextStyle(color: AppColors.low)),
+            onTap: () async {
+              if (!await confirm(context, '회원 탈퇴',
+                  '탈퇴하면 바로 로그인할 수 없고, 30일 뒤 계정과 프로필·사주 결과가 모두 지워져요. 탈퇴할까요?',
+                  ok: '탈퇴')) {
+                return;
+              }
+              try {
+                await ref.read(authProvider.notifier).withdraw();
+              } catch (e) {
+                if (context.mounted) showSnack(context, e);
+              }
+            },
+          ),
+        ]),
+      );
 }
 
 /// 아침 운세 알림 켜기·시각 고르기.
@@ -276,29 +268,25 @@ class NoticesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: const Text('공지사항')),
-    body: ref
-        .watch(noticesProvider)
-        .when(
-          loading: () => const Loading(),
-          error: (e, _) => ErrorView(e, onRetry: () => ref.invalidate(noticesProvider)),
-          data: (ns) => ns.isEmpty
-              ? const Center(child: Text('아직 공지가 없어요.'))
-              : ListView(
-                  children: [
-                    for (final n in ns)
-                      ExpansionTile(
-                        leading: n.pinned ? const Icon(Icons.push_pin, color: AppColors.gold, size: 18) : null,
-                        title: Text(n.title),
-                        subtitle: Text(DateFormat('yyyy.MM.dd').format(n.createdAt.toLocal())),
-                        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                        expandedAlignment: Alignment.centerLeft,
-                        children: [Text(n.body, style: const TextStyle(height: 1.5))],
-                      ),
-                  ],
-                ),
-        ),
-  );
+        appBar: AppBar(title: const Text('공지사항')),
+        body: ref.watch(noticesProvider).when(
+              loading: () => const Loading(),
+              error: (e, _) => ErrorView(e, onRetry: () => ref.invalidate(noticesProvider)),
+              data: (ns) => ns.isEmpty
+                  ? const Center(child: Text('아직 공지가 없어요.'))
+                  : ListView(children: [
+                      for (final n in ns)
+                        ExpansionTile(
+                          leading: n.pinned ? const Icon(Icons.push_pin, color: AppColors.gold, size: 18) : null,
+                          title: Text(n.title),
+                          subtitle: Text(DateFormat('yyyy.MM.dd').format(n.createdAt.toLocal())),
+                          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                          expandedAlignment: Alignment.centerLeft,
+                          children: [Text(n.body, style: const TextStyle(height: 1.5))],
+                        ),
+                    ]),
+            ),
+      );
 }
 
 /// 마이 맨 위: 지금 고른 프로필 요약
@@ -315,37 +303,28 @@ class _MyHeader extends ConsumerWidget {
         gradient: AppColors.heroGradient,
         padding: const EdgeInsets.all(18),
         onTap: () => context.push('/profile/${p.id}/edit'),
-        child: Row(
-          children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-              alignment: Alignment.center,
-              child: Text(
-                p.nickname.characters.first,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.accent),
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('${p.nickname}님', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 2),
-                  Text(
-                    birthLine(p),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13, color: AppColors.muted),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.edit_outlined, size: 20, color: AppColors.accentDeep),
-          ],
-        ),
+        child: Row(children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: Text(p.nickname.characters.first,
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.accent)),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${p.nickname}님', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 2),
+              Text(birthLine(p),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+            ]),
+          ),
+          const Icon(Icons.edit_outlined, size: 20, color: AppColors.accentDeep),
+        ]),
       ),
     );
   }

@@ -12,27 +12,18 @@ class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
   @override
   Widget build(BuildContext context) => const Scaffold(
-    body: DecoratedBox(
-      decoration: BoxDecoration(gradient: AppColors.heroGradient),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '四柱',
-              style: TextStyle(fontSize: 52, color: AppColors.accentDeep, fontWeight: FontWeight.w700),
-            ),
-            SizedBox(height: 8),
-            // 앱 이름은 2차 디자인 전까지 정한다(계획서). 임시 이름.
-            Text(
-              '사주',
-              style: TextStyle(fontSize: 18, color: AppColors.ink, fontWeight: FontWeight.w600),
-            ),
-          ],
+        body: DecoratedBox(
+          decoration: BoxDecoration(gradient: AppColors.heroGradient),
+          child: Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text('四柱', style: TextStyle(fontSize: 52, color: AppColors.accentDeep, fontWeight: FontWeight.w700)),
+              SizedBox(height: 8),
+              // 앱 이름은 2차 디자인 전까지 정한다(계획서). 임시 이름.
+              Text('사주', style: TextStyle(fontSize: 18, color: AppColors.ink, fontWeight: FontWeight.w600)),
+            ]),
+          ),
         ),
-      ),
-    ),
-  );
+      );
 }
 
 /// 온보딩 3장 (문구는 초안. 차별점 한 문장이 정해지면 첫 장에 넣는다)
@@ -62,74 +53,60 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final last = _i == _pages.length - 1;
     return Scaffold(
       body: SafeArea(
-        child: Column(
-          children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(onPressed: () => _done('/login'), child: const Text('건너뛰기')),
-            ),
-            Expanded(
-              child: PageView(
-                controller: _page,
-                onPageChanged: (i) => setState(() => _i = i),
-                children: [
-                  for (final (title, body, icon) in _pages)
-                    Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 128,
-                            height: 128,
-                            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.heroGradient),
-                            child: Icon(icon, size: 56, color: AppColors.accent),
-                          ),
-                          const SizedBox(height: 32),
-                          Text(
-                            title,
-                            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.navy),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(body, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.5)),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+        child: Column(children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(onPressed: () => _done('/login'), child: const Text('건너뛰기')),
+          ),
+          Expanded(
+            child: PageView(
+              controller: _page,
+              onPageChanged: (i) => setState(() => _i = i),
               children: [
-                for (var k = 0; k < _pages.length; k++)
-                  Container(
-                    margin: const EdgeInsets.all(4),
-                    width: k == _i ? 20 : 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: k == _i ? AppColors.accent : AppColors.lavender,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
+                for (final (title, body, icon) in _pages)
+                  Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Container(
+                        width: 128,
+                        height: 128,
+                        decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.heroGradient),
+                        child: Icon(icon, size: 56, color: AppColors.accent),
+                      ),
+                      const SizedBox(height: 32),
+                      Text(title,
+                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.navy)),
+                      const SizedBox(height: 12),
+                      Text(body, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.5)),
+                    ]),
                   ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: last
-                  ? Column(
-                      children: [
-                        FilledButton(onPressed: () => _done('/signup'), child: const Text('시작하기')),
-                        TextButton(onPressed: () => _done('/login'), child: const Text('이미 계정이 있어요')),
-                      ],
-                    )
-                  : FilledButton(
-                      onPressed: () =>
-                          _page.nextPage(duration: const Duration(milliseconds: 250), curve: Curves.easeOut),
-                      child: const Text('다음'),
-                    ),
-            ),
-          ],
-        ),
+          ),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            for (var k = 0; k < _pages.length; k++)
+              Container(
+                margin: const EdgeInsets.all(4),
+                width: k == _i ? 20 : 8,
+                height: 8,
+                decoration: BoxDecoration(
+                    color: k == _i ? AppColors.accent : AppColors.lavender, borderRadius: BorderRadius.circular(4)),
+              ),
+          ]),
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: last
+                ? Column(children: [
+                    FilledButton(onPressed: () => _done('/signup'), child: const Text('시작하기')),
+                    TextButton(onPressed: () => _done('/login'), child: const Text('이미 계정이 있어요')),
+                  ])
+                : FilledButton(
+                    onPressed: () =>
+                        _page.nextPage(duration: const Duration(milliseconds: 250), curve: Curves.easeOut),
+                    child: const Text('다음'),
+                  ),
+          ),
+        ]),
       ),
     );
   }
@@ -137,7 +114,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
 final _emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
-String? _emailCheck(String? v) => (v == null || !_emailRe.hasMatch(v.trim())) ? '이메일 주소를 확인해 주세요.' : null;
+String? _emailCheck(String? v) =>
+    (v == null || !_emailRe.hasMatch(v.trim())) ? '이메일 주소를 확인해 주세요.' : null;
 
 /// 로그인된 상태로 들어오면 여기서 프로필을 확인해
 /// 없으면 첫 프로필 입력, 있으면 홈으로 보낸다.
@@ -169,15 +147,10 @@ class _GateScreenState extends ConsumerState<GateScreen> {
   @override
   Widget build(BuildContext context) => _error == null
       ? const SplashScreen()
-      : Scaffold(
-          body: ErrorView(
-            _error!,
-            onRetry: () {
-              ref.invalidate(profilesProvider);
-              _go();
-            },
-          ),
-        );
+      : Scaffold(body: ErrorView(_error!, onRetry: () {
+          ref.invalidate(profilesProvider);
+          _go();
+        }));
 }
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -206,52 +179,52 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('로그인')),
-    body: SafeArea(
-      child: Form(
-        key: _form,
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            const AppLogoHeader(subtitle: '다시 만나 반가워요'),
-            if (ref.watch(signOutNoticeProvider) case final notice?)
-              Container(
-                key: const Key('signout_notice'),
-                margin: const EdgeInsets.only(bottom: 16),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: AppColors.peach, borderRadius: BorderRadius.circular(10)),
-                child: Text(notice),
+        appBar: AppBar(title: const Text('로그인')),
+        body: SafeArea(
+          child: Form(
+            key: _form,
+            child: ListView(padding: const EdgeInsets.all(24), children: [
+              const AppLogoHeader(subtitle: '다시 만나 반가워요'),
+              if (ref.watch(signOutNoticeProvider) case final notice?)
+                Container(
+                  key: const Key('signout_notice'),
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: AppColors.peach, borderRadius: BorderRadius.circular(10)),
+                  child: Text(notice),
+                ),
+              TextFormField(
+                key: const Key('login_email'),
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email],
+                decoration: const InputDecoration(labelText: '이메일'),
+                validator: _emailCheck,
               ),
-            TextFormField(
-              key: const Key('login_email'),
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              autofillHints: const [AutofillHints.email],
-              decoration: const InputDecoration(labelText: '이메일'),
-              validator: _emailCheck,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              key: const Key('login_password'),
-              controller: _pw,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: '비밀번호'),
-              validator: (v) => (v == null || v.isEmpty) ? '비밀번호를 입력해 주세요.' : null,
-              onFieldSubmitted: (_) => _submit(),
-            ),
-            const SizedBox(height: 24),
-            FilledButton(onPressed: _busy ? null : _submit, child: _busy ? const _Spinner() : const Text('로그인')),
-            const SizedBox(height: 8),
-            TextButton(onPressed: () => context.go('/signup'), child: const Text('처음이에요 · 회원가입')),
-            TextButton(
-              onPressed: () => context.push('/server'),
-              child: const Text('서버 주소 바꾸기 (시험용)', style: TextStyle(fontSize: 12)),
-            ),
-          ],
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('login_password'),
+                controller: _pw,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: '비밀번호'),
+                validator: (v) => (v == null || v.isEmpty) ? '비밀번호를 입력해 주세요.' : null,
+                onFieldSubmitted: (_) => _submit(),
+              ),
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: _busy ? null : _submit,
+                child: _busy ? const _Spinner() : const Text('로그인'),
+              ),
+              const SizedBox(height: 8),
+              TextButton(onPressed: () => context.go('/signup'), child: const Text('처음이에요 · 회원가입')),
+              TextButton(
+                onPressed: () => context.push('/server'),
+                child: const Text('서버 주소 바꾸기 (시험용)', style: TextStyle(fontSize: 12)),
+              ),
+            ]),
+          ),
         ),
-      ),
-    ),
-  );
+      );
 }
 
 class _Spinner extends StatelessWidget {
@@ -263,9 +236,7 @@ class _Spinner extends StatelessWidget {
 
 /// 만 나이(서버와 같은 계산)
 int ageOn(DateTime birth, DateTime today) =>
-    today.year -
-    birth.year -
-    ((today.month < birth.month || (today.month == birth.month && today.day < birth.day)) ? 1 : 0);
+    today.year - birth.year - ((today.month < birth.month || (today.month == birth.month && today.day < birth.day)) ? 1 : 0);
 
 class SignupScreen extends ConsumerStatefulWidget {
   const SignupScreen({super.key});
@@ -296,9 +267,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     if (!(_terms && _privacy)) return showSnack(context, '이용약관과 개인정보 처리방침에 동의해 주세요.');
     setState(() => _busy = true);
     try {
-      await ref
-          .read(authProvider.notifier)
-          .signup(
+      await ref.read(authProvider.notifier).signup(
             email: _email.text.trim(),
             password: _pw.text,
             birthDate: _birth!,
@@ -314,107 +283,100 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     }
   }
 
-  Widget _consent(String title, bool value, ValueChanged<bool> on, {required bool required, String? doc}) => Row(
-    children: [
-      Checkbox(value: value, onChanged: (v) => setState(() => on(v ?? false))),
-      Expanded(
-        child: GestureDetector(
-          onTap: () => setState(() => on(!value)),
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
+  Widget _consent(String title, bool value, ValueChanged<bool> on, {required bool required, String? doc}) =>
+      Row(children: [
+        Checkbox(value: value, onChanged: (v) => setState(() => on(v ?? false))),
+        Expanded(
+          child: GestureDetector(
+            onTap: () => setState(() => on(!value)),
+            child: Text.rich(TextSpan(children: [
+              TextSpan(
                   text: required ? '[필수] ' : '[선택] ',
-                  style: TextStyle(color: required ? AppColors.navy : AppColors.muted, fontWeight: FontWeight.w600),
-                ),
-                TextSpan(text: title),
-              ],
-            ),
+                  style: TextStyle(color: required ? AppColors.navy : AppColors.muted, fontWeight: FontWeight.w600)),
+              TextSpan(text: title),
+            ])),
           ),
         ),
-      ),
-      if (doc != null) TextButton(onPressed: () => context.push('/terms/$doc'), child: const Text('보기')),
-    ],
-  );
+        if (doc != null)
+          TextButton(onPressed: () => context.push('/terms/$doc'), child: const Text('보기')),
+      ]);
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('회원가입')),
-    body: SafeArea(
-      child: Form(
-        key: _form,
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            TextFormField(
-              key: const Key('signup_email'),
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: '이메일'),
-              validator: _emailCheck,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              key: const Key('signup_password'),
-              controller: _pw,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: '비밀번호', helperText: '8자 이상'),
-              validator: (v) => (v == null || v.length < 8) ? '비밀번호는 8자 이상이어야 해요.' : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              key: const Key('signup_password2'),
-              controller: _pw2,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: '비밀번호 확인'),
-              validator: (v) => v != _pw.text ? '비밀번호가 서로 달라요.' : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              key: const Key('signup_birth'),
-              controller: _birthText,
-              keyboardType: TextInputType.number,
-              inputFormatters: [BirthDigitsFormatter()],
-              decoration: const InputDecoration(
-                labelText: '생년월일',
-                hintText: '숫자 8자리, 예: 19900515',
-                helperText: '숫자만 누르면 점은 저절로 찍혀요. 만 14세 이상만 가입할 수 있고, 나이 확인에만 쓰고 저장하지 않아요.',
-                helperMaxLines: 3,
+        appBar: AppBar(title: const Text('회원가입')),
+        body: SafeArea(
+          child: Form(
+            key: _form,
+            child: ListView(padding: const EdgeInsets.all(24), children: [
+              TextFormField(
+                key: const Key('signup_email'),
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(labelText: '이메일'),
+                validator: _emailCheck,
               ),
-              validator: (v) {
-                final digits = (v ?? '').replaceAll('.', '');
-                if (digits.length < 8) return '생년월일 8자리를 입력해 주세요. 예: 19900515';
-                final d = parseBirthDigits(v ?? '');
-                if (d == null || d.isAfter(DateTime.now())) return '없는 날짜예요. 다시 확인해 주세요.';
-                return null;
-              },
-            ),
-            const SizedBox(height: 20),
-            const Text('약관 동의', style: TextStyle(fontWeight: FontWeight.w700)),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: _allChecked,
-              title: const Text('모두 동의', style: TextStyle(fontWeight: FontWeight.w700)),
-              onChanged: (v) => setState(() => _terms = _privacy = _marketing = _ai = v ?? false),
-            ),
-            const Divider(height: 1),
-            _consent('이용약관', _terms, (v) => _terms = v, required: true, doc: 'terms'),
-            _consent('개인정보 수집·이용', _privacy, (v) => _privacy = v, required: true, doc: 'privacy'),
-            _consent('마케팅 정보 받기', _marketing, (v) => _marketing = v, required: false),
-            _consent('AI 상담을 위한 개인정보 국외 이전(2차 기능)', _ai, (v) => _ai = v, required: false, doc: 'ai_transfer'),
-            const SizedBox(height: 20),
-            FilledButton(
-              key: const Key('signup_submit'),
-              onPressed: _busy ? null : _submit,
-              child: _busy ? const _Spinner() : const Text('가입하기'),
-            ),
-            TextButton(onPressed: () => context.go('/login'), child: const Text('이미 계정이 있어요 · 로그인')),
-          ],
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('signup_password'),
+                controller: _pw,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: '비밀번호', helperText: '8자 이상'),
+                validator: (v) => (v == null || v.length < 8) ? '비밀번호는 8자 이상이어야 해요.' : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('signup_password2'),
+                controller: _pw2,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: '비밀번호 확인'),
+                validator: (v) => v != _pw.text ? '비밀번호가 서로 달라요.' : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('signup_birth'),
+                controller: _birthText,
+                keyboardType: TextInputType.number,
+                inputFormatters: [BirthDigitsFormatter()],
+                decoration: const InputDecoration(
+                  labelText: '생년월일',
+                  hintText: '숫자 8자리, 예: 19900515',
+                  helperText: '숫자만 누르면 점은 저절로 찍혀요. 만 14세 이상만 가입할 수 있고, 나이 확인에만 쓰고 저장하지 않아요.',
+                  helperMaxLines: 3,
+                ),
+                validator: (v) {
+                  final digits = (v ?? '').replaceAll('.', '');
+                  if (digits.length < 8) return '생년월일 8자리를 입력해 주세요. 예: 19900515';
+                  final d = parseBirthDigits(v ?? '');
+                  if (d == null || d.isAfter(DateTime.now())) return '없는 날짜예요. 다시 확인해 주세요.';
+                  return null;
+                },
+              ),
+              const SizedBox(height: 20),
+              const Text('약관 동의', style: TextStyle(fontWeight: FontWeight.w700)),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _allChecked,
+                title: const Text('모두 동의', style: TextStyle(fontWeight: FontWeight.w700)),
+                onChanged: (v) => setState(() => _terms = _privacy = _marketing = _ai = v ?? false),
+              ),
+              const Divider(height: 1),
+              _consent('이용약관', _terms, (v) => _terms = v, required: true, doc: 'terms'),
+              _consent('개인정보 수집·이용', _privacy, (v) => _privacy = v, required: true, doc: 'privacy'),
+              _consent('마케팅 정보 받기', _marketing, (v) => _marketing = v, required: false),
+              _consent('AI 상담을 위한 개인정보 국외 이전(2차 기능)', _ai, (v) => _ai = v,
+                  required: false, doc: 'ai_transfer'),
+              const SizedBox(height: 20),
+              FilledButton(
+                key: const Key('signup_submit'),
+                onPressed: _busy ? null : _submit,
+                child: _busy ? const _Spinner() : const Text('가입하기'),
+              ),
+              TextButton(onPressed: () => context.go('/login'), child: const Text('이미 계정이 있어요 · 로그인')),
+            ]),
+          ),
         ),
-      ),
-    ),
-  );
+      );
 }
 
 /// 약관·방침 본문은 아직 없다(법무 검토 중). 자리만 둔다.
@@ -422,14 +384,22 @@ class TermsScreen extends StatelessWidget {
   const TermsScreen({super.key, required this.kind});
   final String kind;
 
-  static const titles = {'terms': '이용약관', 'privacy': '개인정보 처리방침', 'ai_transfer': '개인정보 국외 이전 안내'};
+  static const titles = {
+    'terms': '이용약관',
+    'privacy': '개인정보 처리방침',
+    'ai_transfer': '개인정보 국외 이전 안내',
+  };
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(titles[kind] ?? '약관')),
-    body: const Padding(padding: EdgeInsets.all(24), child: Text('본문을 준비하고 있어요. 확정되면 이곳에 표시돼요.')),
-  );
+        appBar: AppBar(title: Text(titles[kind] ?? '약관')),
+        body: const Padding(
+          padding: EdgeInsets.all(24),
+          child: Text('본문을 준비하고 있어요. 확정되면 이곳에 표시돼요.'),
+        ),
+      );
 }
+
 
 /// "19900515" 또는 "1990.05.15" → 날짜. 8자리가 아니거나 없는 날짜면 null.
 DateTime? parseBirthDigits(String text) {
@@ -453,9 +423,6 @@ class BirthDigitsFormatter extends TextInputFormatter {
       b.write(digits[i]);
     }
     final text = b.toString();
-    return TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
   }
 }
