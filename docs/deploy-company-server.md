@@ -107,7 +107,7 @@ sudo cat infra/.env
 
 ## 7. 운영자 계정과 운세 문장 넣기
 
-앱에서 가입한 이메일을 운영자로 만들고, 운세 문장 초안 495개와 신년운세 초안 190개, 토정비결 풀이 초안 144개, 띠·별자리 초안 72개, 타로 초안 156개, 꿈해몽 초안 115개를 넣습니다(여러 번 해도 이미 있는 것은 건너뜁니다).
+앱에서 가입한 이메일을 운영자로 만들고, 운세 문장 초안 495개와 신년운세 초안 190개, 토정비결 풀이 초안 144개, 띠·별자리 초안 72개, 타로 초안 156개, 꿈해몽 초안 115개, 사주 자세한 풀이 초안 124개를 넣습니다(여러 번 해도 이미 있는 것은 건너뜁니다).
 
 ```bash
 cd ~/saju-app
@@ -118,6 +118,7 @@ sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec 
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/zodiac_drafts.csv
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/tarot_drafts.csv
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/dream_drafts.csv
+sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/saju_reading_drafts.csv
 ```
 
 문장은 초안(draft)으로 들어가서, 운영자 웹에서 검수·게시해야 앱에 나옵니다.

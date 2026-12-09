@@ -65,6 +65,39 @@ void main() {
     expect(find.text('6글자 기준'), findsOneWidget);
   });
 
+  testWidgets('사주 탭 자세한 풀이: 오행·기본 풀이·용신·격국·십성·신살·인생 흐름 → 대운 상세·세운', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.tap(find.text('사주').last);
+    await tester.pumpAndSettle();
+    expect(api.calls.where((c) => c.startsWith('reading:')), isNotEmpty);
+    final list = find.byType(Scrollable).first;
+    expect(find.text('강한 기운'), findsOneWidget);
+    expect(find.textContaining('맺고 끊는 결단력이 커요.'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('reading_yong')), 300, scrollable: list);
+    expect(find.text('신강'), findsOneWidget);
+    expect(find.text('용신 · 화(火)'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('reading_gyeok')), 300, scrollable: list);
+    expect(find.text('편관격'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('reading_shinsal')), 300, scrollable: list);
+    expect(find.text('천을귀인'), findsOneWidget);
+    expect(find.text('괴강살'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('말년운'), 300, scrollable: list);
+    expect(find.text('초년운'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('대운'), 300, scrollable: list);
+    await tester.drag(list, const Offset(0, -200)); // 아래 탭 막대에 가리지 않게
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('대운'));
+    await tester.pumpAndSettle();
+    expect(find.text('나이는 대운이 시작되는 시점을 기준으로 한 만 나이예요. 칸을 누르면 그 10년의 풀이를 볼 수 있어요.'), findsOneWidget);
+    expect(find.byKey(const Key('daeun_detail')), findsOneWidget);
+    expect(find.text('27세 ~ 36세 · 갑신(甲申)'), findsOneWidget); // 지금 대운이 먼저 열림
+    await tester.tap(find.text('37세'));
+    await tester.pumpAndSettle();
+    expect(find.text('37세 ~ 46세 · 을유(乙酉)'), findsOneWidget);
+    expect(find.textContaining('화합하고 손잡는 기운'), findsOneWidget); // 진유합
+    expect(find.text('해마다 흐름 (세운)'), findsOneWidget);
+  });
+
   testWidgets('운세 탭: 주간으로 바꾸면 7일 띠와 같은 카드', (tester) async {
     final api = await pumpApp(tester);
     await tester.tap(find.text('운세').last);

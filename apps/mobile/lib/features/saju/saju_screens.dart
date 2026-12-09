@@ -6,10 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/ganji.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
+import '../../models/reading.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
 import '../../widgets/saju_widgets.dart';
 import '../home/profile_chips.dart';
+import 'reading_view.dart';
 
 String birthLine(Profile p) {
   final cal = p.calendarType == 'lunar' ? (p.isLeapMonth ? '음력(윤달)' : '음력') : '양력';
@@ -78,7 +80,7 @@ class _SajuBody extends ConsumerWidget {
       Text('${profile.nickname} · ${birthLine(profile)}', style: const TextStyle(color: AppColors.muted)),
       const SizedBox(height: 16),
       switch (saju) {
-        AsyncData(:final value) => _SajuContent(r: value),
+        AsyncData(:final value) => _SajuContent(r: value, profileId: profile.id),
         AsyncError(:final error) =>
           ErrorView(error, onRetry: () => ref.invalidate(sajuProvider(profile.id))),
         _ => const Loading(),
@@ -88,8 +90,9 @@ class _SajuBody extends ConsumerWidget {
 }
 
 class _SajuContent extends StatelessWidget {
-  const _SajuContent({required this.r});
+  const _SajuContent({required this.r, required this.profileId});
   final SajuResult r;
+  final String profileId;
 
   @override
   Widget build(BuildContext context) {
@@ -113,6 +116,7 @@ class _SajuContent extends StatelessWidget {
       SectionTitle('오행 분포', trailing: Text(r.hourUnknown ? '6글자 기준' : '8글자 기준',
           style: const TextStyle(fontSize: 12, color: AppColors.muted))),
       Card(child: Padding(padding: const EdgeInsets.all(16), child: ElementBars(counts: r.elements))),
+      _ReadingPart(profileId: profileId),
       const SizedBox(height: 16),
       Row(children: [
         Expanded(
@@ -141,6 +145,20 @@ class _SajuContent extends StatelessWidget {
       const DisclaimerBanner(),
     ]);
   }
+}
+
+/// 자세한 풀이(오행 풀이·기본 풀이·용신·격국·십성·신살·인생 흐름). 실패해도 위의 원국 표는 그대로 둔다.
+class _ReadingPart extends ConsumerWidget {
+  const _ReadingPart({required this.profileId});
+  final String profileId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(readingProvider(profileId))) {
+        AsyncData(:final value) => ReadingSections(r: value),
+        AsyncError(:final error) =>
+          ErrorView(error, onRetry: () => ref.invalidate(readingProvider(profileId))),
+        _ => const Loading(),
+      };
 }
 
 /// 시간 모름 + 절입일: 두 후보를 함께 보여 준다(2026-12-04 결정).
@@ -349,15 +367,16 @@ class DaeunScreen extends ConsumerWidget {
                 error: (e, _) => ErrorView(e, onRetry: () => ref.invalidate(sajuProvider(p.id))),
                 data: (r) => r.daeun == null
                     ? const Center(child: Text('대운 정보가 없어요.'))
-                    : _DaeunBody(d: r.daeun!),
+                    : _DaeunBody(d: r.daeun!, reading: ref.watch(readingProvider(p.id)).value),
               ),
     );
   }
 }
 
 class _DaeunBody extends StatefulWidget {
-  const _DaeunBody({required this.d});
+  const _DaeunBody({required this.d, this.reading});
   final Daeun d;
+  final SajuReading? reading;
   @override
   State<_DaeunBody> createState() => _DaeunBodyState();
 }
@@ -365,6 +384,7 @@ class _DaeunBody extends StatefulWidget {
 class _DaeunBodyState extends State<_DaeunBody> {
   static const _w = 92.0;
   late final DaeunItem? _cur = widget.d.currentAt(DateTime.now().toUtc());
+  late int _sel = _cur?.order ?? 1;
   late final ScrollController _sc =
       ScrollController(initialScrollOffset: _cur == null ? 0 : ((_cur.order - 2) * (_w + 10)).clamp(0, 9999).toDouble());
 
@@ -391,31 +411,56 @@ class _DaeunBodyState extends State<_DaeunBody> {
           itemBuilder: (c, i) {
             final it = d.items[i];
             final now = it.order == _cur?.order;
-            return Container(
-              width: _w,
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                color: now ? AppColors.goldSoft : Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: now ? AppColors.gold : AppColors.line, width: now ? 2 : 1),
+            final sel = it.order == _sel;
+            final luck = _flow(it.order)?.luck;
+            return GestureDetector(
+              onTap: () => setState(() => _sel = it.order),
+              child: Container(
+                width: _w,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(
+                  color: now ? AppColors.goldSoft : Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: sel ? AppColors.gold : AppColors.line, width: sel ? 2 : 1),
+                ),
+                child: Column(children: [
+                  Text('${it.age}세', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Text(it.stemTenGod, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                  const SizedBox(height: 6),
+                  GanjiCell(char: it.pillar.stem, isStem: true, size: 52),
+                  const SizedBox(height: 6),
+                  GanjiCell(char: it.pillar.branch, isStem: false, size: 52),
+                  if (now)
+                    const Text('지금', style: TextStyle(fontSize: 12, color: AppColors.mid, fontWeight: FontWeight.w800))
+                  else if (luck != null)
+                    Text(luck == 'good' ? '용신운' : '기신운',
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
+                            color: luck == 'good' ? AppColors.high : AppColors.low)),
+                ]),
               ),
-              child: Column(children: [
-                Text('${it.age}세', style: const TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 4),
-                Text(it.stemTenGod, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-                const SizedBox(height: 6),
-                GanjiCell(char: it.pillar.stem, isStem: true, size: 52),
-                const SizedBox(height: 6),
-                GanjiCell(char: it.pillar.branch, isStem: false, size: 52),
-                if (now) const Text('지금', style: TextStyle(fontSize: 12, color: AppColors.mid, fontWeight: FontWeight.w800)),
-              ]),
             );
           },
         ),
       ),
-      const SizedBox(height: 16),
-      const Text('나이는 대운이 시작되는 시점을 기준으로 한 만 나이예요. 대운 풀이 문장은 준비 중이에요.',
+      const SizedBox(height: 8),
+      const Text('나이는 대운이 시작되는 시점을 기준으로 한 만 나이예요. 칸을 누르면 그 10년의 풀이를 볼 수 있어요.',
           style: TextStyle(fontSize: 12, color: AppColors.muted)),
+      const SizedBox(height: 16),
+      if (widget.reading == null)
+        const Loading()
+      else ...[
+        if (_flow(_sel) != null) FlowDetail(f: _flow(_sel)!, isYear: false),
+        const SectionTitle('해마다 흐름 (세운)'),
+        for (final y in widget.reading!.years) ...[FlowDetail(f: y, isYear: true), const SizedBox(height: 10)],
+        const SizedBox(height: 6),
+        Text(widget.reading!.disclaimer, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+      ],
     ]);
+  }
+
+  ReadingFlow? _flow(int order) {
+    final list = widget.reading?.daeun ?? const <ReadingFlow>[];
+    return order - 1 < list.length && order >= 1 ? list[order - 1] : null;
   }
 }

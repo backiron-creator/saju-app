@@ -5,6 +5,7 @@ import 'package:saju_app/core/api.dart';
 import 'package:saju_app/core/push.dart';
 import 'package:saju_app/core/token_store.dart';
 import 'package:saju_app/models/models.dart';
+import 'package:saju_app/models/reading.dart';
 
 /// 실제 서버(SQLite 개발 모드)에서 받아 둔 응답. 서버 계약이 바뀌면 다시 받는다.
 Map<String, dynamic> fixture(String name) =>
@@ -86,6 +87,12 @@ class FakeApi extends Api {
     calls.add('check_in');
     attendanceDays.add('2026-12-09');
     return Attendance.fromJson(_attendance('출석 완료! 3일 연속이에요.'));
+  }
+
+  @override
+  Future<SajuReading> reading(String profileId) async {
+    calls.add('reading:$profileId');
+    return SajuReading.fromJson(fixture('reading'));
   }
 
   @override
