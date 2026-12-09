@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     max_profiles: int = 10
     max_saved: int = 200  # 보관함 최대 개수
 
+    # 아침 운세 알림(FCM). Firebase 서비스 계정 키 파일. 없으면 알림을 보내지 않는다.
+    # 키는 저장소에 올리지 않고 서버의 infra/firebase-key.json 에 두면 컨테이너가 이 경로로 읽는다.
+    fcm_key_path: str = "/run/secrets/firebase-key.json"
+
     @field_validator("database_url")
     @classmethod
     def _use_psycopg_driver(cls, v: str) -> str:

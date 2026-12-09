@@ -11,3 +11,6 @@ dist/
 infra/.env
 infra/backups/
 apps/admin/out/
+infra/firebase-key.json
+apps/mobile/android/app/google-services.json
+apps/mobile/ios/Runner/GoogleService-Info.plist

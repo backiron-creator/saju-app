@@ -7,10 +7,10 @@ PostgreSQL 전용 타입(CITEXT, JSONB, BYTEA, gen_random_uuid)은 마이그레�
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from sqlalchemy import (
-    JSON, BigInteger, Boolean, DateTime, ForeignKey, Integer, LargeBinary, String, Text,
+    JSON, BigInteger, Boolean, Date, DateTime, ForeignKey, Integer, LargeBinary, String, Text,
     UniqueConstraint, Uuid,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -37,6 +37,10 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(20), default="user")  # user | admin
     withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    # 아침 운세 알림 (0006). 기본은 꺼짐, 켜면 한국 시각 push_hour 시에 보낸다.
+    morning_push: Mapped[bool] = mapped_column(Boolean, default=False)
+    push_hour: Mapped[int] = mapped_column(Integer, default=8)
+    morning_sent_on: Mapped[date | None] = mapped_column(Date)  # 같은 날 두 번 보내지 않도록
 
     profiles: Mapped[list[Profile]] = relationship(back_populates="user", cascade="all, delete-orphan",
                                                    passive_deletes=True)
@@ -196,3 +200,14 @@ class Inquiry(Base):
     answered_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class DeviceToken(Base):
+    """알림을 받을 휴대폰(FCM 등록 토큰). 로그아웃·탈퇴·만료 때 지운다. (0006)"""
+    __tablename__ = "device_tokens"
+    id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    token: Mapped[str] = mapped_column(String(512), unique=True)
+    platform: Mapped[str] = mapped_column(String(20), default="android")  # android | ios
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
