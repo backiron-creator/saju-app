@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/theme.dart';
 import 'features/compat/compat_screens.dart';
+import 'features/dream/dream_screen.dart';
 import 'features/fortune/fortune_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/my/my_screens.dart';
@@ -66,6 +67,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           relation: s.uri.queryParameters['relation'],
         ),
       ),
+      GoRoute(path: '/dream', builder: (_, _) => const DreamScreen()),
       GoRoute(path: '/tarot', builder: (_, _) => const TarotScreen()),
       GoRoute(
         path: '/zodiac',

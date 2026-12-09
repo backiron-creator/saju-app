@@ -117,6 +117,7 @@ export default function ContentsPage() {
       >
         <select value={filter.category} onChange={(e) => { setPage(1); setFilter({ ...filter, category: e.target.value }); }}>
           <option value="fortune">운세(fortune)</option>
+          <option value="dream">꿈해몽(dream)</option>
           <option value="">모든 분류</option>
         </select>
         <select value={filter.status} onChange={(e) => { setPage(1); setFilter({ ...filter, status: e.target.value }); }}>

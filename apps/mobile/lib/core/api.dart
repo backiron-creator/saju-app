@@ -151,6 +151,10 @@ class Api {
   Future<TarotResult> tarotDraw() async =>
       TarotResult.fromJson(((await _call('POST', '/tarot/draw')) as Map).cast());
 
+  Future<DreamResult> dreams({String? q, String? category}) async => DreamResult.fromJson(((await _call('GET', '/dreams',
+          query: {if (q != null && q.isNotEmpty) 'q': q, 'category': ?category})) as Map)
+      .cast());
+
   // ---- 궁합 ----
 
   Future<Compatibility> createCompatibility(String profileId, String partnerId, String relationType) async =>

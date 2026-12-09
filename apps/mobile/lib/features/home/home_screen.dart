@@ -53,13 +53,23 @@ class HomeScreen extends ConsumerWidget {
                       label: '별자리 운세',
                       onTap: () => context.push('/zodiac?tab=star')),
                 ),
-                const SizedBox(width: 10),
+              ]),
+              const SizedBox(height: 10),
+              Row(children: [
                 Expanded(
                   child: _MiniCard(
                       key: const Key('home_tarot'),
                       icon: Icons.style,
                       label: '타로',
                       onTap: () => context.push('/tarot')),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _MiniCard(
+                      key: const Key('home_dream'),
+                      icon: Icons.nights_stay_outlined,
+                      label: '꿈해몽',
+                      onTap: () => context.push('/dream')),
                 ),
               ]),
               const SizedBox(height: 12),

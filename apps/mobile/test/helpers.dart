@@ -36,6 +36,16 @@ class FakeApi extends Api {
   }
 
   @override
+  Future<DreamResult> dreams({String? q, String? category}) async {
+    calls.add('dreams:${q ?? ''}:${category ?? ''}');
+    final all = DreamResult.fromJson(fixture('dreams'));
+    final items = all.items
+        .where((d) => (q == null || q.isEmpty || d.keyword.contains(q)) && (category == null || d.category == category))
+        .toList();
+    return DreamResult(items, all.categories, all.disclaimer);
+  }
+
+  @override
   Future<TarotResult> tarotToday() async {
     calls.add('tarot_today');
     return TarotResult.fromJson(fixture('tarot_today'));

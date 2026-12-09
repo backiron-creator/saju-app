@@ -591,3 +591,22 @@ class TarotResult {
         j['disclaimer'] as String? ?? '운세는 참고용이며 전문 상담을 대신하지 않습니다.',
       );
 }
+
+/// 꿈해몽 검색 결과
+class DreamEntry {
+  const DreamEntry(this.keyword, this.category, this.text);
+  final String keyword, category, text;
+}
+
+class DreamResult {
+  const DreamResult(this.items, this.categories, this.disclaimer);
+  final List<DreamEntry> items;
+  final List<String> categories;
+  final String disclaimer;
+
+  factory DreamResult.fromJson(Map<String, dynamic> j) => DreamResult(
+        _l(j['items']).map((i) => DreamEntry(i['keyword'] as String, i['category'] as String, i['text'] as String)).toList(),
+        [for (final c in (j['categories'] as List? ?? [])) c as String],
+        j['disclaimer'] as String? ?? '',
+      );
+}
