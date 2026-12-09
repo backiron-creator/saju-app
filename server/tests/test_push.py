@@ -156,3 +156,23 @@ def test_fcm_sender_request(monkeypatch):
     assert sends[0].full_url == "https://fcm.googleapis.com/v1/projects/saju-test/messages:send"
     assert sends[0].headers["Authorization"] == "Bearer at"
     assert len(calls) == 3  # 접근 토큰은 한 번만 받는다
+
+
+def test_failed_send_retries_next_hour(client, auth, cli_db, monkeypatch, capsys):
+    client.post("/api/v1/profiles", headers=auth, json=BASE)
+    client.post("/api/v1/me/devices", headers=auth, json={"token": TOKEN})
+    client.put("/api/v1/me/notifications", headers=auth, json={"morning_push": True, "push_hour": 8})
+
+    class Down(FakeSender):
+        def send(self, token, title, body, data=None):
+            return push.SendResult(ok=False, error="503")
+    monkeypatch.setattr(push, "sender", lambda: Down())
+    cli.send_morning(hour=8)
+    fake = FakeSender()
+    monkeypatch.setattr(push, "sender", lambda: fake)
+    cli.send_morning(hour=9)  # 8시에 실패했으니 9시에 다시
+    assert len(fake.sent) == 1
+    assert "대상 1명, 보냄 1명" in capsys.readouterr().out
+    cli.push_status()
+    out = capsys.readouterr().out
+    assert "아침 알림을 켠 계정: 1명" in out and "8시  휴대폰 1대" in out
