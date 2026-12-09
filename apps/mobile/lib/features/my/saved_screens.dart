@@ -43,7 +43,7 @@ class _SavedListScreenState extends ConsumerState<SavedListScreen> {
               child: Padding(
                 padding: EdgeInsets.all(32),
                 child: Text('저장한 결과가 없어요.\n운세나 궁합 화면 위쪽의 책갈피 버튼을 누르면 여기에 모여요.',
-                    textAlign: TextAlign.center, style: TextStyle(color: Colors.black54, height: 1.5)),
+                    textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, height: 1.5)),
               ),
             ),
           AsyncData(:final value) => RefreshIndicator(
@@ -52,7 +52,7 @@ class _SavedListScreenState extends ConsumerState<SavedListScreen> {
                 await ref.read(savedListProvider.future);
               },
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
-                const Text('왼쪽으로 밀면 지울 수 있어요.', style: TextStyle(color: Colors.black54, fontSize: 12)),
+                const Text('왼쪽으로 밀면 지울 수 있어요.', style: TextStyle(color: AppColors.muted, fontSize: 12)),
                 const SizedBox(height: 8),
                 for (final s in value)
                   Dismissible(

@@ -66,12 +66,12 @@ class TojeongView extends StatelessWidget {
       Container(
         key: const Key('tojeong_gua'),
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(gradient: AppColors.deepGradient, borderRadius: BorderRadius.circular(20)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${t.year}년 · ${t.age}세', style: const TextStyle(color: Colors.white70)),
           const SizedBox(height: 4),
           Text('$digits 괘',
-              style: const TextStyle(color: AppColors.gold, fontSize: 24, fontWeight: FontWeight.w800)),
+              style: const TextStyle(color: AppColors.onDeepAccent, fontSize: 24, fontWeight: FontWeight.w800)),
           Text('상괘 ${t.trigramName}(${t.trigramImage})', style: const TextStyle(color: Colors.white70)),
           const SizedBox(height: 12),
           Text(summary.isEmpty ? '이 괘의 풀이는 준비 중이에요.' : summary,
@@ -84,7 +84,7 @@ class TojeongView extends StatelessWidget {
           child: ListTile(
             title: Text('${s.label} (${s.months})', style: const TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text(s.text ?? '풀이는 준비 중이에요.',
-                style: TextStyle(height: 1.45, color: s.text == null ? Colors.black54 : Colors.black87)),
+                style: TextStyle(height: 1.45, color: s.text == null ? AppColors.muted : AppColors.ink)),
           ),
         ),
       const SizedBox(height: 8),
@@ -104,7 +104,7 @@ class TojeongView extends StatelessWidget {
                 ...t.notes,
                 t.notice,
               ].join('\n'),
-              style: const TextStyle(fontSize: 13, color: Colors.black54, height: 1.5),
+              style: const TextStyle(fontSize: 13, color: AppColors.muted, height: 1.5),
             ),
           ),
         ],

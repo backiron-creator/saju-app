@@ -74,7 +74,7 @@ class _TarotScreenState extends ConsumerState<TarotScreen> {
         },
         const SectionTitle('세 장 뽑기'),
         const Text('마음속으로 궁금한 것을 떠올린 뒤 뽑아 보세요. 과거·현재·미래 자리에 한 장씩 놓여요.',
-            style: TextStyle(color: Colors.black54)),
+            style: TextStyle(color: AppColors.muted)),
         const SizedBox(height: 10),
         if (_three != null) ...[
           Row(children: [
@@ -105,7 +105,7 @@ class _TarotScreenState extends ConsumerState<TarotScreen> {
         ),
         const SizedBox(height: 16),
         if (today.value != null) ...[
-          Text(today.value!.notice, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+          Text(today.value!.notice, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
           const SizedBox(height: 8),
           DisclaimerBanner(text: today.value!.disclaimer),
         ],
@@ -120,7 +120,7 @@ class _Hint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Text(text, textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54));
+      Text(text, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted));
 }
 
 class _Reading extends StatelessWidget {
@@ -139,7 +139,7 @@ class _Reading extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(card.text ?? '이 카드의 풀이는 준비 중이에요.',
-                style: TextStyle(height: 1.45, color: card.text == null ? Colors.black54 : Colors.black87)),
+                style: TextStyle(height: 1.45, color: card.text == null ? AppColors.muted : AppColors.ink)),
           ]),
         ),
       );
@@ -178,11 +178,12 @@ class _Back extends StatelessWidget {
         width: width,
         height: width * 1.6,
         decoration: BoxDecoration(
-          color: AppColors.navy,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.gold, width: 2),
+          gradient: AppColors.deepGradient,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.onDeepAccent, width: 2),
+          boxShadow: AppColors.softShadow,
         ),
-        child: Center(child: Icon(Icons.brightness_3, color: AppColors.gold, size: width * 0.35)),
+        child: Center(child: Icon(Icons.brightness_3, color: AppColors.onDeepAccent, size: width * 0.35)),
       );
 }
 

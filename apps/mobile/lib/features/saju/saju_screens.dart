@@ -75,7 +75,7 @@ class _SajuBody extends ConsumerWidget {
     final saju = ref.watch(sajuProvider(profile.id));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SizedBox(height: 8),
-      Text('${profile.nickname} · ${birthLine(profile)}', style: const TextStyle(color: Colors.black54)),
+      Text('${profile.nickname} · ${birthLine(profile)}', style: const TextStyle(color: AppColors.muted)),
       const SizedBox(height: 16),
       switch (saju) {
         AsyncData(:final value) => _SajuContent(r: value),
@@ -111,7 +111,7 @@ class _SajuContent extends StatelessWidget {
         ),
       ),
       SectionTitle('오행 분포', trailing: Text(r.hourUnknown ? '6글자 기준' : '8글자 기준',
-          style: const TextStyle(fontSize: 12, color: Colors.black54))),
+          style: const TextStyle(fontSize: 12, color: AppColors.muted))),
       Card(child: Padding(padding: const EdgeInsets.all(16), child: ElementBars(counts: r.elements))),
       const SizedBox(height: 16),
       Row(children: [
@@ -133,7 +133,7 @@ class _SajuContent extends StatelessWidget {
       ]),
       for (final n in r.notes) Padding(
         padding: const EdgeInsets.only(top: 12),
-        child: Text('· $n', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+        child: Text('· $n', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
       ),
       const SizedBox(height: 16),
       Text('계산 버전 ${r.calcVersion}', style: const TextStyle(fontSize: 11, color: Colors.black38)),
@@ -164,12 +164,12 @@ class AmbiguityCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: isShown ? AppColors.gold : const Color(0xFFE8E2D4), width: isShown ? 2 : 1),
+            border: Border.all(color: isShown ? AppColors.gold : AppColors.line, width: isShown ? 2 : 1),
           ),
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                Text(title, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                 const SizedBox(height: 2),
                 Text(label(c), style: const TextStyle(fontWeight: FontWeight.w700)),
               ]),
@@ -203,7 +203,7 @@ class AmbiguityCard extends StatelessWidget {
         const Text(
           '아래 표는 낮 12시에 태어났다고 보고 계산한 값이에요. '
           '태어난 시간을 알게 되면 프로필에서 입력해 주세요. 절입 시각과 1시간 안쪽으로 가깝다면 특히 정확한 시간이 필요해요.',
-          style: TextStyle(fontSize: 12, height: 1.45, color: Colors.black87),
+          style: TextStyle(fontSize: 12, height: 1.45, color: AppColors.ink),
         ),
       ]),
     );
@@ -237,7 +237,7 @@ class SajuDetailScreen extends ConsumerWidget {
                   for (final k in const ['hour', 'day', 'month', 'year']) _PillarDetail(k: k, r: r),
                   const SizedBox(height: 12),
                   const Text('지장간: 지지(아래 글자) 속에 숨어 있는 천간. 여기·중기·정기 순으로, 숫자는 맡는 날수예요.',
-                      style: TextStyle(fontSize: 12, color: Colors.black54)),
+                      style: TextStyle(fontSize: 12, color: AppColors.muted)),
                 ]),
               ),
     );
@@ -258,7 +258,7 @@ class _PillarDetail extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: p == null
-              ? Text('${pillarKo[k]} — 태어난 시간을 몰라 비워 두었어요.', style: const TextStyle(color: Colors.black54))
+              ? Text('${pillarKo[k]} — 태어난 시간을 몰라 비워 두었어요.', style: const TextStyle(color: AppColors.muted))
               : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${pillarKo[k]} ${p.ganzhi}(${ganzhiHanja(p.ganzhi)})',
                       style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
@@ -312,7 +312,7 @@ void showGlossary(BuildContext context, {String? focus}) => showModalBottomSheet
           const Text('십성 용어 설명', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
           const Text('일간(나)을 기준으로 다른 글자와의 관계를 열 가지로 나눈 이름이에요.',
-              style: TextStyle(color: Colors.black54)),
+              style: TextStyle(color: AppColors.muted)),
           const SizedBox(height: 12),
           for (final e in tenGodGlossary.entries)
             Container(
@@ -321,7 +321,7 @@ void showGlossary(BuildContext context, {String? focus}) => showModalBottomSheet
               decoration: BoxDecoration(
                 color: e.key == focus ? AppColors.goldSoft : Colors.white,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE8E2D4)),
+                border: Border.all(color: AppColors.line),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(e.key, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -379,7 +379,7 @@ class _DaeunBodyState extends State<_DaeunBody> {
     final d = widget.d;
     return ListView(padding: const EdgeInsets.all(20), children: [
       Text('${d.startAge}세부터 10년마다 바뀌어요 · ${d.direction == 'forward' ? '순행' : '역행'}',
-          style: const TextStyle(color: Colors.black54)),
+          style: const TextStyle(color: AppColors.muted)),
       const SizedBox(height: 16),
       SizedBox(
         height: 210,
@@ -397,12 +397,12 @@ class _DaeunBodyState extends State<_DaeunBody> {
               decoration: BoxDecoration(
                 color: now ? AppColors.goldSoft : Colors.white,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: now ? AppColors.gold : const Color(0xFFE8E2D4), width: now ? 2 : 1),
+                border: Border.all(color: now ? AppColors.gold : AppColors.line, width: now ? 2 : 1),
               ),
               child: Column(children: [
                 Text('${it.age}세', style: const TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
-                Text(it.stemTenGod, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                Text(it.stemTenGod, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                 const SizedBox(height: 6),
                 GanjiCell(char: it.pillar.stem, isStem: true, size: 52),
                 const SizedBox(height: 6),
@@ -415,7 +415,7 @@ class _DaeunBodyState extends State<_DaeunBody> {
       ),
       const SizedBox(height: 16),
       const Text('나이는 대운이 시작되는 시점을 기준으로 한 만 나이예요. 대운 풀이 문장은 준비 중이에요.',
-          style: TextStyle(fontSize: 12, color: Colors.black54)),
+          style: TextStyle(fontSize: 12, color: AppColors.muted)),
     ]);
   }
 }

@@ -92,7 +92,7 @@ class _ZodiacList extends StatelessWidget {
     final ordered = [...items.where((i) => i.code == mine), ...items.where((i) => i.code != mine)];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(stars ? '오늘 달은 ${z.moonSign}에 있어요' : '오늘은 ${z.dayGanzhi}일이에요',
-          style: const TextStyle(color: Colors.black54)),
+          style: const TextStyle(color: AppColors.muted)),
       const SizedBox(height: 8),
       for (final i in ordered)
         Card(
@@ -115,12 +115,12 @@ class _ZodiacList extends StatelessWidget {
               ]),
               const SizedBox(height: 6),
               Text(i.text ?? fallbackLine(i.grade),
-                  style: TextStyle(height: 1.45, color: i.text == null ? Colors.black54 : Colors.black87)),
+                  style: TextStyle(height: 1.45, color: i.text == null ? AppColors.muted : AppColors.ink)),
             ]),
           ),
         ),
       const SizedBox(height: 6),
-      Text(z.notice, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+      Text(z.notice, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
       const SizedBox(height: 8),
       DisclaimerBanner(text: z.disclaimer),
     ]);

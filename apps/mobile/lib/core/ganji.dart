@@ -38,11 +38,11 @@ class ElementStyle {
 }
 
 ElementStyle elementStyle(String element) => switch (element) {
-      'wood' => const ElementStyle(Color(0xFF2E7D4F), Colors.white, Color(0xFF2E7D4F)),
-      'fire' => const ElementStyle(Color(0xFFC62828), Colors.white, Color(0xFFC62828)),
-      'earth' => const ElementStyle(Color(0xFFF2C94C), Color(0xFF3B2F00), Color(0xFFD4A72C)),
-      'metal' => const ElementStyle(Color(0xFFFFFFFF), Color(0xFF1F2A44), Color(0xFFB8BFCC)),
-      _ => const ElementStyle(Color(0xFF1B2640), Colors.white, Color(0xFF1B2640)), // water
+      'wood' => const ElementStyle(Color(0xFF3FA472), Colors.white, Color(0xFF3FA472)),
+      'fire' => const ElementStyle(Color(0xFFE2574C), Colors.white, Color(0xFFE2574C)),
+      'earth' => const ElementStyle(Color(0xFFF5CD5B), Color(0xFF4A3A00), Color(0xFFE6B73E)),
+      'metal' => const ElementStyle(Color(0xFFFFFFFF), Color(0xFF2B2540), Color(0xFFCFC8E6)),
+      _ => const ElementStyle(Color(0xFF34406E), Colors.white, Color(0xFF34406E)), // water
     };
 
 /// 십성 용어 설명(용어 시트용). 해석이 아니라 뜻풀이만 둔다. (초안 · 전문가 검토 전)

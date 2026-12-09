@@ -12,14 +12,16 @@ class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
   @override
   Widget build(BuildContext context) => const Scaffold(
-        backgroundColor: AppColors.navy,
-        body: Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('四柱', style: TextStyle(fontSize: 48, color: AppColors.gold, fontWeight: FontWeight.w700)),
-            SizedBox(height: 8),
-            // 앱 이름은 2차 디자인 전까지 정한다(계획서). 임시 이름.
-            Text('사주', style: TextStyle(fontSize: 18, color: Colors.white70)),
-          ]),
+        body: DecoratedBox(
+          decoration: BoxDecoration(gradient: AppColors.heroGradient),
+          child: Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text('四柱', style: TextStyle(fontSize: 52, color: AppColors.accentDeep, fontWeight: FontWeight.w700)),
+              SizedBox(height: 8),
+              // 앱 이름은 2차 디자인 전까지 정한다(계획서). 임시 이름.
+              Text('사주', style: TextStyle(fontSize: 18, color: AppColors.ink, fontWeight: FontWeight.w600)),
+            ]),
+          ),
         ),
       );
 }
@@ -65,10 +67,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   Padding(
                     padding: const EdgeInsets.all(32),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      CircleAvatar(
-                        radius: 56,
-                        backgroundColor: AppColors.goldSoft,
-                        child: Icon(icon, size: 52, color: AppColors.navy),
+                      Container(
+                        width: 128,
+                        height: 128,
+                        decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.heroGradient),
+                        child: Icon(icon, size: 56, color: AppColors.accent),
                       ),
                       const SizedBox(height: 32),
                       Text(title,
@@ -87,7 +90,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 width: k == _i ? 20 : 8,
                 height: 8,
                 decoration: BoxDecoration(
-                    color: k == _i ? AppColors.navy : Colors.black12, borderRadius: BorderRadius.circular(4)),
+                    color: k == _i ? AppColors.accent : AppColors.lavender, borderRadius: BorderRadius.circular(4)),
               ),
           ]),
           Padding(
@@ -181,12 +184,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: Form(
             key: _form,
             child: ListView(padding: const EdgeInsets.all(24), children: [
+              const AppLogoHeader(subtitle: '다시 만나 반가워요'),
               if (ref.watch(signOutNoticeProvider) case final notice?)
                 Container(
                   key: const Key('signout_notice'),
                   margin: const EdgeInsets.only(bottom: 16),
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: const Color(0xFFFFF2D6), borderRadius: BorderRadius.circular(10)),
+                  decoration: BoxDecoration(color: AppColors.peach, borderRadius: BorderRadius.circular(10)),
                   child: Text(notice),
                 ),
               TextFormField(
@@ -288,7 +292,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             child: Text.rich(TextSpan(children: [
               TextSpan(
                   text: required ? '[필수] ' : '[선택] ',
-                  style: TextStyle(color: required ? AppColors.navy : Colors.black54, fontWeight: FontWeight.w600)),
+                  style: TextStyle(color: required ? AppColors.navy : AppColors.muted, fontWeight: FontWeight.w600)),
               TextSpan(text: title),
             ])),
           ),

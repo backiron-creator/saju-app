@@ -103,7 +103,7 @@ class _CompatScreenState extends ConsumerState<CompatScreen> {
         if (others.isEmpty)
           const Padding(
             padding: EdgeInsets.only(top: 6),
-            child: Text('궁합을 보려면 상대의 출생정보를 먼저 추가해 주세요.', style: TextStyle(color: Colors.black54)),
+            child: Text('궁합을 보려면 상대의 출생정보를 먼저 추가해 주세요.', style: TextStyle(color: AppColors.muted)),
           ),
         const _Label('관계'),
         Wrap(spacing: 8, runSpacing: 4, children: [
@@ -147,7 +147,7 @@ class _RecentList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(compatListProvider)) {
         AsyncData(:final value) when value.isEmpty =>
-          const Text('아직 본 궁합이 없어요.', style: TextStyle(color: Colors.black54)),
+          const Text('아직 본 궁합이 없어요.', style: TextStyle(color: AppColors.muted)),
         AsyncData(:final value) => Column(children: [
             for (final c in value)
               Card(
@@ -234,12 +234,12 @@ class CompatView extends StatelessWidget {
         const SectionTitle('잘 맞는 점'),
         if (c.strengths.isEmpty)
           const Text('눈에 띄게 끌어 주는 부분은 적지만, 서로 노력하면 충분히 채울 수 있어요.',
-              style: TextStyle(color: Colors.black54))
+              style: TextStyle(color: AppColors.muted))
         else
           for (final it in c.strengths) _ItemCard(it: it),
         const SectionTitle('맞춰 가면 좋은 점'),
         if (c.cautions.isEmpty)
-          const Text('크게 부딪치는 부분이 보이지 않아요.', style: TextStyle(color: Colors.black54))
+          const Text('크게 부딪치는 부분이 보이지 않아요.', style: TextStyle(color: AppColors.muted))
         else
           for (final it in c.cautions) _ItemCard(it: it),
         if (c.notes.isNotEmpty) ...[
@@ -253,7 +253,7 @@ class CompatView extends StatelessWidget {
             ),
         ],
         const SectionTitle('이렇게 봤어요'),
-        Text(c.basis, style: const TextStyle(color: Colors.black87, height: 1.5)),
+        Text(c.basis, style: const TextStyle(color: AppColors.ink, height: 1.5)),
         const SizedBox(height: 20),
         DisclaimerBanner(text: c.disclaimer),
       ]);
@@ -267,14 +267,14 @@ class _ScoreHeader extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [AppColors.navy, AppColors.navyLight]),
-          borderRadius: BorderRadius.circular(16),
+          gradient: AppColors.deepGradient,
+          borderRadius: BorderRadius.circular(20),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(
               child: Text(c.people.map((p) => p.nickname).join(' · '),
-                  style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w700)),
+                  style: const TextStyle(color: AppColors.onDeepAccent, fontWeight: FontWeight.w700)),
             ),
             Text(c.relationLabel, style: const TextStyle(color: Colors.white70, fontSize: 12)),
           ]),
@@ -333,7 +333,7 @@ class _ItemCard extends StatelessWidget {
                   size: 18, color: it.good ? const Color(0xFF2E7D4F) : const Color(0xFFB4532A)),
               const SizedBox(width: 6),
               Expanded(child: Text(it.title, style: const TextStyle(fontWeight: FontWeight.w700))),
-              Text(it.category, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+              Text(it.category, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
             ]),
             const SizedBox(height: 6),
             Text(it.text, style: const TextStyle(height: 1.45)),

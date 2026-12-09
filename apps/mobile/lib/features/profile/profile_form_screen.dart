@@ -156,7 +156,7 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
                 padding: EdgeInsets.only(top: 8),
                 child: Text(
                   '다른 사람의 정보는 본인에게 알리고 입력해 주세요. 실명 대신 별칭을 쓰고, 생년월일시만 받아요.',
-                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                  style: TextStyle(fontSize: 12, color: AppColors.muted),
                 ),
               ),
             const SizedBox(height: 16),
@@ -205,13 +205,13 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
           ),
           if (_lunar)
             const Text('음력은 2050년 11월 18일까지 입력할 수 있어요.',
-                style: TextStyle(fontSize: 12, color: Colors.black54)),
+                style: TextStyle(fontSize: 12, color: AppColors.muted)),
           const Padding(
             padding: EdgeInsets.only(top: 4),
             child: Text(
               '지금은 한국에서 태어난 경우만 정확해요. 태어난 시간은 그때 한국 시계로 적어 주세요.',
               key: Key('profile_korea_only'),
-              style: TextStyle(fontSize: 12, color: Colors.black54),
+              style: TextStyle(fontSize: 12, color: AppColors.muted),
             ),
           ),
           const SizedBox(height: 20),
@@ -227,7 +227,7 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
           if (_timeUnknown)
             Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: const Color(0xFFF1EEE6), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(10)),
               child: const Text(
                 '시간을 모르면 시주(태어난 시의 기둥)를 빼고 보여 드려요. '
                 '절기가 바뀌는 날에 태어났다면 월주가 두 가지일 수 있어 함께 알려 드려요.',
@@ -324,7 +324,7 @@ class _Wheels extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE8E2D4)),
+          border: Border.all(color: AppColors.line),
         ),
         child: Row(children: children),
       );

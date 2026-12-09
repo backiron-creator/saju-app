@@ -12,15 +12,22 @@ class DisclaimerBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(color: const Color(0xFFF1EEE6), borderRadius: BorderRadius.circular(10)),
-        child: Row(children: [
-          const Icon(Icons.info_outline, size: 16, color: Color(0xFF6B6455)),
-          const SizedBox(width: 8),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 12, color: Color(0xFF6B6455)))),
-        ]),
-      );
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    decoration: BoxDecoration(
+      color: AppColors.accentSoft.withValues(alpha: 0.6),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      children: [
+        const Icon(Icons.info_outline, size: 16, color: AppColors.muted),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(text, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+        ),
+      ],
+    ),
+  );
 }
 
 class ErrorView extends StatelessWidget {
@@ -30,26 +37,30 @@ class ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.cloud_off, size: 40, color: Colors.grey),
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.cloud_off_rounded, size: 44, color: AppColors.lavender),
+          const SizedBox(height: 12),
+          Text(errorText(error), textAlign: TextAlign.center),
+          if (onRetry != null) ...[
             const SizedBox(height: 12),
-            Text(errorText(error), textAlign: TextAlign.center),
-            if (onRetry != null) ...[
-              const SizedBox(height: 12),
-              OutlinedButton(onPressed: onRetry, child: const Text('다시 시도')),
-            ],
-          ]),
-        ),
-      );
+            OutlinedButton(onPressed: onRetry, child: const Text('다시 시도')),
+          ],
+        ],
+      ),
+    ),
+  );
 }
 
 class Loading extends StatelessWidget {
   const Loading({super.key});
   @override
-  Widget build(BuildContext context) =>
-      const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()));
+  Widget build(BuildContext context) => const Center(
+    child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()),
+  );
 }
 
 class SectionTitle extends StatelessWidget {
@@ -59,14 +70,24 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 20, bottom: 10),
-        child: Row(children: [
-          Expanded(
-              child: Text(text,
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.navy))),
-          ?trailing,
-        ]),
-      );
+    padding: const EdgeInsets.only(top: 24, bottom: 12),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: AppColors.ink,
+              letterSpacing: -0.3,
+            ),
+          ),
+        ),
+        ?trailing,
+      ],
+    ),
+  );
 }
 
 void showSnack(BuildContext context, Object messageOrError) {
@@ -89,3 +110,147 @@ Future<bool> confirm(BuildContext context, String title, String body, {String ok
       ),
     ) ??
     false;
+
+/// 둥근 아이콘 타일 + 아래 이름(홈의 메뉴 격자 등)
+class IconTile extends StatelessWidget {
+  const IconTile({super.key, required this.icon, required this.label, required this.onTap, this.color});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    borderRadius: BorderRadius.circular(18),
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: AppColors.softShadow,
+            ),
+            child: Icon(icon, size: 26, color: color ?? AppColors.accent),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.ink),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// 흰 바탕 + 은은한 그림자의 둥근 상자
+class SoftCard extends StatelessWidget {
+  const SoftCard({super.key, required this.child, this.onTap, this.padding = const EdgeInsets.all(16), this.gradient});
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+  final Gradient? gradient;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: gradient == null ? Colors.white : null,
+      gradient: gradient,
+      borderRadius: BorderRadius.circular(20),
+      boxShadow: AppColors.softShadow,
+    ),
+    child: Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(padding: padding, child: child),
+      ),
+    ),
+  );
+}
+
+/// 점수 원형 게이지(가운데 숫자)
+class ScoreRing extends StatelessWidget {
+  const ScoreRing({super.key, required this.score, this.size = 88, this.color = AppColors.accent});
+  final int score;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: size,
+    height: size,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        SizedBox.expand(
+          child: CircularProgressIndicator(
+            value: score / 100,
+            strokeWidth: size * 0.09,
+            strokeCap: StrokeCap.round,
+            color: color,
+            backgroundColor: color.withValues(alpha: 0.15),
+          ),
+        ),
+        Container(
+          width: size * 0.78,
+          height: size * 0.78,
+          decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+          alignment: Alignment.center,
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: '$score',
+                  style: TextStyle(fontSize: size * 0.32, fontWeight: FontWeight.w800, color: AppColors.ink, height: 1),
+                ),
+                TextSpan(
+                  text: '점',
+                  style: TextStyle(fontSize: size * 0.13, color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// 로그인·가입 화면 맨 위 로고(임시 이름 "사주")
+class AppLogoHeader extends StatelessWidget {
+  const AppLogoHeader({super.key, this.subtitle});
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8, bottom: 28),
+    child: Column(
+      children: [
+        Container(
+          width: 88,
+          height: 88,
+          decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.heroGradient),
+          alignment: Alignment.center,
+          child: const Text(
+            '四柱',
+            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: AppColors.accentDeep),
+          ),
+        ),
+        if (subtitle != null) ...[
+          const SizedBox(height: 14),
+          Text(subtitle!, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        ],
+      ],
+    ),
+  );
+}

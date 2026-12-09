@@ -20,11 +20,11 @@ class SupportScreen extends ConsumerWidget {
         appBar: AppBar(title: const Text('고객센터')),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
           Card(
-            color: AppColors.navy,
+            color: AppColors.accent,
             child: ListTile(
               key: const Key('support_inquiries'),
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              leading: const Icon(Icons.forum_outlined, color: AppColors.gold),
+              leading: const Icon(Icons.forum_outlined, color: Colors.white),
               title: const Text('1:1 문의', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
               subtitle: const Text('궁금한 점이나 오류를 남기면 답변을 드려요', style: TextStyle(color: Colors.white70)),
               trailing: const Icon(Icons.chevron_right, color: Colors.white70),
@@ -44,7 +44,7 @@ class SupportScreen extends ConsumerWidget {
           const SectionTitle('자주 묻는 질문'),
           switch (ref.watch(faqsProvider)) {
             AsyncData(:final value) when value.isEmpty =>
-              const Text('아직 등록된 질문이 없어요.', style: TextStyle(color: Colors.black54)),
+              const Text('아직 등록된 질문이 없어요.', style: TextStyle(color: AppColors.muted)),
             AsyncData(:final value) => _FaqList(faqs: value),
             AsyncError(:final error) => ErrorView(error, onRetry: () => ref.invalidate(faqsProvider)),
             _ => const Loading(),
@@ -68,7 +68,7 @@ class _FaqList extends StatelessWidget {
       for (final g in groups.entries) ...[
         Padding(
           padding: const EdgeInsets.only(top: 8, bottom: 4),
-          child: Text(g.key, style: const TextStyle(fontSize: 13, color: Colors.black54, fontWeight: FontWeight.w700)),
+          child: Text(g.key, style: const TextStyle(fontSize: 13, color: AppColors.muted, fontWeight: FontWeight.w700)),
         ),
         Card(
           child: Column(children: [
@@ -95,7 +95,7 @@ class InquiriesScreen extends ConsumerWidget {
         appBar: AppBar(title: const Text('1:1 문의')),
         floatingActionButton: FloatingActionButton.extended(
           key: const Key('inquiry_new'),
-          backgroundColor: AppColors.navy,
+          backgroundColor: AppColors.accent,
           foregroundColor: Colors.white,
           onPressed: () => context.push('/my/support/inquiries/new'),
           icon: const Icon(Icons.edit_outlined),
@@ -103,7 +103,7 @@ class InquiriesScreen extends ConsumerWidget {
         ),
         body: switch (ref.watch(inquiriesProvider)) {
           AsyncData(:final value) when value.isEmpty => const Center(
-              child: Text('남긴 문의가 없어요.', style: TextStyle(color: Colors.black54)),
+              child: Text('남긴 문의가 없어요.', style: TextStyle(color: AppColors.muted)),
             ),
           AsyncData(:final value) => RefreshIndicator(
               onRefresh: () async {
@@ -221,7 +221,7 @@ class _InquiryFormScreenState extends ConsumerState<InquiryFormScreen> {
             ),
             const SizedBox(height: 4),
             const Text('주민등록번호, 계좌번호 같은 민감한 정보는 적지 말아 주세요.',
-                style: TextStyle(fontSize: 12, color: Colors.black54)),
+                style: TextStyle(fontSize: 12, color: AppColors.muted)),
             if (_error != null) ...[
               const SizedBox(height: 12),
               Text(_error!, style: const TextStyle(color: AppColors.low)),
@@ -271,12 +271,12 @@ class InquiryDetailScreen extends ConsumerWidget {
     final fmt = DateFormat('yyyy.MM.dd HH:mm');
     return ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: [
       Row(children: [
-        Expanded(child: Text(i.category, style: const TextStyle(color: Colors.black54))),
+        Expanded(child: Text(i.category, style: const TextStyle(color: AppColors.muted))),
         _StatusBadge(answered: i.answered),
       ]),
       const SizedBox(height: 6),
       Text(i.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-      Text(fmt.format(i.createdAt), style: const TextStyle(fontSize: 12, color: Colors.black54)),
+      Text(fmt.format(i.createdAt), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
       const SizedBox(height: 12),
       Text(i.body, style: const TextStyle(height: 1.5)),
       const Divider(height: 32),
@@ -292,10 +292,10 @@ class InquiryDetailScreen extends ConsumerWidget {
         if (i.answeredAt != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(fmt.format(i.answeredAt!), style: const TextStyle(fontSize: 12, color: Colors.black54)),
+            child: Text(fmt.format(i.answeredAt!), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
           ),
       ] else
-        const Text('아직 답변을 준비 중이에요. 답변이 오면 여기에 보여요.', style: TextStyle(color: Colors.black54)),
+        const Text('아직 답변을 준비 중이에요. 답변이 오면 여기에 보여요.', style: TextStyle(color: AppColors.muted)),
     ]);
   }
 }

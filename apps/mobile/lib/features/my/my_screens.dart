@@ -17,7 +17,8 @@ class MyScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
         appBar: AppBar(title: const Text('마이'), automaticallyImplyLeading: false),
-        body: ListView(children: [
+        body: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+          const _MyHeader(),
           ListTile(
             leading: const Icon(Icons.people_outline),
             title: const Text('프로필 관리'),
@@ -68,7 +69,7 @@ class ProfilesScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('프로필 관리')),
       floatingActionButton: count < AppConfig.maxProfiles
           ? FloatingActionButton.extended(
-              backgroundColor: AppColors.navy,
+              backgroundColor: AppColors.accent,
               foregroundColor: Colors.white,
               onPressed: () => context.push('/profile/new'),
               icon: const Icon(Icons.add),
@@ -80,7 +81,7 @@ class ProfilesScreen extends ConsumerWidget {
         error: (e, _) => ErrorView(e, onRetry: () => ref.invalidate(profilesProvider)),
         data: (ps) => ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: [
           Text('최대 ${AppConfig.maxProfiles}명까지 등록할 수 있어요. ($count/${AppConfig.maxProfiles})',
-              style: const TextStyle(color: Colors.black54)),
+              style: const TextStyle(color: AppColors.muted)),
           const SizedBox(height: 8),
           for (final p in ps)
             Padding(
@@ -252,7 +253,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
                     ),
                     const Padding(
                       padding: EdgeInsets.fromLTRB(16, 8, 16, 16),
-                      child: Text('한국 시각 기준이에요. 정한 시각부터 몇 분 안에 와요.', style: TextStyle(color: Colors.black54)),
+                      child: Text('한국 시각 기준이에요. 정한 시각부터 몇 분 안에 와요.', style: TextStyle(color: AppColors.muted)),
                     ),
                   ],
                 ),
@@ -286,4 +287,45 @@ class NoticesScreen extends ConsumerWidget {
                     ]),
             ),
       );
+}
+
+/// 마이 맨 위: 지금 고른 프로필 요약
+class _MyHeader extends ConsumerWidget {
+  const _MyHeader();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = ref.watch(selectedProfileProvider);
+    if (p == null) return const SizedBox(height: 8);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+      child: SoftCard(
+        gradient: AppColors.heroGradient,
+        padding: const EdgeInsets.all(18),
+        onTap: () => context.push('/profile/${p.id}/edit'),
+        child: Row(children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: Text(p.nickname.characters.first,
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.accent)),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${p.nickname}님', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 2),
+              Text(birthLine(p),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+            ]),
+          ),
+          const Icon(Icons.edit_outlined, size: 20, color: AppColors.accentDeep),
+        ]),
+      ),
+    );
+  }
 }

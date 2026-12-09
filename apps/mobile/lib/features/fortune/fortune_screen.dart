@@ -233,10 +233,10 @@ class _ThemeCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         key: const Key('year_theme'),
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(gradient: AppColors.deepGradient, borderRadius: BorderRadius.circular(20)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${f.periodKey}년, ${f.tenGod}의 해',
-              style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800, fontSize: 18)),
+              style: const TextStyle(color: AppColors.onDeepAccent, fontWeight: FontWeight.w800, fontSize: 18)),
           const SizedBox(height: 8),
           Text(f.theme!, style: const TextStyle(color: Colors.white, height: 1.5)),
         ]),
@@ -259,19 +259,19 @@ class _MonthList extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
               color: m.total == best ? AppColors.goldSoft : null,
-              border: m.month == 12 ? null : const Border(bottom: BorderSide(color: Color(0xFFEDE8DC))),
+              border: m.month == 12 ? null : const Border(bottom: BorderSide(color: AppColors.track)),
             ),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SizedBox(
                 width: 52,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${m.month}월', style: const TextStyle(fontWeight: FontWeight.w800)),
-                  Text(m.ganzhi, style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                  Text(m.ganzhi, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
                 ]),
               ),
               Expanded(
                 child: Text(m.text ?? fallbackLine(m.grade),
-                    style: TextStyle(height: 1.4, color: m.text == null ? Colors.black54 : Colors.black87)),
+                    style: TextStyle(height: 1.4, color: m.text == null ? AppColors.muted : AppColors.ink)),
               ),
               const SizedBox(width: 8),
               Column(children: [
@@ -301,14 +301,14 @@ class _WeekStrip extends StatelessWidget {
             decoration: BoxDecoration(
               color: d.total == best ? AppColors.goldSoft : Colors.white,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: d.total == best ? AppColors.gold : const Color(0xFFE8E2D4)),
+              border: Border.all(color: d.total == best ? AppColors.gold : AppColors.line),
             ),
             child: Column(children: [
-              Text(weekdayKo(d.date), style: const TextStyle(fontSize: 12, color: Colors.black54)),
+              Text(weekdayKo(d.date), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
               Text('${d.date.day}', style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
               Text('${d.total}', style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.navy)),
-              Text(d.ganzhi, style: const TextStyle(fontSize: 11, color: Colors.black54)),
+              Text(d.ganzhi, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
             ]),
           ),
         ),

@@ -67,7 +67,7 @@ class _DreamScreenState extends ConsumerState<DreamScreen> {
               ? Padding(
                   padding: const EdgeInsets.symmetric(vertical: 32),
                   child: Text(_q.isEmpty ? '아직 준비된 꿈풀이가 없어요.' : "'$_q' 꿈풀이를 찾지 못했어요. 다른 낱말로 찾아보세요.",
-                      textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
+                      textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
                 )
               : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   for (final d in value.items)
@@ -75,14 +75,14 @@ class _DreamScreenState extends ConsumerState<DreamScreen> {
                       child: ExpansionTile(
                         key: Key('dream_${d.keyword}'),
                         title: Text('${d.keyword} 꿈', style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Text(d.category, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                        subtitle: Text(d.category, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
                         expandedAlignment: Alignment.centerLeft,
                         children: [Text(d.text, style: const TextStyle(height: 1.5))],
                       ),
                     ),
                   const SizedBox(height: 8),
-                  Text(value.disclaimer, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                  Text(value.disclaimer, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                 ]),
           AsyncError(:final error) => ErrorView(error, onRetry: () => ref.invalidate(dreamsProvider(query))),
           _ => const Loading(),

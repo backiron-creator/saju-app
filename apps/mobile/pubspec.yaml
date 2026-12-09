@@ -30,3 +30,14 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # 한글 글꼴 Pretendard (SIL OFL 1.1, assets/fonts/Pretendard-LICENSE.txt). 한글·영문만 남겨 크기를 줄였다.
+  fonts:
+    - family: Pretendard
+      fonts:
+        - asset: assets/fonts/Pretendard-Regular.ttf
+        - asset: assets/fonts/Pretendard-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Pretendard-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Pretendard-ExtraBold.ttf
+          weight: 800

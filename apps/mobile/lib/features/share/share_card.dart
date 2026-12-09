@@ -129,7 +129,7 @@ class _SharePreviewScreenState extends ConsumerState<SharePreviewScreen> {
           ),
           const SizedBox(height: 8),
           const Text('카카오톡, 문자, 인스타그램 등 원하는 곳을 고를 수 있어요. 생년월일은 그림에 들어가지 않아요.',
-              textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
+              textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.muted)),
         ]),
       );
 }
@@ -144,12 +144,11 @@ class ShareCardView extends StatelessWidget {
         width: 360,
         padding: const EdgeInsets.fromLTRB(24, 26, 24, 18),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-              begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [AppColors.navy, AppColors.navyLight]),
+          gradient: AppColors.deepGradient,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          Text(c.title, style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800, fontSize: 18)),
+          Text(c.title, style: const TextStyle(color: AppColors.onDeepAccent, fontWeight: FontWeight.w800, fontSize: 18)),
           const SizedBox(height: 2),
           Text(c.subtitle, style: const TextStyle(color: Colors.white70)),
           const SizedBox(height: 18),

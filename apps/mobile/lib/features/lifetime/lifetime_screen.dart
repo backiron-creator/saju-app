@@ -57,13 +57,13 @@ class LifetimeView extends StatelessWidget {
         Container(
           key: const Key('lifetime_head'),
           padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(gradient: AppColors.deepGradient, borderRadius: BorderRadius.circular(20)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 '${l.dayMaster}(${stemHanja[l.dayMaster] ?? ''}) 일간으로 태어난 사람',
-                style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800, fontSize: 18),
+                style: const TextStyle(color: AppColors.onDeepAccent, fontWeight: FontWeight.w800, fontSize: 18),
               ),
               const SizedBox(height: 8),
               Text(
@@ -112,7 +112,7 @@ class LifetimeView extends StatelessWidget {
           ),
         for (final d in l.daeun) _DaeunRow(d: d),
         const SizedBox(height: 8),
-        Text(l.notice, style: const TextStyle(fontSize: 12, color: Colors.black54, height: 1.4)),
+        Text(l.notice, style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.4)),
         const SizedBox(height: 6),
         DisclaimerBanner(text: l.disclaimer),
       ],
@@ -131,7 +131,7 @@ class _DaeunRow extends StatelessWidget {
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: d.current ? AppColors.goldSoft : Colors.white,
-      border: Border.all(color: d.current ? AppColors.gold : Colors.black12),
+      border: Border.all(color: d.current ? AppColors.gold : AppColors.line),
       borderRadius: BorderRadius.circular(12),
     ),
     child: Row(
@@ -143,7 +143,7 @@ class _DaeunRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('${d.age}~${d.age + 9}세', style: const TextStyle(fontWeight: FontWeight.w700)),
-              Text('${d.ganzhi} · ${d.tenGod}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+              Text('${d.ganzhi} · ${d.tenGod}', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
               if (d.current)
                 const Text(
                   '지금',

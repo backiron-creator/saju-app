@@ -84,14 +84,14 @@ class _Summary extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget stat(String label, String value) => Expanded(
           child: Column(children: [
-            Text(value, style: const TextStyle(color: AppColors.gold, fontSize: 22, fontWeight: FontWeight.w800)),
+            Text(value, style: const TextStyle(color: AppColors.onDeepAccent, fontSize: 22, fontWeight: FontWeight.w800)),
             Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
           ]),
         );
     return Container(
       key: const Key('attendance_summary'),
       padding: const EdgeInsets.symmetric(vertical: 18),
-      decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(gradient: AppColors.deepGradient, borderRadius: BorderRadius.circular(20)),
       child: Row(children: [
         stat('연속 출석', '${a.streak}일'),
         stat('최고 기록', '${a.bestStreak}일'),
@@ -116,7 +116,7 @@ class _Calendar extends StatelessWidget {
       Row(children: [
         for (final w in week)
           Expanded(
-              child: Text(w, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Colors.black54))),
+              child: Text(w, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: AppColors.muted))),
       ]),
       const SizedBox(height: 6),
       GridView.count(
@@ -153,7 +153,7 @@ class _DayCell extends StatelessWidget {
         alignment: Alignment.center,
         child: stamped
             ? const Icon(Icons.verified, color: AppColors.gold, size: 22)
-            : Text('${day.day}', style: const TextStyle(color: Colors.black54)),
+            : Text('${day.day}', style: const TextStyle(color: AppColors.muted)),
       ),
     );
   }
