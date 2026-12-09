@@ -155,6 +155,21 @@ class ReadingSections extends StatelessWidget {
           ),
         ),
 
+        if (r.positions.isNotEmpty) ...[
+          const SectionTitle('여덟 글자 자리별 풀이'),
+          const Text(
+            '일간(나)을 뺀 일곱 글자가 내 삶의 어느 자리에서 어떤 기운으로 작용하는지 풀었어요. 지지는 그 속 정기의 십성으로 봐요.',
+            style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.5),
+          ),
+          const SizedBox(height: 10),
+          SoftCard(
+            key: const Key('reading_positions'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [for (final p in r.positions) _PositionBlock(p: p)],
+            ),
+          ),
+        ],
         const SectionTitle('타고난 힘의 균형과 용신'),
         _StrengthCard(r: r),
         const SizedBox(height: 12),
@@ -220,6 +235,38 @@ class ReadingSections extends StatelessWidget {
         const SizedBox(height: 6),
         Text(r.notice, style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.5)),
       ],
+    );
+  }
+}
+
+class _PositionBlock extends StatelessWidget {
+  const _PositionBlock({required this.p});
+  final ReadingPosition p;
+  @override
+  Widget build(BuildContext context) {
+    final c = p.char;
+    final hanja = c == null
+        ? ''
+        : (stemHanja[c] != null && p.label.endsWith('간') ? stemHanja[c] : branchHanja[c]) ?? '';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _Badge(p.label),
+              if (c != null)
+                Text('$c($hanja) · ${p.tenGod}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              Text(p.meaning, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (c == null) const _Para('태어난 시간을 입력하면 이 자리도 볼 수 있어요.', muted: true) else _Para(p.text),
+        ],
+      ),
     );
   }
 }

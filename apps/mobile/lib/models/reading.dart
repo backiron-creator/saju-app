@@ -22,6 +22,13 @@ class ReadingChip {
   final String? text;
 }
 
+/// 여덟 글자 중 한 자리(일간 제외)
+class ReadingPosition {
+  const ReadingPosition(this.label, this.meaning, this.char, this.tenGod, this.text);
+  final String label, meaning;
+  final String? char, tenGod, text; // 시간 모름이면 char 가 null
+}
+
 class ReadingStage {
   const ReadingStage(this.label, this.span, this.pillar, this.ganzhi, this.text, this.extra);
   final String label, span, pillar;
@@ -114,6 +121,7 @@ class SajuReading {
     required this.shinsal,
     required this.gongmang,
     required this.stages,
+    this.positions = const [],
     required this.daeunDirection,
     required this.daeunStartAge,
     required this.daeun,
@@ -143,6 +151,7 @@ class SajuReading {
   final List<ReadingNote> shinsal; // title=이름, sub=자리
   final List<String> gongmang;
   final List<ReadingStage> stages;
+  final List<ReadingPosition> positions;
   final String? daeunDirection;
   final int? daeunStartAge;
   final List<ReadingFlow> daeun, years;
@@ -213,6 +222,17 @@ class SajuReading {
               _s(e['ganzhi']),
               _s(e['text']),
               _s(e['extra_text']),
+            ),
+          )
+          .toList(),
+      positions: _l(j['positions'])
+          .map(
+            (e) => ReadingPosition(
+              e['label'] as String,
+              e['meaning'] as String,
+              _s(e['char']),
+              _s(e['ten_god']),
+              _s(e['text']),
             ),
           )
           .toList(),

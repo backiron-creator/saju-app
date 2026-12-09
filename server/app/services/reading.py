@@ -10,6 +10,7 @@ DB 를 쓰지 않는 순수 계산이고, 문장은 콘텐츠 키(saju_*)로만 
   구신=기신을 생하는 오행, 한신=용신이 생하는 오행. 조후는 여름생(사오미월) 수, 겨울생(해자축월) 화를 참고로 붙인다.
 - 격국: 월지가 건록이면 건록격, 양인이면 양인격, 아니면 월지 지장간 중 천간에 드러난 것(정기 먼저), 없으면 정기.
 - 신살: 천을귀인·도화·역마·화개(연지·일지 기준 삼합)·양인·괴강·백호·공망(일주 순중).
+- 자리별 풀이: 연간·연지·월간·월지·일지·시간·시지 × 그 글자의 십성(saju_pos:*). 지지는 정기 십성.
 - 인생 흐름(근묘화실): 연주=초년, 월주=청년, 일주=중년, 시주=말년. 지지 십성 무리로 문장, 천간 무리가 다르면 한 줄 더.
 - 대운·세운: 천간 십성 문장 + 일지와의 합·충·원진·삼합, 도화·역마·화개 + 용신운/기신운 표시.
   쉬운 설명은 나이대(20세 전 성장기, 62세부터 노년, 그 사이 어른) × 천간 십성(saju_easy:*).
@@ -232,6 +233,33 @@ def _flow(ds: int, day_branch: int, stem: int, branch: int, gods: dict) -> dict:
             "luck": _luck(stem, branch, gods), "chips": chips(day_branch, branch)}
 
 
+# 여덟 글자 자리(궁위)와 그 자리가 뜻하는 것. 일간은 '나' 자신이라 따로 풀이(saju_dm)한다.
+POSITIONS = [
+    ("year", "stem", "연간", "윗세대·첫인상"),
+    ("year", "branch", "연지", "어린 시절·집안"),
+    ("month", "stem", "월간", "사회에서 보이는 모습"),
+    ("month", "branch", "월지", "나를 둘러싼 환경·바탕(가장 힘이 센 자리)"),
+    ("day", "branch", "일지", "속마음·가까운 관계(배우자 자리)"),
+    ("hour", "stem", "시간", "앞날의 계획·자녀"),
+    ("hour", "branch", "시지", "나중의 터전·말년"),
+]
+
+
+def positions(result: dict) -> list[dict]:
+    tgs = result["ten_gods"]
+    out = []
+    for pk, part, label, meaning in POSITIONS:
+        p = result["pillars"].get(pk)
+        if not p:
+            out.append({"pillar": pk, "part": part, "label": label, "meaning": meaning, "char": None,
+                        "ten_god": None, "key": None})
+            continue
+        tg = tgs[f"{pk}_{part}"]
+        out.append({"pillar": pk, "part": part, "label": label, "meaning": meaning, "char": p[part],
+                    "ten_god": tg, "key": f"saju_pos:{label}:{tg}"})
+    return out
+
+
 def life_stage(age: float) -> str:
     """쉬운 설명의 나이대: 스무 살 전 성장기, 62세부터 노년, 그 사이 어른."""
     return "성장기" if age < 20 else "노년" if age >= 62 else "어른"
@@ -345,6 +373,7 @@ def compute(result: dict, age_now: float | None = None, this_year: int | None = 
         "shinsal": sal,
         "gongmang": gong,
         "stages": stages,
+        "positions": positions(result),
         "daeun": {"direction": info.get("direction"), "start_age": info.get("start_age"), "items": daeun},
         "years": years,
     }

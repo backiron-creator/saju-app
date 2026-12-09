@@ -75,7 +75,7 @@
 
 ## 사주 자세한 풀이 (서버, 2026-12-09 초안)
 
-규칙은 `server/app/services/reading.py`, 문장은 `server/content/saju_reading_drafts.csv` 164개(검수·게시 필요).
+규칙은 `server/app/services/reading.py`, 문장은 `server/content/saju_reading_drafts.csv` 234개(검수·게시 필요).
 
 | 항목 | 지금 값 | 결정 주체 | 상태 |
 |---|---|---|---|

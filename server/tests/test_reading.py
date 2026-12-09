@@ -44,6 +44,9 @@ def test_known_case():
     assert d[3]["ganzhi"] == "을유" and [c["tag"] for c in d[3]["chips"]] == ["합", "도화"]  # 진유합, 신자진의 도화 유
     assert d[4]["luck"] == "good" and [c["tag"] for c in d[4]["chips"]] == ["충"]  # 병술: 용신 화, 진술충
     assert [x["year"] for x in r["years"]] == list(range(2026, 2036)) and r["years"][0]["ganzhi"] == "병오"
+    assert [x["key"] for x in r["positions"]] == [
+        "saju_pos:연간:비견", "saju_pos:연지:정관", "saju_pos:월간:겁재", "saju_pos:월지:편관",
+        "saju_pos:일지:편인", "saju_pos:시간:상관", "saju_pos:시지:정인"]
     # 쉬운 설명: 7세 대운은 성장기(가운데 12세), 67세 대운은 노년, 2026년(36세)은 어른
     assert d[0]["easy_key"] == "saju_easy:성장기:식신" and d[6]["easy_key"] == "saju_easy:노년:편인"
     assert r["years"][0]["easy_key"] == "saju_easy:어른:편관"
@@ -57,11 +60,12 @@ def test_known_case():
 def test_hour_unknown():
     r = reading.compute(calculate(BirthInput(1990, 5, 15, gender="female")), 30, 2026)
     assert r["hour_unknown"] and r["stages"][3]["key"] is None
+    assert r["positions"][5]["char"] is None and r["positions"][6]["key"] is None
 
 
 def test_csv_covers_every_reachable_key():
     keys = [r["key"] for r in _rows()]
-    assert len(keys) == len(set(keys)) == 164
+    assert len(keys) == len(set(keys)) == 234
     seen = set()
     d = date(1950, 1, 3)
     while d < date(2010, 1, 1):  # 60년을 13일 간격으로: 일간·월지·시간 조합이 고르게 섞임

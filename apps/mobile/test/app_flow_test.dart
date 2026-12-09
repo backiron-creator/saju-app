@@ -73,6 +73,9 @@ void main() {
     final list = find.byType(Scrollable).first;
     expect(find.text('강한 기운'), findsOneWidget);
     expect(find.textContaining('맺고 끊는 결단력이 커요.'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('reading_positions')), 300, scrollable: list);
+    expect(find.text('경(庚) · 비견'), findsOneWidget); // 연간
+    await tester.scrollUntilVisible(find.text('계(癸) · 상관'), 300, scrollable: list); // 시간
     await tester.scrollUntilVisible(find.byKey(const Key('reading_yong')), 300, scrollable: list);
     expect(find.text('신강'), findsOneWidget);
     expect(find.text('용신 · 화(火)'), findsOneWidget);
