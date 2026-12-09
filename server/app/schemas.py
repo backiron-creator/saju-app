@@ -453,3 +453,14 @@ class DeviceIn(BaseModel):
 class NotificationSettings(BaseModel):
     morning_push: bool
     push_hour: int = Field(ge=0, le=23)
+
+
+class AttendanceOut(BaseModel):
+    month: str  # YYYY-MM
+    days: list[date]  # 그달 도장 찍은 날
+    today: date
+    checked_today: bool
+    streak: int  # 오늘(아직이면 어제)까지 이어진 연속 출석
+    best_streak: int
+    total: int
+    message: str | None = None  # 방금 도장을 찍었을 때 한마디

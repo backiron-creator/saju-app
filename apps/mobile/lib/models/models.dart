@@ -686,3 +686,26 @@ class LifetimeDaeun {
   final bool current;
   final String? text;
 }
+
+/// 출석하기: 그달 도장 찍은 날, 연속 출석
+class Attendance {
+  const Attendance(this.month, this.days, this.today, this.checkedToday, this.streak, this.bestStreak, this.total,
+      this.message);
+  final String month;
+  final Set<DateTime> days; // 날짜만(시각 없음)
+  final DateTime today;
+  final bool checkedToday;
+  final int streak, bestStreak, total;
+  final String? message;
+
+  factory Attendance.fromJson(Map<String, dynamic> j) => Attendance(
+        j['month'] as String,
+        {for (final d in j['days'] as List) DateTime.parse(d as String)},
+        DateTime.parse(j['today'] as String),
+        j['checked_today'] as bool,
+        (j['streak'] as num).toInt(),
+        (j['best_streak'] as num).toInt(),
+        (j['total'] as num).toInt(),
+        j['message'] as String?,
+      );
+}

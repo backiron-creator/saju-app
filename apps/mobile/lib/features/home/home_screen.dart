@@ -37,6 +37,8 @@ class HomeScreen extends ConsumerWidget {
               const ProfileChips(),
               const SizedBox(height: 8),
               _TodayCard(profile: p),
+              const SizedBox(height: 10),
+              const _AttendanceCard(),
               const SectionTitle('분야별 운세'),
               const _Shortcuts(),
               const SizedBox(height: 12),
@@ -266,6 +268,27 @@ class _TojeongCard extends StatelessWidget {
         subtitle: const Text('생년월일로 뽑은 괘와 계절별 흐름'),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => context.push('/tojeong?year=$y'),
+      ),
+    );
+  }
+}
+
+/// 출석 도장: 연속 출석을 보여 주고 누르면 출석 화면으로
+class _AttendanceCard extends ConsumerWidget {
+  const _AttendanceCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final a = ref.watch(attendanceProvider(null)).value;
+    final done = a?.checkedToday ?? false;
+    return Card(
+      child: ListTile(
+        key: const Key('home_attendance'),
+        leading: Icon(done ? Icons.verified : Icons.approval, color: AppColors.gold),
+        title: Text(done ? '오늘 출석 완료' : '오늘 출석 도장 찍기', style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(a == null || a.streak == 0 ? '매일 들러 도장을 모아 보세요' : '${a.streak}일 연속 출석 중'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.push('/attendance'),
       ),
     );
   }

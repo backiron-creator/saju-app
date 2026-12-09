@@ -274,6 +274,25 @@ void main() {
     expect(find.text('가장 힘이 실리는 때: 37세부터 10년'), findsOneWidget);
   });
 
+  testWidgets('홈 출석 카드 → 도장 찍기 → 달력에 도장, 연속 출석', (tester) async {
+    final api = FakeApi()..attendanceDays.addAll(['2026-12-07', '2026-12-08']);
+    await pumpApp(tester, api: api);
+    expect(find.text('2일 연속 출석 중'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('home_attendance')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('stamp_8')), findsOneWidget);
+    expect(find.byKey(const Key('stamp_9')), findsNothing);
+    await tester.tap(find.byKey(const Key('check_in')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('check_in'));
+    expect(find.text('출석 완료! 3일 연속이에요.'), findsOneWidget);
+    expect(find.byKey(const Key('stamp_9')), findsOneWidget);
+    expect(find.text('오늘 출석 완료'), findsOneWidget);
+    await tester.tap(find.byTooltip('이전 달'));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('attendance:2026-11'));
+  });
+
   testWidgets('운세 공유: 미리 보기 → 이미지로 보내기(PNG + 한 줄)', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.text('운세').last);

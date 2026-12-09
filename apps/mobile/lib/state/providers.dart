@@ -126,6 +126,7 @@ class AuthController extends Notifier<AuthStatus> {
     ref.invalidate(compatListProvider);
     ref.invalidate(savedListProvider);
     ref.invalidate(inquiriesProvider);
+    ref.invalidate(attendanceProvider);
   }
 }
 
@@ -252,6 +253,10 @@ final fortuneProvider = FutureProvider.family<Fortune, FortuneQuery>(
 
 final lifetimeProvider =
     FutureProvider.family<Lifetime, String>((ref, profileId) => ref.read(apiProvider).lifetime(profileId));
+
+/// 출석 현황. month 가 null 이면 이번 달.
+final attendanceProvider =
+    FutureProvider.family<Attendance, String?>((ref, month) => ref.read(apiProvider).attendance(month: month));
 
 typedef TojeongQuery = ({String profileId, int year});
 

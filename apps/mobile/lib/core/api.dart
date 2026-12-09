@@ -118,6 +118,13 @@ class Api {
     await tokens.clear();
   }
 
+  // ---- 출석하기 ----
+
+  Future<Attendance> attendance({String? month}) async => Attendance.fromJson(
+      ((await _call('GET', '/me/attendance', query: {'month': ?month})) as Map).cast());
+
+  Future<Attendance> checkIn() async => Attendance.fromJson(((await _call('POST', '/me/attendance')) as Map).cast());
+
   // ---- 아침 운세 알림 ----
 
   Future<void> registerDevice(String token) =>

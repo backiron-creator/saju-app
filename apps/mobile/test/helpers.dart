@@ -62,6 +62,32 @@ class FakeApi extends Api {
     return DreamResult(items, all.categories, all.disclaimer);
   }
 
+  final attendanceDays = <String>[];
+
+  Map<String, dynamic> _attendance(String? message) => {
+        'month': '2026-12',
+        'days': attendanceDays,
+        'today': '2026-12-09',
+        'checked_today': attendanceDays.contains('2026-12-09'),
+        'streak': attendanceDays.contains('2026-12-09') ? 3 : 2,
+        'best_streak': 5,
+        'total': attendanceDays.length,
+        'message': message,
+      };
+
+  @override
+  Future<Attendance> attendance({String? month}) async {
+    calls.add('attendance:${month ?? ''}');
+    return Attendance.fromJson(_attendance(null));
+  }
+
+  @override
+  Future<Attendance> checkIn() async {
+    calls.add('check_in');
+    attendanceDays.add('2026-12-09');
+    return Attendance.fromJson(_attendance('출석 완료! 3일 연속이에요.'));
+  }
+
   @override
   Future<Lifetime> lifetime(String profileId) async {
     calls.add('lifetime:$profileId');
