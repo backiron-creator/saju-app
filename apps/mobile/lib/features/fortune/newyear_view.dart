@@ -1,0 +1,507 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/ganji.dart';
+import '../../core/theme.dart';
+import '../../models/newyear.dart';
+import '../../state/providers.dart';
+import '../../widgets/common.dart';
+import '../../widgets/saju_widgets.dart';
+
+/// 신년운세 깊게 보기: 목차 → 합·충 → 신살·운성·귀인 → 학업·계약 → 달별 점수 그래프 → 달별 풀이
+class NewYearDeepSection extends ConsumerWidget {
+  const NewYearDeepSection({super.key, required this.profileId, required this.year});
+  final String profileId;
+  final int year;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final q = (profileId: profileId, year: year);
+    return switch (ref.watch(newyearProvider(q))) {
+      AsyncData(:final value) => NewYearDeepView(d: value),
+      AsyncError(:final error) => ErrorView(error, onRetry: () => ref.invalidate(newyearProvider(q))),
+      _ => const Loading(),
+    };
+  }
+}
+
+class NewYearDeepView extends StatefulWidget {
+  const NewYearDeepView({super.key, required this.d});
+  final NewYearDeep d;
+
+  @override
+  State<NewYearDeepView> createState() => _NewYearDeepViewState();
+}
+
+class _NewYearDeepViewState extends State<NewYearDeepView> {
+  static const _toc = ['합·충', '신살·귀인', '학업·계약', '달별 점수', '달별 풀이'];
+  final _keys = List.generate(_toc.length, (_) => GlobalKey());
+  late int _month = _firstMonth();
+
+  int _firstMonth() {
+    final t = todayKst();
+    return t.year == widget.d.year ? t.month : 1;
+  }
+
+  void _jump(int i) {
+    final c = _keys[i].currentContext;
+    if (c != null) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 300), alignment: 0.05);
+  }
+
+  void _pickMonth(int m) {
+    setState(() => _month = m);
+    _jump(4);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.d;
+    final m = d.months.where((x) => x.month == _month).firstOrNull ?? d.months.first;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 8),
+        _Toc(labels: _toc, onTap: _jump),
+        SectionTitle('올해와 내 사주의 합·충', key: _keys[0]),
+        _RelationsCard(d: d),
+        SectionTitle('올해의 신살·12운성·귀인', key: _keys[1]),
+        _SalCard(d: d),
+        SectionTitle('학업·계약', key: _keys[2]),
+        _StudyCard(s: d.study),
+        SectionTitle('달별 점수', key: _keys[3]),
+        _MonthChart(months: d.months, selected: _month, onPick: _pickMonth),
+        SectionTitle('달별 풀이', key: _keys[4]),
+        _MonthPicker(months: d.months, selected: _month, onPick: (v) => setState(() => _month = v)),
+        const SizedBox(height: 10),
+        _MonthDetail(m: m),
+        const SizedBox(height: 10),
+        Text(d.notice, style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.4)),
+      ],
+    );
+  }
+}
+
+class _Toc extends StatelessWidget {
+  const _Toc({required this.labels, required this.onTap});
+  final List<String> labels;
+  final void Function(int) onTap;
+
+  @override
+  Widget build(BuildContext context) => SoftCard(
+    key: const Key('ny_toc'),
+    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          '깊게 보기 목차',
+          style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (var i = 0; i < labels.length; i++)
+              ActionChip(key: Key('ny_toc_$i'), label: Text('${i + 1}. ${labels[i]}'), onPressed: () => onTap(i)),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _para(String? text, {String fallback = '풀이는 준비 중이에요.'}) =>
+    Text(text ?? fallback, style: TextStyle(height: 1.5, color: text == null ? AppColors.muted : AppColors.ink));
+
+class _RelationsCard extends StatelessWidget {
+  const _RelationsCard({required this.d});
+  final NewYearDeep d;
+
+  static Color _tone(String r) => switch (r) {
+    '천간합' || '육합' => AppColors.high,
+    '천간충' || '충' => AppColors.low,
+    _ => AppColors.mid,
+  };
+
+  @override
+  Widget build(BuildContext context) => SoftCard(
+    key: const Key('ny_relations'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${d.year}년 ${d.ganzhi}(${ganzhiHanja(d.ganzhi)})이 내 여덟 글자와 만나는 방식이에요.',
+          style: const TextStyle(fontSize: 13, color: AppColors.muted),
+        ),
+        const SizedBox(height: 10),
+        if (d.relations.isEmpty) _para(d.relationsNoneText, fallback: '올해 기운과 크게 부딪히거나 묶이는 글자가 없어요.'),
+        for (final (i, r) in d.relations.indexed) ...[
+          if (i > 0) const Divider(height: 22, color: AppColors.line),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: _tone(r.relation).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  r.relation,
+                  style: TextStyle(fontWeight: FontWeight.w800, color: _tone(r.relation), fontSize: 13),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${r.withKo.join(', ')} · ${r.chars.join(', ')}',
+                  style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          _para(r.text),
+        ],
+      ],
+    ),
+  );
+}
+
+class _SalCard extends StatelessWidget {
+  const _SalCard({required this.d});
+  final NewYearDeep d;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget row(String tag, NyNote n) => Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '$tag · ${n.name}',
+            style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.accentDeep),
+          ),
+          const SizedBox(height: 4),
+          _para(n.text),
+        ],
+      ),
+    );
+    return SoftCard(
+      key: const Key('ny_sal'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          row('12신살', d.sal12),
+          row('12운성', d.stage12),
+          if (d.guin.isEmpty)
+            const Text(
+              '귀인 · 올해는 따로 드는 귀인이 없어요. 스스로 쌓은 인연이 힘이 돼요.',
+              style: TextStyle(color: AppColors.muted, height: 1.5),
+            )
+          else
+            for (final g in d.guin) row('귀인', g),
+        ],
+      ),
+    );
+  }
+}
+
+class _StudyCard extends StatelessWidget {
+  const _StudyCard({required this.s});
+  final NyScore s;
+
+  @override
+  Widget build(BuildContext context) => SoftCard(
+    key: const Key('ny_study'),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Column(
+          children: [
+            Text(
+              '${s.score}',
+              style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: gradeColor(s.grade)),
+            ),
+            GradeBadge(s.grade),
+          ],
+        ),
+        const SizedBox(width: 14),
+        Expanded(child: _para(s.text, fallback: fallbackLine(s.grade))),
+      ],
+    ),
+  );
+}
+
+/// 1~12월 총점 꺾은선. 점을 누르면 그달 풀이로 이동
+class _MonthChart extends StatelessWidget {
+  const _MonthChart({required this.months, required this.selected, required this.onPick});
+  final List<NyMonth> months;
+  final int selected;
+  final void Function(int) onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final best = months.reduce((a, b) => b.total > a.total ? b : a);
+    final worst = months.reduce((a, b) => b.total < a.total ? b : a);
+    return SoftCard(
+      key: const Key('ny_chart'),
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '가장 좋은 달 ${best.month}월(${best.total}점) · 조심할 달 ${worst.month}월(${worst.total}점)',
+            style: const TextStyle(fontSize: 13, color: AppColors.muted),
+          ),
+          const SizedBox(height: 8),
+          LayoutBuilder(
+            builder: (context, c) {
+              final w = c.maxWidth;
+              final step = w / months.length;
+              return GestureDetector(
+                onTapUp: (e) => onPick(months[(e.localPosition.dx / step).floor().clamp(0, months.length - 1)].month),
+                child: CustomPaint(
+                  size: Size(w, 150),
+                  painter: _ChartPainter(months, selected, best.month, worst.month),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChartPainter extends CustomPainter {
+  _ChartPainter(this.months, this.selected, this.best, this.worst);
+  final List<NyMonth> months;
+  final int selected, best, worst;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const top = 18.0, bottom = 22.0;
+    final h = size.height - top - bottom;
+    final totals = months.map((m) => m.total).toList();
+    final lo = (totals.reduce((a, b) => a < b ? a : b) - 8).clamp(0, 100).toDouble();
+    final hi = (totals.reduce((a, b) => a > b ? a : b) + 8).clamp(0, 100).toDouble();
+    final step = size.width / months.length;
+    Offset at(int i) => Offset(step * (i + 0.5), top + h * (1 - (totals[i] - lo) / (hi - lo == 0 ? 1 : hi - lo)));
+
+    // 50점 기준선
+    if (lo < 50 && hi > 50) {
+      final y = top + h * (1 - (50 - lo) / (hi - lo));
+      canvas.drawLine(
+        Offset(0, y),
+        Offset(size.width, y),
+        Paint()
+          ..color = AppColors.track
+          ..strokeWidth = 1,
+      );
+    }
+    final path = Path()..moveTo(at(0).dx, at(0).dy);
+    for (var i = 1; i < months.length; i++) {
+      path.lineTo(at(i).dx, at(i).dy);
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = AppColors.accent
+        ..strokeWidth = 2.5
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    for (var i = 0; i < months.length; i++) {
+      final m = months[i];
+      final p = at(i);
+      // 양옆보다 낮은 점은 숫자를 아래에 써서 선과 겹치지 않게
+      final low =
+          (i == 0 || totals[i - 1] > totals[i]) && (i == months.length - 1 || totals[i + 1] > totals[i]) && i > 0;
+      final color = m.month == best ? AppColors.high : (m.month == worst ? AppColors.low : AppColors.accent);
+      if (m.month == selected) {
+        canvas.drawRect(
+          Rect.fromLTWH(step * i + 2, 0, step - 4, size.height),
+          Paint()..color = AppColors.accentSoft.withValues(alpha: 0.7),
+        );
+      }
+      canvas.drawCircle(p, m.month == selected ? 6 : 4.5, Paint()..color = Colors.white);
+      canvas.drawCircle(
+        p,
+        m.month == selected ? 6 : 4.5,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5,
+      );
+      _text(
+        canvas,
+        '${m.total}',
+        Offset(p.dx, low ? p.dy + 9 : p.dy - 16),
+        10,
+        m.month == selected ? AppColors.ink : AppColors.muted,
+        bold: m.month == selected || m.month == best || m.month == worst,
+      );
+      _text(
+        canvas,
+        '${m.month}',
+        Offset(p.dx, size.height - 16),
+        11,
+        m.month == selected ? AppColors.accentDeep : AppColors.muted,
+        bold: m.month == selected,
+      );
+    }
+  }
+
+  void _text(Canvas canvas, String s, Offset center, double size, Color color, {bool bold = false}) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: s,
+        style: TextStyle(
+          fontFamily: appFont,
+          fontSize: size,
+          color: color,
+          fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, center - Offset(tp.width / 2, 0));
+  }
+
+  @override
+  bool shouldRepaint(_ChartPainter old) => old.selected != selected || old.months != months;
+}
+
+class _MonthPicker extends StatelessWidget {
+  const _MonthPicker({required this.months, required this.selected, required this.onPick});
+  final List<NyMonth> months;
+  final int selected;
+  final void Function(int) onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget cell(NyMonth m) {
+      final on = m.month == selected;
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.all(3),
+          child: Material(
+            color: on ? AppColors.accent : AppColors.accentSoft,
+            borderRadius: BorderRadius.circular(10),
+            child: InkWell(
+              key: Key('ny_m_${m.month}'),
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => onPick(m.month),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Column(
+                  children: [
+                    Text(
+                      '${m.month}월',
+                      style: TextStyle(fontWeight: FontWeight.w700, color: on ? Colors.white : AppColors.ink),
+                    ),
+                    Text('${m.total}', style: TextStyle(fontSize: 11, color: on ? Colors.white : gradeColor(m.grade))),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        for (var r = 0; r < months.length; r += 6) Row(children: [for (final m in months.skip(r).take(6)) cell(m)]),
+      ],
+    );
+  }
+}
+
+class _MonthDetail extends StatelessWidget {
+  const _MonthDetail({required this.m});
+  final NyMonth m;
+
+  @override
+  Widget build(BuildContext context) => SoftCard(
+    key: Key('ny_detail_${m.month}'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${m.month}월 · ${m.ganzhi}(${ganzhiHanja(m.ganzhi)})',
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                  ),
+                  Text(
+                    '나에게 ${m.tenGod}${m.relations.isEmpty ? '' : ' · 내 사주와 ${m.relations.join('·')}'}',
+                    style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                  ),
+                ],
+              ),
+            ),
+            Column(
+              children: [
+                Text(
+                  '${m.total}',
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: gradeColor(m.grade)),
+                ),
+                GradeBadge(m.grade),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        _para(m.text, fallback: fallbackLine(m.grade)),
+        const SizedBox(height: 14),
+        for (final f in m.fields)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 48,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(f.label, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Text(
+                        '${f.score}',
+                        style: TextStyle(fontWeight: FontWeight.w800, color: gradeColor(f.grade)),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(child: _para(f.text, fallback: fallbackLine(f.grade))),
+              ],
+            ),
+          ),
+        const Divider(height: 18, color: AppColors.line),
+        Text(
+          '이달의 신살 · ${m.sal12.name}',
+          style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.accentDeep),
+        ),
+        const SizedBox(height: 4),
+        _para(m.sal12.text),
+        for (final g in m.guin) ...[
+          const SizedBox(height: 10),
+          Text(
+            '이달의 귀인 · ${g.name}',
+            style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.high),
+          ),
+          const SizedBox(height: 4),
+          _para(g.text),
+        ],
+      ],
+    ),
+  );
+}

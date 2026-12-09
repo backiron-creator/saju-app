@@ -165,6 +165,25 @@ class ReadingOut(BaseModel):
     disclaimer: str
 
 
+class NewYearOut(BaseModel):
+    """신년운세 깊게 보기. 문장 자리(text 등)는 게시 전이면 null."""
+    profile_id: uuid.UUID
+    year: int
+    ganzhi: str
+    ten_god: str
+    total: int
+    relations: list[dict]  # {relation, with, with_ko, chars, text} 세운과 원국의 합·충
+    relations_none_key: str | None = None
+    relations_none_text: str | None = None
+    sal12: dict  # {name, text}
+    stage12: dict  # {name, text}
+    guin: list[dict]  # {name, text}
+    study: dict  # 학업·계약 {label, score, grade, text}
+    months: list[dict]  # {month, ganzhi, ten_god, total, grade, text, sal12, sal12_text, guin[], fields[]}
+    notice: str
+    disclaimer: str
+
+
 class DreamOut(BaseModel):
     items: list[dict]  # {keyword, category, text}
     categories: list[str]

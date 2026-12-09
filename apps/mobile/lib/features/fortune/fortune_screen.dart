@@ -10,6 +10,7 @@ import '../../widgets/saju_widgets.dart';
 import '../home/profile_chips.dart';
 import '../saju/saju_screens.dart' show NoProfile;
 import '../share/share_card.dart';
+import 'newyear_view.dart';
 import 'period_math.dart';
 
 /// 운세 탭: 위쪽 기간 탭(오늘·주간·월간·신년), 날짜 이동, 같은 카드 구조 재사용
@@ -124,7 +125,11 @@ class _FortuneBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(fortuneProvider(q))) {
-        AsyncData(:final value) => FortuneView(f: value, highlight: highlight),
+        AsyncData(:final value) => FortuneView(
+            f: value,
+            highlight: highlight,
+            yearDeep: q.period == Period.year ? NewYearDeepSection(profileId: q.profileId, year: q.date.year) : null,
+          ),
         AsyncError(:final error) => ErrorView(error, onRetry: () => ref.invalidate(fortuneProvider(q))),
         _ => const Loading(),
       };
@@ -132,9 +137,10 @@ class _FortuneBody extends ConsumerWidget {
 
 /// 운세 결과 본문(머리말·주간 띠·분야 카드·고지). 보관함에서도 그대로 쓴다.
 class FortuneView extends StatelessWidget {
-  const FortuneView({super.key, required this.f, this.highlight});
+  const FortuneView({super.key, required this.f, this.highlight, this.yearDeep});
   final Fortune f;
   final String? highlight;
+  final Widget? yearDeep; // 신년운세 깊게 보기(있으면 달별 흐름 대신)
 
   @override
   Widget build(BuildContext context) {
@@ -153,7 +159,9 @@ class FortuneView extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 10),
           child: ScoreCard(section: s, highlighted: s.field == highlight),
         ),
-      if (f.months.isNotEmpty) ...[
+      if (yearDeep != null)
+        yearDeep!
+      else if (f.months.isNotEmpty) ...[
         const SectionTitle('달별 흐름'),
         _MonthList(months: f.months),
       ],

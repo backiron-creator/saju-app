@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
 
 import '../models/models.dart';
+import '../models/newyear.dart';
 import '../models/reading.dart';
 import 'api_error.dart';
 import 'token_store.dart';
@@ -161,6 +162,9 @@ class Api {
 
   Future<Tojeong> tojeong(String profileId, int year) async => Tojeong.fromJson(
       ((await _call('GET', '/profiles/$profileId/tojeong', query: {'year': '$year'})) as Map).cast());
+
+  Future<NewYearDeep> newyear(String profileId, int year) async => NewYearDeep.fromJson(
+      ((await _call('GET', '/profiles/$profileId/newyear', query: {'year': '$year'})) as Map).cast());
 
   Future<SajuReading> reading(String profileId) async =>
       SajuReading.fromJson(((await _call('GET', '/profiles/$profileId/saju/reading')) as Map).cast());
