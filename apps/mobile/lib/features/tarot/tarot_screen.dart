@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
+import '../share/share_card.dart';
 
 /// 타로: 오늘의 카드 한 장(하루 고정)과 세 장 뽑기(과거·현재·미래). 카드를 눌러 뒤집는다.
 class TarotScreen extends ConsumerStatefulWidget {
@@ -54,7 +55,19 @@ class _TarotScreenState extends ConsumerState<TarotScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              if (_todayOpen) _Reading(card: value.cards.first) else const _Hint('카드를 눌러 뒤집어 보세요'),
+              if (_todayOpen) ...[
+                _Reading(card: value.cards.first),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    key: const Key('tarot_share'),
+                    onPressed: () => SharePreviewScreen.open(context, ShareContent.tarot(value.cards.first)),
+                    icon: const Icon(Icons.ios_share, size: 18),
+                    label: const Text('공유하기'),
+                  ),
+                ),
+              ] else
+                const _Hint('카드를 눌러 뒤집어 보세요'),
             ]),
           AsyncError(:final error) => ErrorView(error, onRetry: () => ref.invalidate(tarotTodayProvider)),
           _ => const Loading(),

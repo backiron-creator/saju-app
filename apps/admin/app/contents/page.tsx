@@ -90,6 +90,23 @@ export default function ContentsPage() {
     load();
   }
 
+  // 검색 결과(분류 + 검색어)의 초안·검수 완료 문장을 한꺼번에 게시
+  async function publishAll() {
+    if (!filter.category) return;
+    const what = filter.q ? `'${filter.q}' 검색 결과` : "이 분류 전체";
+    if (!confirm(`${what}의 초안·검수 완료 문장을 모두 게시할까요? 게시하면 바로 앱에 나와요.`)) return;
+    try {
+      const r = await api<{ published: number }>("/admin/contents/publish-all", {
+        method: "POST",
+        json: { category: filter.category, q: filter.q },
+      });
+      flash(r.published ? `${r.published}건을 게시했어요. 이제 앱에 나와요.` : "게시할 초안이 없어요.");
+      load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   const items = data?.items ?? [];
   const allChecked = items.length > 0 && items.every((c) => selected.has(c.id));
   const pages = data ? Math.max(1, Math.ceil(data.total / SIZE)) : 1;
@@ -103,7 +120,8 @@ export default function ContentsPage() {
         </button>
       </div>
       <p className="muted small">
-        초안 → 검수 완료 → 게시 순서로 올립니다. 앱에는 <b>게시 중</b>인 문장만 나가요. 게시 중인 문장을 고치면 새 버전(초안)이
+        초안 → 검수 완료 → 게시 순서로 올립니다. 앱에는 <b>게시 중</b>인 문장만 나가요. 한꺼번에 올리려면 검색한 뒤
+        <b>검색 결과 모두 게시</b>를 누르세요(검수 단계를 건너뜀). 게시 중인 문장을 고치면 새 버전(초안)이
         생기고, 새 버전을 게시할 때까지 기존 문장이 계속 나갑니다.
       </p>
 
@@ -128,6 +146,11 @@ export default function ContentsPage() {
         </select>
         <input placeholder="키나 문장 검색 (예: 식신:재물)" value={qInput} onChange={(e) => setQInput(e.target.value)} />
         <button>검색</button>
+        {filter.category && (
+          <button type="button" className="primary" onClick={publishAll} title="검수 단계를 건너뛰고 바로 게시합니다">
+            {filter.q ? "검색 결과 모두 게시" : "이 분류 모두 게시"}
+          </button>
+        )}
       </form>
 
       {msg && <p className="ok">{msg}</p>}

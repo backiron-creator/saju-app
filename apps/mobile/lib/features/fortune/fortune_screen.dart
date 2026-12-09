@@ -9,6 +9,7 @@ import '../../widgets/common.dart';
 import '../../widgets/saju_widgets.dart';
 import '../home/profile_chips.dart';
 import '../saju/saju_screens.dart' show NoProfile;
+import '../share/share_card.dart';
 import 'period_math.dart';
 
 /// 운세 탭: 위쪽 기간 탭(오늘·주간·월간·신년), 날짜 이동, 같은 카드 구조 재사용
@@ -46,6 +47,18 @@ class _FortuneScreenState extends ConsumerState<FortuneScreen> {
         title: const Text('운세'),
         automaticallyImplyLeading: false,
         actions: [
+          if (p != null)
+            IconButton(
+              tooltip: '공유하기',
+              icon: const Icon(Icons.ios_share),
+              onPressed: () {
+                final f = ref.read(fortuneProvider((profileId: p.id, period: _period, date: date))).value;
+                if (f == null) return;
+                final label = periodLabel(_period, date);
+                SharePreviewScreen.open(
+                    context, ShareContent.fortune(f, p.nickname, _period == Period.year ? '$label 신년운세' : '$label 운세'));
+              },
+            ),
           if (p != null)
             IconButton(
               tooltip: '보관함에 저장',

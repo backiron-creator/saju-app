@@ -79,3 +79,27 @@ def test_notice_edit_delete_and_audit_log(client, admin, auth):
     assert client.get("/api/v1/admin/audit-logs?action=notice.update", headers=admin).json()["total"] == 1
     assert client.get(f"/api/v1/admin/audit-logs?target_id={nid}", headers=admin).json()["total"] == 3
     assert client.get("/api/v1/admin/audit-logs", headers=auth).status_code == 403
+
+
+def test_publish_all_matching_drafts(client, admin, engine):
+    from app.models import Content
+    with Session(engine) as s:
+        s.add_all([
+            Content(category="fortune", key="tti:쥐:상:1", body="a", status="draft", version=1),
+            Content(category="fortune", key="tti:소:상:1", body="b", status="reviewed", version=1),
+            Content(category="fortune", key="star:aries:상:1", body="c", status="draft", version=1),
+            Content(category="dream", key="dream:동물:돼지", body="d", status="draft", version=1),
+        ])
+        s.commit()
+    r = client.post("/api/v1/admin/contents/publish-all", headers=admin, json={"category": "fortune", "q": "tti:"})
+    assert r.status_code == 200 and r.json() == {"published": 2}
+    assert client.get("/api/v1/admin/contents?status=published", headers=admin).json()["total"] == 2
+    assert client.post("/api/v1/admin/contents/publish-all", headers=admin,
+                       json={"category": "dream"}).json() == {"published": 1}
+    with Session(engine) as s:
+        acts = [a.action for a in s.scalars(select(AdminAuditLog))]
+    assert "content.publish_all:2" in acts and "content.publish_all:1" in acts
+
+
+def test_publish_all_needs_admin(client, auth):
+    assert client.post("/api/v1/admin/contents/publish-all", headers=auth, json={"category": "fortune"}).status_code == 403

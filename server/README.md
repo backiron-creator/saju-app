@@ -57,6 +57,7 @@ API 문서: http://localhost:8000/docs
 | GET | /admin/contents/{id} | 콘텐츠 하나 (운영자) |
 | POST | /admin/contents | 콘텐츠 초안 등록 (운영자) |
 | PUT | /admin/contents/{id} | 문장 수정·검수 상태 변경 (운영자) |
+| POST | /admin/contents/publish-all | 분류+검색어에 맞는 초안·검수 완료 문장을 한꺼번에 게시, 작업 기록 `content.publish_all:<건수>` (운영자) |
 | GET | /admin/notices | 숨긴 것까지 공지 전체 (운영자) |
 | POST | /admin/notices | 공지 등록 (운영자) |
 | PUT | /admin/notices/{id} | 공지 수정·숨기기·고정 (운영자) |
