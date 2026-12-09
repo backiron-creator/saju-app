@@ -186,7 +186,7 @@ class _Shortcuts extends StatelessWidget {
   static const items = [
     ('wealth', '재물', Icons.savings_outlined),
     ('love', '애정', Icons.favorite_border),
-    ('career', '직장', Icons.work_outline),
+    ('career', '직장·사업', Icons.work_outline),
     ('health', '건강', Icons.spa_outlined),
   ];
 

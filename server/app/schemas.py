@@ -128,6 +128,8 @@ class FortuneOut(BaseModel):
     # 연간(신년운세)만: 한 해 주제 문장, 1~12월 {month, ganzhi, ten_god, total, grade, relations, content_key, text}
     theme: str | None = None
     months: list[dict] | None = None
+    # 오늘의 운세만: 행운의 색·숫자·방향·물건 {element, element_ko, color, number, direction, item, reason}
+    lucky: dict | None = None
 
 
 class DreamOut(BaseModel):

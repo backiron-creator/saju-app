@@ -268,6 +268,7 @@ class Fortune {
     required this.disclaimer,
     this.theme,
     this.months = const [],
+    this.lucky,
   });
 
   final String period, periodKey, tenGod, disclaimer;
@@ -277,6 +278,7 @@ class Fortune {
   final List<FortuneSection> sections;
   final String? theme; // 신년운세만: 한 해 주제 문장
   final List<FortuneMonth> months; // 신년운세만
+  final Lucky? lucky; // 오늘의 운세만
 
   FortuneSection? section(String field) {
     for (final s in sections) {
@@ -306,7 +308,18 @@ class Fortune {
             .map((m) => FortuneMonth((m['month'] as num).toInt(), m['ganzhi'] as String, m['ten_god'] as String,
                 (m['total'] as num).toInt(), m['grade'] as String, m['text'] as String?))
             .toList(),
+        lucky: j['lucky'] == null ? null : Lucky.fromJson(_m(j['lucky'])),
       );
+}
+
+/// 오늘의 행운: 오늘 채우면 좋은 오행과 그에 맞는 색·숫자·방향·물건
+class Lucky {
+  const Lucky(this.elementKo, this.color, this.number, this.direction, this.item, this.reason);
+  final String elementKo, color, direction, item, reason;
+  final int number;
+
+  factory Lucky.fromJson(Map<String, dynamic> j) => Lucky(j['element_ko'] as String, j['color'] as String,
+      (j['number'] as num).toInt(), j['direction'] as String, j['item'] as String, j['reason'] as String);
 }
 
 class Notice {

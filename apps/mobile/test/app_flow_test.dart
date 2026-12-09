@@ -70,11 +70,14 @@ void main() {
     await tester.tap(find.text('운세').last);
     await tester.pumpAndSettle();
     expect(find.text('총운'), findsOneWidget);
+    expect(find.text('오늘의 행운 · 목의 기운'), findsOneWidget); // 오늘만 행운 카드
+    expect(find.text('작은 화분'), findsOneWidget);
     await tester.tap(find.text('주간'));
     await tester.pumpAndSettle();
     expect(api.calls.where((c) => c.startsWith('fortune:week')), isNotEmpty);
     expect(find.text('이번 주 가장 좋은 날의 기운: 정인'), findsOneWidget);
     expect(find.text('재물'), findsOneWidget);
+    expect(find.byKey(const Key('lucky_card')), findsNothing);
   });
 
   testWidgets('홈 바로가기 → 해당 분야 카드를 맨 위에 강조', (tester) async {

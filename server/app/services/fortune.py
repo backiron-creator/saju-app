@@ -36,6 +36,8 @@ CONTENT_CATEGORY = "fortune"
 # 계산 결과 모양이 바뀌면 올린다(캐시를 다시 만듦). 2: 연간에 theme·months 추가
 RESULT_FORMAT = 2
 MONTH_WEIGHT = 0.7
+# 화면에 보이는 분야 이름. 문장 키(daily:..:직장:..)는 그대로 두고 이름만 넓힌다.
+LABELS = {"career": "직장·사업"}
 DISCLAIMER = "운세는 참고용이며 전문 상담을 대신하지 않습니다."
 
 
@@ -191,7 +193,7 @@ def pick_texts(db: Session, profile_id: str, f: dict) -> list[dict]:
         if variants:
             h = hashlib.sha256(f"{profile_id}|{f['period']}|{f['period_key']}|{field}".encode()).digest()
             text = variants[int.from_bytes(h[:4], "big") % len(variants)].body
-        sections.append({"field": field, "label": label, "score": f["scores"][field],
+        sections.append({"field": field, "label": LABELS.get(field, label), "score": f["scores"][field],
                          "grade": GRADE_KO[f["grades"][field]], "content_key": key, "text": text})
     return sections
 
