@@ -130,6 +130,15 @@ class FortuneOut(BaseModel):
     months: list[dict] | None = None
 
 
+class TarotOut(BaseModel):
+    kind: str  # today | three
+    date: str
+    # {code, name, arcana, suit, number, reversed, content_key, text, (세 장이면) position, position_label}
+    cards: list[dict]
+    notice: str
+    disclaimer: str
+
+
 class ZodiacOut(BaseModel):
     date: str
     day_ganzhi: str

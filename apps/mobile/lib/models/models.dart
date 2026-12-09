@@ -549,3 +549,45 @@ String starSignOf(DateTime birth) {
   }
   return sign;
 }
+
+/// 타로 카드 한 장(그림은 앱이 그림)
+class TarotCard {
+  const TarotCard({
+    required this.code,
+    required this.name,
+    required this.arcana,
+    required this.suit,
+    required this.number,
+    required this.reversed,
+    required this.text,
+    this.positionLabel,
+  });
+  final String code, name, arcana;
+  final String? suit, text, positionLabel;
+  final int number;
+  final bool reversed;
+
+  factory TarotCard.fromJson(Map<String, dynamic> j) => TarotCard(
+        code: j['code'] as String,
+        name: j['name'] as String,
+        arcana: j['arcana'] as String,
+        suit: j['suit'] as String?,
+        number: (j['number'] as num).toInt(),
+        reversed: j['reversed'] as bool? ?? false,
+        text: j['text'] as String?,
+        positionLabel: j['position_label'] as String?,
+      );
+}
+
+class TarotResult {
+  const TarotResult(this.kind, this.cards, this.notice, this.disclaimer);
+  final String kind, notice, disclaimer;
+  final List<TarotCard> cards;
+
+  factory TarotResult.fromJson(Map<String, dynamic> j) => TarotResult(
+        j['kind'] as String,
+        _l(j['cards']).map(TarotCard.fromJson).toList(),
+        j['notice'] as String? ?? '',
+        j['disclaimer'] as String? ?? '운세는 참고용이며 전문 상담을 대신하지 않습니다.',
+      );
+}

@@ -136,4 +136,12 @@ void main() {
     expect(starSignOf(DateTime(1990, 3, 20)), 'pisces');
     expect(starSignOf(DateTime(1990, 3, 21)), 'aries');
   });
+
+  test('타로: 오늘 한 장, 세 장은 과거·현재·미래', () {
+    final t = TarotResult.fromJson(fixture('tarot_today'));
+    expect(t.kind, 'today');
+    expect(t.cards.single.text, isNotNull);
+    final three = TarotResult.fromJson(fixture('tarot_three'));
+    expect(three.cards.map((c) => c.positionLabel), ['과거', '현재', '미래']);
+  });
 }

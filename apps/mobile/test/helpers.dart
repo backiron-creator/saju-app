@@ -36,6 +36,18 @@ class FakeApi extends Api {
   }
 
   @override
+  Future<TarotResult> tarotToday() async {
+    calls.add('tarot_today');
+    return TarotResult.fromJson(fixture('tarot_today'));
+  }
+
+  @override
+  Future<TarotResult> tarotDraw() async {
+    calls.add('tarot_draw');
+    return TarotResult.fromJson(fixture('tarot_three'));
+  }
+
+  @override
   Future<Zodiac> zodiac(DateTime date) async {
     calls.add('zodiac:${ymd(date)}');
     return Zodiac.fromJson(fixture('zodiac'));

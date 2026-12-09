@@ -145,6 +145,12 @@ class Api {
   Future<Zodiac> zodiac(DateTime date) async =>
       Zodiac.fromJson(((await _call('GET', '/zodiac', query: {'date': ymd(date)})) as Map).cast());
 
+  Future<TarotResult> tarotToday() async =>
+      TarotResult.fromJson(((await _call('GET', '/tarot/today')) as Map).cast());
+
+  Future<TarotResult> tarotDraw() async =>
+      TarotResult.fromJson(((await _call('POST', '/tarot/draw')) as Map).cast());
+
   // ---- 궁합 ----
 
   Future<Compatibility> createCompatibility(String profileId, String partnerId, String relationType) async =>

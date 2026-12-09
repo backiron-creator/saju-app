@@ -1,0 +1,157 @@
+category,key,body
+fortune,tarot:major00:up:1,새로운 모험을 앞둔 설렘이 가득해요. 계산보다 마음이 이끄는 대로 첫발을 내디뎌 보세요.
+fortune,tarot:major00:rev:1,준비 없이 뛰어들어 헛걸음하기 쉬워요. 출발 전에 필요한 것을 한 번 더 챙기세요.
+fortune,tarot:major01:up:1,가진 재주와 도구를 모두 쓸 수 있는 때예요. 생각만 하던 일을 직접 시작해 보세요.
+fortune,tarot:major01:rev:1,재주를 엉뚱한 곳에 쓰거나 말만 앞서기 쉬워요. 할 수 있는 것부터 하나씩 해 보세요.
+fortune,tarot:major02:up:1,겉으로 드러나지 않은 답이 내 안에 있어요. 조용히 직감에 귀를 기울여 보세요.
+fortune,tarot:major02:rev:1,속마음을 감추다 오해가 쌓이기 쉬워요. 느낀 것을 조금은 말로 꺼내 보세요.
+fortune,tarot:major03:up:1,넉넉함과 따뜻함이 주변을 채우는 때예요. 가꾸고 돌본 것이 풍성하게 자라요.
+fortune,tarot:major03:rev:1,남을 챙기느라 나를 돌보지 못하기 쉬워요. 나에게도 쉼과 선물을 주세요.
+fortune,tarot:major04:up:1,질서와 계획으로 일을 단단히 세우는 때예요. 책임 있게 이끌면 믿음이 따라와요.
+fortune,tarot:major04:rev:1,고집과 통제가 지나치기 쉬워요. 다른 사람의 방식도 조금 받아들여 보세요.
+fortune,tarot:major05:up:1,믿을 만한 조언과 배움이 길을 밝혀 줘요. 경험 많은 사람에게 물어보세요.
+fortune,tarot:major05:rev:1,정해진 틀에 얽매여 답답하기 쉬워요. 나에게 맞는 방식을 찾아도 괜찮아요.
+fortune,tarot:major06:up:1,마음이 통하는 선택과 만남이 찾아와요. 진심이 가는 쪽을 골라 보세요.
+fortune,tarot:major06:rev:1,마음과 선택이 엇갈려 망설이기 쉬워요. 무엇이 진짜 중요한지 먼저 정해 보세요.
+fortune,tarot:major07:up:1,의지만 있으면 앞으로 힘차게 나아갈 수 있어요. 목표를 정하고 밀고 가세요.
+fortune,tarot:major07:rev:1,방향을 잃고 힘이 흩어지기 쉬워요. 한 가지에 집중하면 다시 속도가 붙어요.
+fortune,tarot:major08:up:1,부드러운 인내가 큰 힘을 이겨요. 조급해하지 말고 따뜻하게 다독여 보세요.
+fortune,tarot:major08:rev:1,자신감이 흔들리기 쉬운 때예요. 작은 성공을 떠올리며 마음을 다잡아 보세요.
+fortune,tarot:major09:up:1,혼자만의 시간이 답을 알려 줘요. 잠시 물러나 생각을 정리해 보세요.
+fortune,tarot:major09:rev:1,고립되어 외로움이 커지기 쉬워요. 믿는 사람에게 먼저 연락해 보세요.
+fortune,tarot:major10:up:1,흐름이 바뀌며 새 기회가 돌아오는 때예요. 변화를 반갑게 맞아 보세요.
+fortune,tarot:major10:rev:1,뜻대로 되지 않는 흐름이 이어지기 쉬워요. 지나가는 때라 여기고 버텨 보세요.
+fortune,tarot:major11:up:1,공정한 판단이 좋은 결과를 낳아요. 사실을 차분히 따져 보고 정하세요.
+fortune,tarot:major11:rev:1,한쪽으로 치우친 판단을 하기 쉬워요. 다른 사람의 이야기도 끝까지 들어 보세요.
+fortune,tarot:major12:up:1,잠시 멈추고 다른 각도로 보면 새 답이 보여요. 기다림도 하나의 방법이에요.
+fortune,tarot:major12:rev:1,괜한 희생이나 미루기로 시간을 흘려보내기 쉬워요. 이제 움직일 때인지 살펴보세요.
+fortune,tarot:major13:up:1,하나가 끝나고 새 장이 열리는 때예요. 놓아줄 것을 놓아주면 마음이 가벼워져요.
+fortune,tarot:major13:rev:1,끝내야 할 것을 붙잡고 있기 쉬워요. 변화를 두려워하지 않아도 괜찮아요.
+fortune,tarot:major14:up:1,서로 다른 것을 알맞게 섞어 균형을 찾는 때예요. 서두르지 않으면 잘 맞춰져요.
+fortune,tarot:major14:rev:1,한쪽으로 치우쳐 균형이 깨지기 쉬워요. 생활 리듬부터 다시 맞춰 보세요.
+fortune,tarot:major15:up:1,나를 묶고 있는 습관이나 욕심을 알아차리는 때예요. 알아차리는 것만으로도 풀리기 시작해요.
+fortune,tarot:major15:rev:1,벗어나고 싶던 것에서 조금씩 풀려나는 흐름이에요. 그 마음을 놓치지 마세요.
+fortune,tarot:major16:up:1,예상하지 못한 변화가 낡은 것을 흔들어요. 무너진 자리에서 더 단단히 다시 세울 수 있어요.
+fortune,tarot:major16:rev:1,피하고 싶던 변화가 미뤄질 뿐 사라지지는 않아요. 미리 대비해 두세요.
+fortune,tarot:major17:up:1,희망이 다시 비치는 때예요. 바라는 것을 마음에 그리고 한 걸음 내디뎌 보세요.
+fortune,tarot:major17:rev:1,기대가 흐려져 힘이 빠지기 쉬워요. 작은 목표부터 다시 세워 보세요.
+fortune,tarot:major18:up:1,분명하지 않은 것이 많은 때예요. 불안할 때는 확인한 사실만 믿고 움직이세요.
+fortune,tarot:major18:rev:1,흐릿하던 것이 조금씩 선명해지는 흐름이에요. 오해가 풀리기 시작해요.
+fortune,tarot:major19:up:1,밝고 기쁜 기운이 가득해요. 자신 있게 나를 드러내면 좋은 일이 따라와요.
+fortune,tarot:major19:rev:1,기쁨이 잠시 가려질 수 있지만 금방 다시 밝아져요. 작은 즐거움을 찾아보세요.
+fortune,tarot:major20:up:1,지난 일을 돌아보고 새롭게 일어서는 때예요. 들려오는 부름에 응답해 보세요.
+fortune,tarot:major20:rev:1,지난 일을 자꾸 탓하기 쉬워요. 나를 너그럽게 용서하고 다음으로 넘어가세요.
+fortune,tarot:major21:up:1,하나의 여정이 완성되는 때예요. 이룬 것을 축하하고 다음 문을 열어 보세요.
+fortune,tarot:major21:rev:1,마무리가 조금 남아 있는 흐름이에요. 마지막 한 걸음을 끝까지 내디뎌 보세요.
+fortune,tarot:wands01:up:1,열정과 일에서 새로운 시작의 씨앗이 들어와요. 작게라도 바로 시작해 보세요.
+fortune,tarot:wands01:rev:1,열정과 일에서 시작이 자꾸 미뤄지기 쉬워요. 준비가 덜 된 부분을 먼저 채우세요.
+fortune,tarot:wands02:up:1,열정과 일에서 두 갈래 길 앞에서 계획을 세우는 때예요. 멀리 보고 정해 보세요.
+fortune,tarot:wands02:rev:1,열정과 일에서 망설임이 길어지기 쉬워요. 기준을 하나 정하면 고르기 쉬워져요.
+fortune,tarot:wands03:up:1,열정과 일에서 함께하는 힘이 커지는 때예요. 도움을 주고받으면 일이 넓어져요.
+fortune,tarot:wands03:rev:1,열정과 일에서 협력이 삐걱대기 쉬워요. 역할과 약속을 분명히 해 두세요.
+fortune,tarot:wands04:up:1,열정과 일에서 안정되고 편안한 자리를 다지는 때예요. 이룬 것을 누려도 좋아요.
+fortune,tarot:wands04:rev:1,열정과 일에서 제자리에 머물러 답답하기 쉬워요. 작은 변화를 하나 줘 보세요.
+fortune,tarot:wands05:up:1,열정과 일에서 부딪힘과 아쉬움이 생기기 쉬워요. 이기려 하기보다 배우려 해 보세요.
+fortune,tarot:wands05:rev:1,열정과 일에서 다툼이 잦아들고 화해할 길이 보여요. 먼저 손을 내밀어 보세요.
+fortune,tarot:wands06:up:1,열정과 일에서 도움과 인정이 따라오는 때예요. 받은 만큼 나누면 더 좋아져요.
+fortune,tarot:wands06:rev:1,열정과 일에서 기대한 보답이 늦어지기 쉬워요. 조급해하지 말고 기다려 보세요.
+fortune,tarot:wands07:up:1,열정과 일에서 지켜야 할 것을 위해 버티는 때예요. 원칙을 지키면 흔들리지 않아요.
+fortune,tarot:wands07:rev:1,열정과 일에서 혼자 다 막으려다 지치기 쉬워요. 꼭 지킬 것만 남기세요.
+fortune,tarot:wands08:up:1,열정과 일에서 일이 빠르게 움직이는 때예요. 흐름을 타고 꾸준히 나아가세요.
+fortune,tarot:wands08:rev:1,열정과 일에서 속도가 엇갈려 일이 엉키기 쉬워요. 순서를 다시 정리해 보세요.
+fortune,tarot:wands09:up:1,열정과 일에서 거의 다 왔으니 조금만 더 힘을 내는 때예요. 결실이 가까워요.
+fortune,tarot:wands09:rev:1,열정과 일에서 지쳐서 끝을 보기 전에 놓기 쉬워요. 쉬었다가 다시 이어 가세요.
+fortune,tarot:wands10:up:1,열정과 일에서 한 단계를 마무리하며 무게가 실리는 때예요. 짐을 나누면 가벼워져요.
+fortune,tarot:wands10:rev:1,열정과 일에서 짊어진 짐이 너무 무거울 수 있어요. 내려놓을 것을 골라 보세요.
+fortune,tarot:wands11:up:1,열정과 일에서 반가운 소식이나 배울 거리가 찾아와요. 호기심을 따라가 보세요.
+fortune,tarot:wands11:rev:1,열정과 일에서 서툰 마음에 실수하기 쉬워요. 모르는 것은 물어보며 가세요.
+fortune,tarot:wands12:up:1,열정과 일에서 힘차게 밀고 나가는 때예요. 하고 싶은 일에 속도를 내 보세요.
+fortune,tarot:wands12:rev:1,열정과 일에서 앞만 보다 무리하기 쉬워요. 속도를 조금 늦추고 주변을 살피세요.
+fortune,tarot:wands13:up:1,열정과 일에서 따뜻하고 성숙한 마음으로 주변을 품는 때예요. 경험이 빛을 봐요.
+fortune,tarot:wands13:rev:1,열정과 일에서 마음이 쉽게 흔들릴 수 있어요. 나를 먼저 돌보면 여유가 생겨요.
+fortune,tarot:wands14:up:1,열정과 일에서 경험과 책임으로 앞을 이끄는 때예요. 결정을 미루지 말고 내려 보세요.
+fortune,tarot:wands14:rev:1,열정과 일에서 고집이 지나쳐 사람을 잃기 쉬워요. 다른 의견도 귀담아들으세요.
+fortune,tarot:cups01:up:1,마음과 관계에서 새로운 시작의 씨앗이 들어와요. 작게라도 바로 시작해 보세요.
+fortune,tarot:cups01:rev:1,마음과 관계에서 시작이 자꾸 미뤄지기 쉬워요. 준비가 덜 된 부분을 먼저 채우세요.
+fortune,tarot:cups02:up:1,마음과 관계에서 두 갈래 길 앞에서 계획을 세우는 때예요. 멀리 보고 정해 보세요.
+fortune,tarot:cups02:rev:1,마음과 관계에서 망설임이 길어지기 쉬워요. 기준을 하나 정하면 고르기 쉬워져요.
+fortune,tarot:cups03:up:1,마음과 관계에서 함께하는 힘이 커지는 때예요. 도움을 주고받으면 일이 넓어져요.
+fortune,tarot:cups03:rev:1,마음과 관계에서 협력이 삐걱대기 쉬워요. 역할과 약속을 분명히 해 두세요.
+fortune,tarot:cups04:up:1,마음과 관계에서 안정되고 편안한 자리를 다지는 때예요. 이룬 것을 누려도 좋아요.
+fortune,tarot:cups04:rev:1,마음과 관계에서 제자리에 머물러 답답하기 쉬워요. 작은 변화를 하나 줘 보세요.
+fortune,tarot:cups05:up:1,마음과 관계에서 부딪힘과 아쉬움이 생기기 쉬워요. 이기려 하기보다 배우려 해 보세요.
+fortune,tarot:cups05:rev:1,마음과 관계에서 다툼이 잦아들고 화해할 길이 보여요. 먼저 손을 내밀어 보세요.
+fortune,tarot:cups06:up:1,마음과 관계에서 도움과 인정이 따라오는 때예요. 받은 만큼 나누면 더 좋아져요.
+fortune,tarot:cups06:rev:1,마음과 관계에서 기대한 보답이 늦어지기 쉬워요. 조급해하지 말고 기다려 보세요.
+fortune,tarot:cups07:up:1,마음과 관계에서 지켜야 할 것을 위해 버티는 때예요. 원칙을 지키면 흔들리지 않아요.
+fortune,tarot:cups07:rev:1,마음과 관계에서 혼자 다 막으려다 지치기 쉬워요. 꼭 지킬 것만 남기세요.
+fortune,tarot:cups08:up:1,마음과 관계에서 일이 빠르게 움직이는 때예요. 흐름을 타고 꾸준히 나아가세요.
+fortune,tarot:cups08:rev:1,마음과 관계에서 속도가 엇갈려 일이 엉키기 쉬워요. 순서를 다시 정리해 보세요.
+fortune,tarot:cups09:up:1,마음과 관계에서 거의 다 왔으니 조금만 더 힘을 내는 때예요. 결실이 가까워요.
+fortune,tarot:cups09:rev:1,마음과 관계에서 지쳐서 끝을 보기 전에 놓기 쉬워요. 쉬었다가 다시 이어 가세요.
+fortune,tarot:cups10:up:1,마음과 관계에서 한 단계를 마무리하며 무게가 실리는 때예요. 짐을 나누면 가벼워져요.
+fortune,tarot:cups10:rev:1,마음과 관계에서 짊어진 짐이 너무 무거울 수 있어요. 내려놓을 것을 골라 보세요.
+fortune,tarot:cups11:up:1,마음과 관계에서 반가운 소식이나 배울 거리가 찾아와요. 호기심을 따라가 보세요.
+fortune,tarot:cups11:rev:1,마음과 관계에서 서툰 마음에 실수하기 쉬워요. 모르는 것은 물어보며 가세요.
+fortune,tarot:cups12:up:1,마음과 관계에서 힘차게 밀고 나가는 때예요. 하고 싶은 일에 속도를 내 보세요.
+fortune,tarot:cups12:rev:1,마음과 관계에서 앞만 보다 무리하기 쉬워요. 속도를 조금 늦추고 주변을 살피세요.
+fortune,tarot:cups13:up:1,마음과 관계에서 따뜻하고 성숙한 마음으로 주변을 품는 때예요. 경험이 빛을 봐요.
+fortune,tarot:cups13:rev:1,마음과 관계에서 마음이 쉽게 흔들릴 수 있어요. 나를 먼저 돌보면 여유가 생겨요.
+fortune,tarot:cups14:up:1,마음과 관계에서 경험과 책임으로 앞을 이끄는 때예요. 결정을 미루지 말고 내려 보세요.
+fortune,tarot:cups14:rev:1,마음과 관계에서 고집이 지나쳐 사람을 잃기 쉬워요. 다른 의견도 귀담아들으세요.
+fortune,tarot:swords01:up:1,생각과 판단에서 새로운 시작의 씨앗이 들어와요. 작게라도 바로 시작해 보세요.
+fortune,tarot:swords01:rev:1,생각과 판단에서 시작이 자꾸 미뤄지기 쉬워요. 준비가 덜 된 부분을 먼저 채우세요.
+fortune,tarot:swords02:up:1,생각과 판단에서 두 갈래 길 앞에서 계획을 세우는 때예요. 멀리 보고 정해 보세요.
+fortune,tarot:swords02:rev:1,생각과 판단에서 망설임이 길어지기 쉬워요. 기준을 하나 정하면 고르기 쉬워져요.
+fortune,tarot:swords03:up:1,생각과 판단에서 함께하는 힘이 커지는 때예요. 도움을 주고받으면 일이 넓어져요.
+fortune,tarot:swords03:rev:1,생각과 판단에서 협력이 삐걱대기 쉬워요. 역할과 약속을 분명히 해 두세요.
+fortune,tarot:swords04:up:1,생각과 판단에서 안정되고 편안한 자리를 다지는 때예요. 이룬 것을 누려도 좋아요.
+fortune,tarot:swords04:rev:1,생각과 판단에서 제자리에 머물러 답답하기 쉬워요. 작은 변화를 하나 줘 보세요.
+fortune,tarot:swords05:up:1,생각과 판단에서 부딪힘과 아쉬움이 생기기 쉬워요. 이기려 하기보다 배우려 해 보세요.
+fortune,tarot:swords05:rev:1,생각과 판단에서 다툼이 잦아들고 화해할 길이 보여요. 먼저 손을 내밀어 보세요.
+fortune,tarot:swords06:up:1,생각과 판단에서 도움과 인정이 따라오는 때예요. 받은 만큼 나누면 더 좋아져요.
+fortune,tarot:swords06:rev:1,생각과 판단에서 기대한 보답이 늦어지기 쉬워요. 조급해하지 말고 기다려 보세요.
+fortune,tarot:swords07:up:1,생각과 판단에서 지켜야 할 것을 위해 버티는 때예요. 원칙을 지키면 흔들리지 않아요.
+fortune,tarot:swords07:rev:1,생각과 판단에서 혼자 다 막으려다 지치기 쉬워요. 꼭 지킬 것만 남기세요.
+fortune,tarot:swords08:up:1,생각과 판단에서 일이 빠르게 움직이는 때예요. 흐름을 타고 꾸준히 나아가세요.
+fortune,tarot:swords08:rev:1,생각과 판단에서 속도가 엇갈려 일이 엉키기 쉬워요. 순서를 다시 정리해 보세요.
+fortune,tarot:swords09:up:1,생각과 판단에서 거의 다 왔으니 조금만 더 힘을 내는 때예요. 결실이 가까워요.
+fortune,tarot:swords09:rev:1,생각과 판단에서 지쳐서 끝을 보기 전에 놓기 쉬워요. 쉬었다가 다시 이어 가세요.
+fortune,tarot:swords10:up:1,생각과 판단에서 한 단계를 마무리하며 무게가 실리는 때예요. 짐을 나누면 가벼워져요.
+fortune,tarot:swords10:rev:1,생각과 판단에서 짊어진 짐이 너무 무거울 수 있어요. 내려놓을 것을 골라 보세요.
+fortune,tarot:swords11:up:1,생각과 판단에서 반가운 소식이나 배울 거리가 찾아와요. 호기심을 따라가 보세요.
+fortune,tarot:swords11:rev:1,생각과 판단에서 서툰 마음에 실수하기 쉬워요. 모르는 것은 물어보며 가세요.
+fortune,tarot:swords12:up:1,생각과 판단에서 힘차게 밀고 나가는 때예요. 하고 싶은 일에 속도를 내 보세요.
+fortune,tarot:swords12:rev:1,생각과 판단에서 앞만 보다 무리하기 쉬워요. 속도를 조금 늦추고 주변을 살피세요.
+fortune,tarot:swords13:up:1,생각과 판단에서 따뜻하고 성숙한 마음으로 주변을 품는 때예요. 경험이 빛을 봐요.
+fortune,tarot:swords13:rev:1,생각과 판단에서 마음이 쉽게 흔들릴 수 있어요. 나를 먼저 돌보면 여유가 생겨요.
+fortune,tarot:swords14:up:1,생각과 판단에서 경험과 책임으로 앞을 이끄는 때예요. 결정을 미루지 말고 내려 보세요.
+fortune,tarot:swords14:rev:1,생각과 판단에서 고집이 지나쳐 사람을 잃기 쉬워요. 다른 의견도 귀담아들으세요.
+fortune,tarot:pentacles01:up:1,돈과 생활에서 새로운 시작의 씨앗이 들어와요. 작게라도 바로 시작해 보세요.
+fortune,tarot:pentacles01:rev:1,돈과 생활에서 시작이 자꾸 미뤄지기 쉬워요. 준비가 덜 된 부분을 먼저 채우세요.
+fortune,tarot:pentacles02:up:1,돈과 생활에서 두 갈래 길 앞에서 계획을 세우는 때예요. 멀리 보고 정해 보세요.
+fortune,tarot:pentacles02:rev:1,돈과 생활에서 망설임이 길어지기 쉬워요. 기준을 하나 정하면 고르기 쉬워져요.
+fortune,tarot:pentacles03:up:1,돈과 생활에서 함께하는 힘이 커지는 때예요. 도움을 주고받으면 일이 넓어져요.
+fortune,tarot:pentacles03:rev:1,돈과 생활에서 협력이 삐걱대기 쉬워요. 역할과 약속을 분명히 해 두세요.
+fortune,tarot:pentacles04:up:1,돈과 생활에서 안정되고 편안한 자리를 다지는 때예요. 이룬 것을 누려도 좋아요.
+fortune,tarot:pentacles04:rev:1,돈과 생활에서 제자리에 머물러 답답하기 쉬워요. 작은 변화를 하나 줘 보세요.
+fortune,tarot:pentacles05:up:1,돈과 생활에서 부딪힘과 아쉬움이 생기기 쉬워요. 이기려 하기보다 배우려 해 보세요.
+fortune,tarot:pentacles05:rev:1,돈과 생활에서 다툼이 잦아들고 화해할 길이 보여요. 먼저 손을 내밀어 보세요.
+fortune,tarot:pentacles06:up:1,돈과 생활에서 도움과 인정이 따라오는 때예요. 받은 만큼 나누면 더 좋아져요.
+fortune,tarot:pentacles06:rev:1,돈과 생활에서 기대한 보답이 늦어지기 쉬워요. 조급해하지 말고 기다려 보세요.
+fortune,tarot:pentacles07:up:1,돈과 생활에서 지켜야 할 것을 위해 버티는 때예요. 원칙을 지키면 흔들리지 않아요.
+fortune,tarot:pentacles07:rev:1,돈과 생활에서 혼자 다 막으려다 지치기 쉬워요. 꼭 지킬 것만 남기세요.
+fortune,tarot:pentacles08:up:1,돈과 생활에서 일이 빠르게 움직이는 때예요. 흐름을 타고 꾸준히 나아가세요.
+fortune,tarot:pentacles08:rev:1,돈과 생활에서 속도가 엇갈려 일이 엉키기 쉬워요. 순서를 다시 정리해 보세요.
+fortune,tarot:pentacles09:up:1,돈과 생활에서 거의 다 왔으니 조금만 더 힘을 내는 때예요. 결실이 가까워요.
+fortune,tarot:pentacles09:rev:1,돈과 생활에서 지쳐서 끝을 보기 전에 놓기 쉬워요. 쉬었다가 다시 이어 가세요.
+fortune,tarot:pentacles10:up:1,돈과 생활에서 한 단계를 마무리하며 무게가 실리는 때예요. 짐을 나누면 가벼워져요.
+fortune,tarot:pentacles10:rev:1,돈과 생활에서 짊어진 짐이 너무 무거울 수 있어요. 내려놓을 것을 골라 보세요.
+fortune,tarot:pentacles11:up:1,돈과 생활에서 반가운 소식이나 배울 거리가 찾아와요. 호기심을 따라가 보세요.
+fortune,tarot:pentacles11:rev:1,돈과 생활에서 서툰 마음에 실수하기 쉬워요. 모르는 것은 물어보며 가세요.
+fortune,tarot:pentacles12:up:1,돈과 생활에서 힘차게 밀고 나가는 때예요. 하고 싶은 일에 속도를 내 보세요.
+fortune,tarot:pentacles12:rev:1,돈과 생활에서 앞만 보다 무리하기 쉬워요. 속도를 조금 늦추고 주변을 살피세요.
+fortune,tarot:pentacles13:up:1,돈과 생활에서 따뜻하고 성숙한 마음으로 주변을 품는 때예요. 경험이 빛을 봐요.
+fortune,tarot:pentacles13:rev:1,돈과 생활에서 마음이 쉽게 흔들릴 수 있어요. 나를 먼저 돌보면 여유가 생겨요.
+fortune,tarot:pentacles14:up:1,돈과 생활에서 경험과 책임으로 앞을 이끄는 때예요. 결정을 미루지 말고 내려 보세요.
+fortune,tarot:pentacles14:rev:1,돈과 생활에서 고집이 지나쳐 사람을 잃기 쉬워요. 다른 의견도 귀담아들으세요.

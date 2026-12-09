@@ -201,6 +201,8 @@ final tojeongProvider = FutureProvider.family<Tojeong, TojeongQuery>(
 
 final zodiacProvider = FutureProvider.family<Zodiac, DateTime>((ref, d) => ref.read(apiProvider).zodiac(d));
 
+final tarotTodayProvider = FutureProvider<TarotResult>((ref) => ref.read(apiProvider).tarotToday());
+
 final compatListProvider = FutureProvider<List<CompatBrief>>((ref) => ref.read(apiProvider).compatibilityList());
 
 final compatProvider =

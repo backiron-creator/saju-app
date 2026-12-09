@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saju_app/app.dart';
 import 'package:saju_app/core/token_store.dart';
+import 'package:saju_app/models/models.dart';
 import 'package:saju_app/state/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -192,6 +193,33 @@ void main() {
     final taurus = tester.getTopLeft(find.byKey(const Key('zodiac_taurus'))).dy;
     final aries = tester.getTopLeft(find.byKey(const Key('zodiac_aries'))).dy;
     expect(taurus, lessThan(aries));
+  });
+
+  testWidgets('홈 타로 → 오늘의 카드 뒤집기 → 세 장 뽑아 하나씩 뒤집기', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.ensureVisible(find.byKey(const Key('home_tarot')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home_tarot')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('tarot_today'));
+    expect(find.text('카드를 눌러 뒤집어 보세요'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('tarot_today_card')));
+    await tester.pumpAndSettle();
+    final today = TarotResult.fromJson(fixture('tarot_today')).cards.single;
+    expect(find.text('${today.name}${today.reversed ? ' (역방향)' : ''}'), findsWidgets); // 카드 앞면과 풀이 제목
+    expect(find.text(today.text!), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('tarot_draw')));
+    await tester.tap(find.byKey(const Key('tarot_draw')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('tarot_draw'));
+    expect(find.text('다시 뽑기'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('tarot_three_0')));
+    await tester.tap(find.byKey(const Key('tarot_three_0')));
+    await tester.pumpAndSettle();
+    final past = TarotResult.fromJson(fixture('tarot_three')).cards.first;
+    expect(find.text('과거 · ${past.name}${past.reversed ? ' (역방향)' : ''}'), findsOneWidget);
+    expect(find.textContaining('현재 · '), findsNothing);
   });
 
   testWidgets('운세·궁합 화면의 책갈피 → 보관함 저장', (tester) async {
