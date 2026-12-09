@@ -638,3 +638,51 @@ class NotificationSettings {
   NotificationSettings copyWith({bool? morningPush, int? pushHour}) =>
       NotificationSettings(morningPush: morningPush ?? this.morningPush, pushHour: pushHour ?? this.pushHour);
 }
+
+/// 평생운세: 타고난 성향·분야별 평생 경향, 많거나 없는 오행, 10년 단위 대운 흐름
+class Lifetime {
+  const Lifetime(this.dayMaster, this.sections, this.elements, this.daeun, this.peakAge, this.age, this.notice,
+      this.disclaimer);
+  final String dayMaster, notice, disclaimer;
+  final List<LifetimeSection> sections;
+  final List<LifetimeElement> elements;
+  final List<LifetimeDaeun> daeun;
+  final int? peakAge;
+  final int age;
+
+  factory Lifetime.fromJson(Map<String, dynamic> j) => Lifetime(
+        j['day_master'] as String,
+        _l(j['sections']).map((s) => LifetimeSection(s['field'] as String, s['label'] as String, s['text'] as String?)).toList(),
+        _l(j['elements'])
+            .map((e) => LifetimeElement(e['kind'] as String, e['element_ko'] as String, e['text'] as String?))
+            .toList(),
+        _l(j['daeun'])
+            .map((d) => LifetimeDaeun((d['age'] as num).toInt(), d['ganzhi'] as String, d['ten_god'] as String,
+                (d['total'] as num).toInt(), d['grade'] as String, d['current'] as bool, d['text'] as String?))
+            .toList(),
+        j['peak'] == null ? null : (_m(j['peak'])['age'] as num).toInt(),
+        (j['age'] as num).toInt(),
+        j['notice'] as String,
+        j['disclaimer'] as String,
+      );
+}
+
+class LifetimeSection {
+  const LifetimeSection(this.field, this.label, this.text);
+  final String field, label;
+  final String? text;
+}
+
+class LifetimeElement {
+  const LifetimeElement(this.kind, this.elementKo, this.text);
+  final String kind, elementKo; // kind: many | few
+  final String? text;
+}
+
+class LifetimeDaeun {
+  const LifetimeDaeun(this.age, this.ganzhi, this.tenGod, this.total, this.grade, this.current, this.text);
+  final int age, total;
+  final String ganzhi, tenGod, grade;
+  final bool current;
+  final String? text;
+}

@@ -132,6 +132,18 @@ class FortuneOut(BaseModel):
     lucky: dict | None = None
 
 
+class LifetimeOut(BaseModel):
+    profile_id: uuid.UUID
+    day_master: str  # 일간 한 글자
+    sections: list[dict]  # {field, label, content_key, text} 성향·재물·애정·직장·사업·건강
+    elements: list[dict]  # {kind: many|few, element, element_ko, key, text} 많거나 없는 오행
+    daeun: list[dict]  # {order, age, ganzhi, ten_god, total, grade, relations, current, key, text}
+    peak: dict | None  # 점수가 가장 높은 대운 {age, ganzhi}
+    age: int  # 오늘 만 나이
+    notice: str
+    disclaimer: str
+
+
 class DreamOut(BaseModel):
     items: list[dict]  # {keyword, category, text}
     categories: list[str]

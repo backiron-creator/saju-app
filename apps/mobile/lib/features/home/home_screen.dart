@@ -90,6 +90,18 @@ class HomeScreen extends ConsumerWidget {
               const _TojeongCard(),
               const SizedBox(height: 12),
               Card(
+                child: ListTile(
+                  key: const Key('home_lifetime'),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  leading: const Icon(Icons.timeline, color: AppColors.gold),
+                  title: const Text('평생운세', style: TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: const Text('타고난 성향과 10년 단위 큰 흐름'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/lifetime'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Card(
                 color: AppColors.navy,
                 child: ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),

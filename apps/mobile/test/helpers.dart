@@ -63,6 +63,12 @@ class FakeApi extends Api {
   }
 
   @override
+  Future<Lifetime> lifetime(String profileId) async {
+    calls.add('lifetime:$profileId');
+    return Lifetime.fromJson(fixture('lifetime'));
+  }
+
+  @override
   Future<TarotResult> tarotToday() async {
     calls.add('tarot_today');
     return TarotResult.fromJson(fixture('tarot_today'));

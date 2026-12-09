@@ -250,6 +250,9 @@ typedef FortuneQuery = ({String profileId, Period period, DateTime date});
 final fortuneProvider = FutureProvider.family<Fortune, FortuneQuery>(
     (ref, q) => ref.read(apiProvider).fortune(q.profileId, q.period, q.date));
 
+final lifetimeProvider =
+    FutureProvider.family<Lifetime, String>((ref, profileId) => ref.read(apiProvider).lifetime(profileId));
+
 typedef TojeongQuery = ({String profileId, int year});
 
 final tojeongProvider = FutureProvider.family<Tojeong, TojeongQuery>(

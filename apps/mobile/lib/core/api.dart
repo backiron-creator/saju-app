@@ -154,6 +154,9 @@ class Api {
   Future<Tojeong> tojeong(String profileId, int year) async => Tojeong.fromJson(
       ((await _call('GET', '/profiles/$profileId/tojeong', query: {'year': '$year'})) as Map).cast());
 
+  Future<Lifetime> lifetime(String profileId) async =>
+      Lifetime.fromJson(((await _call('GET', '/profiles/$profileId/lifetime')) as Map).cast());
+
   Future<Zodiac> zodiac(DateTime date) async =>
       Zodiac.fromJson(((await _call('GET', '/zodiac', query: {'date': ymd(date)})) as Map).cast());
 

@@ -258,6 +258,22 @@ void main() {
     expect(find.textContaining('찾지 못했어요'), findsOneWidget);
   });
 
+  testWidgets('홈 평생운세 → 성향·오행·분야별 흐름·대운(지금 대운 표시)', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.dragUntilVisible(find.byKey(const Key('home_lifetime')), find.byType(ListView).first, const Offset(0, -200));
+    await tester.drag(find.byType(ListView).first, const Offset(0, -200)); // 아래 탭 막대에 가리지 않게
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home_lifetime')));
+    await tester.pumpAndSettle();
+    expect(api.calls.where((c) => c.startsWith('lifetime:')), isNotEmpty);
+    expect(find.text('경(庚) 일간으로 태어난 사람'), findsOneWidget);
+    expect(find.textContaining('금 기운이 많아요.'), findsOneWidget);
+    expect(find.text('직장·사업'), findsOneWidget);
+    await tester.dragUntilVisible(find.byKey(const Key('daeun_current')), find.byType(ListView).first, const Offset(0, -200));
+    expect(find.text('27~36세'), findsOneWidget);
+    expect(find.text('가장 힘이 실리는 때: 37세부터 10년'), findsOneWidget);
+  });
+
   testWidgets('운세 공유: 미리 보기 → 이미지로 보내기(PNG + 한 줄)', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.text('운세').last);
