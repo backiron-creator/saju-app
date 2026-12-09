@@ -87,7 +87,7 @@ def send_morning(dry_run: bool = False, hour: int | None = None) -> int:
 
     sender = None if dry_run else push.sender()
     if sender is None and not dry_run:
-        print("Firebase 키가 없어 알림을 보내지 않았어요 (infra/firebase-key.json 확인).", file=sys.stderr)
+        print(f"Firebase 키 문제로 알림을 보내지 않았어요: {push.key_problem()}", file=sys.stderr)
         return 1
     db = next(get_db())
     today = today_kst()
@@ -121,7 +121,7 @@ def test_push(email: str) -> int:
 
     sender = push.sender()
     if sender is None:
-        print("Firebase 키가 없어요. infra/firebase-key.json 을 확인해 주세요.", file=sys.stderr)
+        print(f"Firebase 키 문제: {push.key_problem()}", file=sys.stderr)
         return 1
     db = next(get_db())
     user = db.scalar(select(User).where(User.email == email.lower()))
