@@ -14,7 +14,9 @@ import 'features/profile/profile_form_screen.dart';
 import 'features/saju/saju_screens.dart';
 import 'features/start/server_screen.dart';
 import 'features/start/start_screens.dart';
+import 'features/tarot/tarot_screen.dart';
 import 'features/tojeong/tojeong_screen.dart';
+import 'features/zodiac/zodiac_screen.dart';
 import 'models/models.dart' show Period;
 import 'state/providers.dart';
 
@@ -63,6 +65,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           first: s.uri.queryParameters['first'] == '1',
           relation: s.uri.queryParameters['relation'],
         ),
+      ),
+      GoRoute(path: '/tarot', builder: (_, _) => const TarotScreen()),
+      GoRoute(
+        path: '/zodiac',
+        builder: (_, s) => ZodiacScreen(stars: s.uri.queryParameters['tab'] == 'star'),
       ),
       GoRoute(
         path: '/tojeong',

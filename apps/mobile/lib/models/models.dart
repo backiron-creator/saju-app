@@ -507,3 +507,87 @@ class TojeongSeason {
   final String label, months;
   final String? text;
 }
+
+/// 오늘의 띠·별자리 운세(모두에게 같은 12칸씩)
+class Zodiac {
+  const Zodiac(this.date, this.dayGanzhi, this.moonSign, this.tti, this.stars, this.notice, this.disclaimer);
+  final String date, dayGanzhi, moonSign, notice, disclaimer;
+  final List<ZodiacItem> tti, stars;
+
+  factory Zodiac.fromJson(Map<String, dynamic> j) => Zodiac(
+        j['date'] as String,
+        j['day_ganzhi'] as String,
+        j['moon_sign'] as String,
+        _l(j['tti'])
+            .map((t) => ZodiacItem(t['branch'] as String, '${t['animal']}띠', t['grade'] as String, t['text'] as String?))
+            .toList(),
+        _l(j['stars'])
+            .map((s) => ZodiacItem(s['sign'] as String, s['name'] as String, s['grade'] as String, s['text'] as String?))
+            .toList(),
+        j['notice'] as String? ?? '',
+        j['disclaimer'] as String? ?? '운세는 참고용이며 전문 상담을 대신하지 않습니다.',
+      );
+}
+
+class ZodiacItem {
+  const ZodiacItem(this.code, this.name, this.grade, this.text);
+  final String code; // 띠: 지지 한글(자…해), 별자리: aries…pisces
+  final String name, grade;
+  final String? text;
+}
+
+/// 양력 생일 → 별자리 코드. 서버 services/zodiac.py SIGNS 와 같은 구간.
+String starSignOf(DateTime birth) {
+  const starts = [
+    ('capricorn', 1, 1), ('aquarius', 1, 20), ('pisces', 2, 19), ('aries', 3, 21), ('taurus', 4, 20),
+    ('gemini', 5, 21), ('cancer', 6, 22), ('leo', 7, 23), ('virgo', 8, 23), ('libra', 9, 24),
+    ('scorpio', 10, 23), ('sagittarius', 11, 23), ('capricorn', 12, 22),
+  ];
+  var sign = 'capricorn';
+  for (final (code, m, d) in starts) {
+    if (birth.month > m || (birth.month == m && birth.day >= d)) sign = code;
+  }
+  return sign;
+}
+
+/// 타로 카드 한 장(그림은 앱이 그림)
+class TarotCard {
+  const TarotCard({
+    required this.code,
+    required this.name,
+    required this.arcana,
+    required this.suit,
+    required this.number,
+    required this.reversed,
+    required this.text,
+    this.positionLabel,
+  });
+  final String code, name, arcana;
+  final String? suit, text, positionLabel;
+  final int number;
+  final bool reversed;
+
+  factory TarotCard.fromJson(Map<String, dynamic> j) => TarotCard(
+        code: j['code'] as String,
+        name: j['name'] as String,
+        arcana: j['arcana'] as String,
+        suit: j['suit'] as String?,
+        number: (j['number'] as num).toInt(),
+        reversed: j['reversed'] as bool? ?? false,
+        text: j['text'] as String?,
+        positionLabel: j['position_label'] as String?,
+      );
+}
+
+class TarotResult {
+  const TarotResult(this.kind, this.cards, this.notice, this.disclaimer);
+  final String kind, notice, disclaimer;
+  final List<TarotCard> cards;
+
+  factory TarotResult.fromJson(Map<String, dynamic> j) => TarotResult(
+        j['kind'] as String,
+        _l(j['cards']).map(TarotCard.fromJson).toList(),
+        j['notice'] as String? ?? '',
+        j['disclaimer'] as String? ?? '운세는 참고용이며 전문 상담을 대신하지 않습니다.',
+      );
+}

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saju_app/app.dart';
 import 'package:saju_app/core/token_store.dart';
+import 'package:saju_app/models/models.dart';
 import 'package:saju_app/state/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -171,6 +172,54 @@ void main() {
     await tester.pumpAndSettle();
     final next = api.calls.lastWhere((c) => c.startsWith('tojeong:'));
     expect(int.parse(next.split(':').last), int.parse(first.split(':').last) + 1);
+  });
+
+  testWidgets('홈 띠 운세 → 내 띠(말띠)가 맨 위, 별자리로 바꾸면 황소자리가 맨 위', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.ensureVisible(find.byKey(const Key('home_tti')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home_tti')));
+    await tester.pumpAndSettle();
+    expect(api.calls.where((c) => c.startsWith('zodiac:')), isNotEmpty);
+    expect(find.text('오늘은 정사일이에요'), findsOneWidget);
+    final horse = tester.getTopLeft(find.byKey(const Key('zodiac_오'))).dy;
+    final rat = tester.getTopLeft(find.byKey(const Key('zodiac_자'))).dy;
+    expect(horse, lessThan(rat));
+    expect(find.text('나'), findsOneWidget);
+    await tester.tap(find.text('별자리 운세'));
+    await tester.pumpAndSettle();
+    expect(find.text('오늘 달은 사수자리에 있어요'), findsOneWidget);
+    expect(find.byKey(const Key('zodiac_taurus')), findsOneWidget);
+    final taurus = tester.getTopLeft(find.byKey(const Key('zodiac_taurus'))).dy;
+    final aries = tester.getTopLeft(find.byKey(const Key('zodiac_aries'))).dy;
+    expect(taurus, lessThan(aries));
+  });
+
+  testWidgets('홈 타로 → 오늘의 카드 뒤집기 → 세 장 뽑아 하나씩 뒤집기', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.ensureVisible(find.byKey(const Key('home_tarot')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home_tarot')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('tarot_today'));
+    expect(find.text('카드를 눌러 뒤집어 보세요'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('tarot_today_card')));
+    await tester.pumpAndSettle();
+    final today = TarotResult.fromJson(fixture('tarot_today')).cards.single;
+    expect(find.text('${today.name}${today.reversed ? ' (역방향)' : ''}'), findsWidgets); // 카드 앞면과 풀이 제목
+    expect(find.text(today.text!), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('tarot_draw')));
+    await tester.tap(find.byKey(const Key('tarot_draw')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('tarot_draw'));
+    expect(find.text('다시 뽑기'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('tarot_three_0')));
+    await tester.tap(find.byKey(const Key('tarot_three_0')));
+    await tester.pumpAndSettle();
+    final past = TarotResult.fromJson(fixture('tarot_three')).cards.first;
+    expect(find.text('과거 · ${past.name}${past.reversed ? ' (역방향)' : ''}'), findsOneWidget);
+    expect(find.textContaining('현재 · '), findsNothing);
   });
 
   testWidgets('운세·궁합 화면의 책갈피 → 보관함 저장', (tester) async {

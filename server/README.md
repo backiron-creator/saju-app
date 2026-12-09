@@ -32,6 +32,9 @@ API 문서: http://localhost:8000/docs
 | DELETE | /profiles/{id} | 삭제(결과·캐시·궁합·보관함 저장본 함께) |
 | GET | /profiles/{id}/saju | 사주 결과 전체 |
 | GET | /profiles/{id}/fortunes?period=day\|week\|month\|year&date=YYYY-MM-DD | 운세(점수·등급·검수 문장) |
+| GET | /tarot/today | 오늘의 타로 카드 한 장(사용자·날짜로 고정) |
+| POST | /tarot/draw | 타로 세 장(과거·현재·미래), 매번 새로 섞음. 역방향 30% |
+| GET | /zodiac?date=YYYY-MM-DD | 띠·별자리 운세 12칸씩(로그인 없이). 띠는 일진과 띠의 합·충, 별자리는 달이 있는 자리와의 각도 |
 | GET | /profiles/{id}/tojeong?year=YYYY | 토정비결: 144괘 중 하나, 계산 근거, 한 해 풀이·계절별 흐름(검수 문장). 작괘법은 docs/engine-decisions.md |
 | POST | /compatibility | 두 프로필 궁합(관계 유형: lover·spouse·family·friend·business). 같은 조합이면 다시 계산해 같은 결과 한 줄 |
 | GET | /compatibility | 내가 본 궁합 목록(최근 순) |
@@ -91,7 +94,7 @@ python -m app.cli import-contents contents.csv        # category,key,body CSV �
 ```
 
 운세 문장 초안은 `content/fortune_drafts.csv` 에 있다(오늘의 운세 십성 10 × 분야 5 × 등급 3 × 3개 = 450개, 주간 분야 5 × 등급 3 × 3개 = 45개).
-토정비결 풀이 초안은 `content/tojeong_drafts.csv`(144개). 신년운세 초안은 `content/newyear_drafts.csv`(한 해 주제 10 + 연간 십성 10 × 분야 5 × 등급 3 = 150 + 달별 십성 10 × 등급 3 = 30, 모두 190개).
+토정비결 풀이 초안은 `content/tojeong_drafts.csv`(144개), 띠·별자리 초안은 `content/zodiac_drafts.csv`(72개), 타로 초안은 `content/tarot_drafts.csv`(78장 × 정·역 = 156개). 신년운세 초안은 `content/newyear_drafts.csv`(한 해 주제 10 + 연간 십성 10 × 분야 5 × 등급 3 = 150 + 달별 십성 10 × 등급 3 = 30, 모두 190개).
 `python -m app.cli import-contents content/fortune_drafts.csv` 로 넣으면 모두 draft 로 들어가고, 이미 있는 키는 건너뛴다.
 운영자 웹에서 검수 → 게시해야 앱에 나온다. 월간·연간은 전용 문장이 없으면 같은 칸의 daily 문장을 쓰므로, daily 문장에는 '오늘'처럼 기간을 가리키는 말을 쓰지 않는다.
 
