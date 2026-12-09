@@ -107,6 +107,10 @@ def test_load_key(tmp_path):
     assert push.load_key(str(p))["project_id"] == "x"
     p.write_text(json.dumps({"project_info": {}}))  # google-services.json 을 잘못 넣은 경우
     assert push.load_key(str(p)) is None
+    assert "google-services.json" in push.key_problem(str(p))
+    p.write_text("{")
+    assert "JSON" in push.key_problem(str(p))
+    assert "폴더" in push.key_problem(str(tmp_path))
 
 
 def test_fcm_sender_request(monkeypatch):
