@@ -52,33 +52,33 @@ class _ServerAddressScreenState extends ConsumerState<ServerAddressScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('서버 주소 (시험용)')),
-        body: SafeArea(
-          child: ListView(padding: const EdgeInsets.all(24), children: [
-            const Text('앱이 연결할 서버 주소예요. 시험할 때만 바꿔 주세요.'),
-            const SizedBox(height: 16),
-            TextField(
-              key: const Key('server_url'),
-              controller: _url,
-              keyboardType: TextInputType.url,
-              autocorrect: false,
-              decoration: const InputDecoration(
-                labelText: '서버 주소',
-                hintText: '예: 192.168.0.5:8000',
-              ),
-            ),
+    appBar: AppBar(title: const Text('서버 주소 (시험용)')),
+    body: SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          const Text('앱이 연결할 서버 주소예요. 시험할 때만 바꿔 주세요.'),
+          const SizedBox(height: 16),
+          TextField(
+            key: const Key('server_url'),
+            controller: _url,
+            keyboardType: TextInputType.url,
+            autocorrect: false,
+            decoration: const InputDecoration(labelText: '서버 주소', hintText: '예: 192.168.0.5:8000'),
+          ),
+          const SizedBox(height: 8),
+          Text('기본값: ${AppConfig.apiBaseUrl}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+          const SizedBox(height: 16),
+          OutlinedButton(onPressed: _busy ? null : _check, child: const Text('연결 확인')),
+          if (_result != null) ...[
             const SizedBox(height: 8),
-            Text('기본값: ${AppConfig.apiBaseUrl}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
-            const SizedBox(height: 16),
-            OutlinedButton(onPressed: _busy ? null : _check, child: const Text('연결 확인')),
-            if (_result != null) ...[
-              const SizedBox(height: 8),
-              Text(_result!, style: TextStyle(color: _ok ? Colors.green.shade700 : Colors.red.shade700)),
-            ],
-            const SizedBox(height: 16),
-            FilledButton(onPressed: _busy ? null : _save, child: const Text('저장')),
-            TextButton(onPressed: _busy ? null : () => _save(reset: true), child: const Text('기본값으로 되돌리기')),
-          ]),
-        ),
-      );
+            Text(_result!, style: TextStyle(color: _ok ? Colors.green.shade700 : Colors.red.shade700)),
+          ],
+          const SizedBox(height: 16),
+          FilledButton(onPressed: _busy ? null : _save, child: const Text('저장')),
+          TextButton(onPressed: _busy ? null : () => _save(reset: true), child: const Text('기본값으로 되돌리기')),
+        ],
+      ),
+    ),
+  );
 }

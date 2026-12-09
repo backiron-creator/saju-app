@@ -2,8 +2,7 @@
 // 앱은 계산하지 않고 서버가 준 값만 보여 준다.
 
 Map<String, dynamic> _m(Object? v) => (v as Map).cast<String, dynamic>();
-List<Map<String, dynamic>> _l(Object? v) =>
-    v == null ? const [] : (v as List).map(_m).toList();
+List<Map<String, dynamic>> _l(Object? v) => v == null ? const [] : (v as List).map(_m).toList();
 
 class Pillar {
   const Pillar(this.stem, this.branch);
@@ -11,8 +10,7 @@ class Pillar {
   final String branch; // 지지 한글 (예: 오)
   String get ganzhi => '$stem$branch';
 
-  static Pillar? fromJson(Object? j) =>
-      j == null ? null : Pillar(_m(j)['stem'] as String, _m(j)['branch'] as String);
+  static Pillar? fromJson(Object? j) => j == null ? null : Pillar(_m(j)['stem'] as String, _m(j)['branch'] as String);
 }
 
 class Pillars {
@@ -21,11 +19,11 @@ class Pillars {
   final Pillar? hour; // 시간 모름이면 null
 
   factory Pillars.fromJson(Map<String, dynamic> j) => Pillars(
-        year: Pillar.fromJson(j['year'])!,
-        month: Pillar.fromJson(j['month'])!,
-        day: Pillar.fromJson(j['day'])!,
-        hour: Pillar.fromJson(j['hour']),
-      );
+    year: Pillar.fromJson(j['year'])!,
+    month: Pillar.fromJson(j['month'])!,
+    day: Pillar.fromJson(j['day'])!,
+    hour: Pillar.fromJson(j['hour']),
+  );
 }
 
 class Profile {
@@ -49,17 +47,17 @@ class Profile {
   final Pillars? pillars;
 
   factory Profile.fromJson(Map<String, dynamic> j) => Profile(
-        id: j['id'] as String,
-        nickname: j['nickname'] as String,
-        relation: j['relation'] as String,
-        gender: j['gender'] as String,
-        calendarType: j['calendar_type'] as String,
-        isLeapMonth: j['is_leap_month'] as bool? ?? false,
-        birthDate: j['birth_date'] as String,
-        birthTime: j['birth_time'] as String?,
-        hourUnknown: j['hour_unknown'] as bool? ?? j['birth_time'] == null,
-        pillars: j['pillars'] == null ? null : Pillars.fromJson(_m(j['pillars'])),
-      );
+    id: j['id'] as String,
+    nickname: j['nickname'] as String,
+    relation: j['relation'] as String,
+    gender: j['gender'] as String,
+    calendarType: j['calendar_type'] as String,
+    isLeapMonth: j['is_leap_month'] as bool? ?? false,
+    birthDate: j['birth_date'] as String,
+    birthTime: j['birth_time'] as String?,
+    hourUnknown: j['hour_unknown'] as bool? ?? j['birth_time'] == null,
+    pillars: j['pillars'] == null ? null : Pillars.fromJson(_m(j['pillars'])),
+  );
 }
 
 /// 프로필 저장 요청(POST /profiles, PATCH /profiles/{id})
@@ -79,14 +77,14 @@ class ProfileInput {
   final String? birthTime;
 
   Map<String, dynamic> toJson() => {
-        'nickname': nickname,
-        'relation': relation,
-        'gender': gender,
-        'calendar_type': calendarType,
-        'is_leap_month': calendarType == 'lunar' && isLeapMonth,
-        'birth_date': birthDate,
-        'birth_time': birthTime, // null 이면 '시간 모름'
-      };
+    'nickname': nickname,
+    'relation': relation,
+    'gender': gender,
+    'calendar_type': calendarType,
+    'is_leap_month': calendarType == 'lunar' && isLeapMonth,
+    'birth_date': birthDate,
+    'birth_time': birthTime, // null 이면 '시간 모름'
+  };
 }
 
 class HiddenStem {
@@ -113,8 +111,13 @@ class Daeun {
   DaeunItem? currentAt(DateTime now) {
     DaeunItem? cur;
     for (final it in items) {
-      final from = DateTime.utc(startUtc.year + 10 * (it.order - 1), startUtc.month, startUtc.day,
-          startUtc.hour, startUtc.minute);
+      final from = DateTime.utc(
+        startUtc.year + 10 * (it.order - 1),
+        startUtc.month,
+        startUtc.day,
+        startUtc.hour,
+        startUtc.minute,
+      );
       if (!now.isBefore(from)) cur = it;
     }
     return cur;
@@ -142,19 +145,18 @@ class Ambiguity {
   final String chosen; // noon
   final String message;
 
-  static Map<String, Pillar> _ps(Object? j) =>
-      _m(j).map((k, v) => MapEntry(k, Pillar.fromJson(v)!));
+  static Map<String, Pillar> _ps(Object? j) => _m(j).map((k, v) => MapEntry(k, Pillar.fromJson(v)!));
 
   factory Ambiguity.fromJson(Map<String, dynamic> j) => Ambiguity(
-        code: j['code'] as String,
-        fields: (j['fields'] as List).cast<String>(),
-        termName: _m(j['term'])['name'] as String,
-        termUtc: DateTime.parse(_m(j['term'])['utc'] as String),
-        before: _ps(j['before']),
-        after: _ps(j['after']),
-        chosen: j['chosen'] as String? ?? 'noon',
-        message: j['message'] as String? ?? '',
-      );
+    code: j['code'] as String,
+    fields: (j['fields'] as List).cast<String>(),
+    termName: _m(j['term'])['name'] as String,
+    termUtc: DateTime.parse(_m(j['term'])['utc'] as String),
+    before: _ps(j['before']),
+    after: _ps(j['after']),
+    chosen: j['chosen'] as String? ?? 'noon',
+    message: j['message'] as String? ?? '',
+  );
 }
 
 class SajuResult {
@@ -200,12 +202,21 @@ class SajuResult {
       dayMasterElement: dm['element'] as String,
       elements: _m(r['elements']).map((k, v) => MapEntry(k, (v as num).toInt())),
       tenGods: _m(r['ten_gods']).map((k, v) => MapEntry(k, v as String)),
-      hiddenStems: _m(r['hidden_stems']).map((k, v) => MapEntry(
+      hiddenStems: _m(r['hidden_stems']).map(
+        (k, v) => MapEntry(
           k,
           _l(v)
-              .map((h) => HiddenStem(h['stem'] as String, h['role'] as String,
-                  h['ten_god'] as String, (h['days'] as num).toInt()))
-              .toList())),
+              .map(
+                (h) => HiddenStem(
+                  h['stem'] as String,
+                  h['role'] as String,
+                  h['ten_god'] as String,
+                  (h['days'] as num).toInt(),
+                ),
+              )
+              .toList(),
+        ),
+      ),
       daeun: d == null
           ? null
           : Daeun(
@@ -213,9 +224,16 @@ class SajuResult {
               (d['start_age'] as num).toInt(),
               DateTime.parse(d['start_utc'] as String),
               _l(d['list'])
-                  .map((x) => DaeunItem((x['order'] as num).toInt(), (x['age'] as num).toInt(),
-                      Pillar(x['stem'] as String, x['branch'] as String), x['stem_ten_god'] as String))
-                  .toList()),
+                  .map(
+                    (x) => DaeunItem(
+                      (x['order'] as num).toInt(),
+                      (x['age'] as num).toInt(),
+                      Pillar(x['stem'] as String, x['branch'] as String),
+                      x['stem_ten_god'] as String,
+                    ),
+                  )
+                  .toList(),
+            ),
       ambiguity: r['ambiguity'] == null ? null : Ambiguity.fromJson(_m(r['ambiguity'])),
       notes: ((r['notes'] as List?) ?? const []).map((e) => '$e').toList(),
       termCurrent: r['solar_term'] == null ? null : _m(_m(r['solar_term'])['current'])['name'] as String?,
@@ -226,12 +244,7 @@ class SajuResult {
 enum Period { day, week, month, year }
 
 extension PeriodLabel on Period {
-  String get label => const {
-        Period.day: '오늘',
-        Period.week: '주간',
-        Period.month: '월간',
-        Period.year: '신년',
-      }[this]!;
+  String get label => const {Period.day: '오늘', Period.week: '주간', Period.month: '월간', Period.year: '신년'}[this]!;
 }
 
 class FortuneSection {
@@ -286,27 +299,48 @@ class Fortune {
   }
 
   factory Fortune.fromJson(Map<String, dynamic> j) => Fortune(
-        period: j['period'] as String,
-        periodKey: j['period_key'] as String,
-        ganzhi: j['ganzhi'] as String?,
-        tenGod: j['ten_god'] as String,
-        interactions: _l(j['interactions']),
-        days: _l(j['days'])
-            .map((d) => FortuneDay(DateTime.parse(d['date'] as String), d['ganzhi'] as String,
-                d['ten_god'] as String, (d['total'] as num).toInt()))
-            .toList(),
-        sections: _l(j['sections'])
-            .map((s) => FortuneSection(s['field'] as String, s['label'] as String,
-                (s['score'] as num).toInt(), s['grade'] as String, s['content_key'] as String,
-                s['text'] as String?))
-            .toList(),
-        disclaimer: j['disclaimer'] as String? ?? '운세는 참고용이며 전문 상담을 대신하지 않습니다.',
-        theme: j['theme'] as String?,
-        months: _l(j['months'])
-            .map((m) => FortuneMonth((m['month'] as num).toInt(), m['ganzhi'] as String, m['ten_god'] as String,
-                (m['total'] as num).toInt(), m['grade'] as String, m['text'] as String?))
-            .toList(),
-      );
+    period: j['period'] as String,
+    periodKey: j['period_key'] as String,
+    ganzhi: j['ganzhi'] as String?,
+    tenGod: j['ten_god'] as String,
+    interactions: _l(j['interactions']),
+    days: _l(j['days'])
+        .map(
+          (d) => FortuneDay(
+            DateTime.parse(d['date'] as String),
+            d['ganzhi'] as String,
+            d['ten_god'] as String,
+            (d['total'] as num).toInt(),
+          ),
+        )
+        .toList(),
+    sections: _l(j['sections'])
+        .map(
+          (s) => FortuneSection(
+            s['field'] as String,
+            s['label'] as String,
+            (s['score'] as num).toInt(),
+            s['grade'] as String,
+            s['content_key'] as String,
+            s['text'] as String?,
+          ),
+        )
+        .toList(),
+    disclaimer: j['disclaimer'] as String? ?? '운세는 참고용이며 전문 상담을 대신하지 않습니다.',
+    theme: j['theme'] as String?,
+    months: _l(j['months'])
+        .map(
+          (m) => FortuneMonth(
+            (m['month'] as num).toInt(),
+            m['ganzhi'] as String,
+            m['ten_god'] as String,
+            (m['total'] as num).toInt(),
+            m['grade'] as String,
+            m['text'] as String?,
+          ),
+        )
+        .toList(),
+  );
 }
 
 class Notice {
@@ -316,19 +350,17 @@ class Notice {
   final bool pinned;
   final DateTime createdAt;
 
-  factory Notice.fromJson(Map<String, dynamic> j) => Notice((j['id'] as num).toInt(),
-      j['title'] as String, j['body'] as String, j['pinned'] as bool? ?? false,
-      DateTime.parse(j['created_at'] as String));
+  factory Notice.fromJson(Map<String, dynamic> j) => Notice(
+    (j['id'] as num).toInt(),
+    j['title'] as String,
+    j['body'] as String,
+    j['pinned'] as bool? ?? false,
+    DateTime.parse(j['created_at'] as String),
+  );
 }
 
 /// 궁합 관계 유형(서버 compatibility_rules.json 의 relation_types 와 같은 순서)
-const compatRelationKo = {
-  'lover': '연인',
-  'spouse': '부부',
-  'family': '가족',
-  'friend': '친구',
-  'business': '사업 파트너',
-};
+const compatRelationKo = {'lover': '연인', 'spouse': '부부', 'family': '가족', 'friend': '친구', 'business': '사업 파트너'};
 
 class CompatPerson {
   const CompatPerson(this.nickname, this.dayStem, this.dayElement, this.animal, this.hourUnknown);
@@ -368,24 +400,38 @@ class Compatibility {
   List<CompatItem> get cautions => items.where((i) => !i.good).toList();
 
   factory Compatibility.fromJson(Map<String, dynamic> j) => Compatibility(
-        id: j['id'] as String,
-        relationType: j['relation_type'] as String,
-        relationLabel: j['relation_label'] as String,
-        score: (j['score'] as num).toInt(),
-        grade: j['grade'] as String,
-        summary: j['summary'] as String,
-        people: _l(j['people'])
-            .map((p) => CompatPerson(p['nickname'] as String, p['day_stem'] as String,
-                p['day_element'] as String, p['animal'] as String, p['hour_unknown'] as bool? ?? false))
-            .toList(),
-        items: _l(j['items'])
-            .map((i) => CompatItem(i['category'] as String, i['effect'] == 'good', (i['points'] as num).toDouble(),
-                i['title'] as String, i['text'] as String))
-            .toList(),
-        notes: ((j['notes'] as List?) ?? const []).cast<String>(),
-        basis: j['basis'] as String? ?? '',
-        disclaimer: j['disclaimer'] as String? ?? '운세는 참고용이며 전문 상담을 대신하지 않습니다.',
-      );
+    id: j['id'] as String,
+    relationType: j['relation_type'] as String,
+    relationLabel: j['relation_label'] as String,
+    score: (j['score'] as num).toInt(),
+    grade: j['grade'] as String,
+    summary: j['summary'] as String,
+    people: _l(j['people'])
+        .map(
+          (p) => CompatPerson(
+            p['nickname'] as String,
+            p['day_stem'] as String,
+            p['day_element'] as String,
+            p['animal'] as String,
+            p['hour_unknown'] as bool? ?? false,
+          ),
+        )
+        .toList(),
+    items: _l(j['items'])
+        .map(
+          (i) => CompatItem(
+            i['category'] as String,
+            i['effect'] == 'good',
+            (i['points'] as num).toDouble(),
+            i['title'] as String,
+            i['text'] as String,
+          ),
+        )
+        .toList(),
+    notes: ((j['notes'] as List?) ?? const []).cast<String>(),
+    basis: j['basis'] as String? ?? '',
+    disclaimer: j['disclaimer'] as String? ?? '운세는 참고용이며 전문 상담을 대신하지 않습니다.',
+  );
 }
 
 class CompatBrief {
@@ -395,12 +441,12 @@ class CompatBrief {
   final int score;
 
   factory CompatBrief.fromJson(Map<String, dynamic> j) => CompatBrief(
-        j['id'] as String,
-        (j['nicknames'] as List).cast<String>(),
-        j['relation_label'] as String,
-        (j['score'] as num).toInt(),
-        j['grade'] as String,
-      );
+    j['id'] as String,
+    (j['nicknames'] as List).cast<String>(),
+    j['relation_label'] as String,
+    (j['score'] as num).toInt(),
+    j['grade'] as String,
+  );
 }
 
 /// 보관함 항목. snapshot 은 저장 당시 운세(Fortune) 또는 궁합(Compatibility) 응답 그대로다.
@@ -409,8 +455,13 @@ class SavedBrief {
   final String id, kind, title, subtitle; // kind: fortune | compat
   final DateTime createdAt;
 
-  factory SavedBrief.fromJson(Map<String, dynamic> j) => SavedBrief(j['id'] as String, j['kind'] as String,
-      j['title'] as String, j['subtitle'] as String, DateTime.parse(j['created_at'] as String).toLocal());
+  factory SavedBrief.fromJson(Map<String, dynamic> j) => SavedBrief(
+    j['id'] as String,
+    j['kind'] as String,
+    j['title'] as String,
+    j['subtitle'] as String,
+    DateTime.parse(j['created_at'] as String).toLocal(),
+  );
 }
 
 class SavedItem {
@@ -435,8 +486,8 @@ class Faq {
   final int id;
   final String category, question, answer;
 
-  factory Faq.fromJson(Map<String, dynamic> j) => Faq((j['id'] as num).toInt(), j['category'] as String,
-      j['question'] as String, j['answer'] as String);
+  factory Faq.fromJson(Map<String, dynamic> j) =>
+      Faq((j['id'] as num).toInt(), j['category'] as String, j['question'] as String, j['answer'] as String);
 }
 
 /// 1:1 문의 분류(서버 SupportCategory 와 같게)
@@ -452,14 +503,14 @@ class Inquiry {
   bool get answered => answer != null;
 
   factory Inquiry.fromJson(Map<String, dynamic> j) => Inquiry(
-        (j['id'] as num).toInt(),
-        j['category'] as String,
-        j['title'] as String,
-        j['body'] as String,
-        j['answer'] as String?,
-        j['answered_at'] == null ? null : DateTime.parse(j['answered_at'] as String).toLocal(),
-        DateTime.parse(j['created_at'] as String).toLocal(),
-      );
+    (j['id'] as num).toInt(),
+    j['category'] as String,
+    j['title'] as String,
+    j['body'] as String,
+    j['answer'] as String?,
+    j['answered_at'] == null ? null : DateTime.parse(j['answered_at'] as String).toLocal(),
+    DateTime.parse(j['created_at'] as String).toLocal(),
+  );
 }
 
 /// 토정비결: 144괘 중 하나와 새로 쓴 풀이
@@ -486,20 +537,20 @@ class Tojeong {
   final List<TojeongSeason> seasons;
 
   factory Tojeong.fromJson(Map<String, dynamic> j) => Tojeong(
-        year: (j['year'] as num).toInt(),
-        age: (j['age'] as num).toInt(),
-        gua: j['gua'] as String,
-        trigramName: (j['trigram'] as Map)['name'] as String,
-        trigramImage: (j['trigram'] as Map)['image'] as String,
-        basis: (j['basis'] as Map).cast<String, dynamic>(),
-        notes: [for (final n in (j['notes'] as List? ?? [])) n as String],
-        summary: [for (final s in (j['summary'] as List? ?? [])) s as String?],
-        seasons: _l(j['seasons'])
-            .map((s) => TojeongSeason(s['label'] as String, s['months'] as String, s['text'] as String?))
-            .toList(),
-        notice: j['notice'] as String? ?? '',
-        disclaimer: j['disclaimer'] as String? ?? '운세는 참고용이며 전문 상담을 대신하지 않습니다.',
-      );
+    year: (j['year'] as num).toInt(),
+    age: (j['age'] as num).toInt(),
+    gua: j['gua'] as String,
+    trigramName: (j['trigram'] as Map)['name'] as String,
+    trigramImage: (j['trigram'] as Map)['image'] as String,
+    basis: (j['basis'] as Map).cast<String, dynamic>(),
+    notes: [for (final n in (j['notes'] as List? ?? [])) n as String],
+    summary: [for (final s in (j['summary'] as List? ?? [])) s as String?],
+    seasons: _l(j['seasons'])
+        .map((s) => TojeongSeason(s['label'] as String, s['months'] as String, s['text'] as String?))
+        .toList(),
+    notice: j['notice'] as String? ?? '',
+    disclaimer: j['disclaimer'] as String? ?? '운세는 참고용이며 전문 상담을 대신하지 않습니다.',
+  );
 }
 
 class TojeongSeason {
@@ -515,18 +566,18 @@ class Zodiac {
   final List<ZodiacItem> tti, stars;
 
   factory Zodiac.fromJson(Map<String, dynamic> j) => Zodiac(
-        j['date'] as String,
-        j['day_ganzhi'] as String,
-        j['moon_sign'] as String,
-        _l(j['tti'])
-            .map((t) => ZodiacItem(t['branch'] as String, '${t['animal']}띠', t['grade'] as String, t['text'] as String?))
-            .toList(),
-        _l(j['stars'])
-            .map((s) => ZodiacItem(s['sign'] as String, s['name'] as String, s['grade'] as String, s['text'] as String?))
-            .toList(),
-        j['notice'] as String? ?? '',
-        j['disclaimer'] as String? ?? '운세는 참고용이며 전문 상담을 대신하지 않습니다.',
-      );
+    j['date'] as String,
+    j['day_ganzhi'] as String,
+    j['moon_sign'] as String,
+    _l(j['tti'])
+        .map((t) => ZodiacItem(t['branch'] as String, '${t['animal']}띠', t['grade'] as String, t['text'] as String?))
+        .toList(),
+    _l(j['stars'])
+        .map((s) => ZodiacItem(s['sign'] as String, s['name'] as String, s['grade'] as String, s['text'] as String?))
+        .toList(),
+    j['notice'] as String? ?? '',
+    j['disclaimer'] as String? ?? '운세는 참고용이며 전문 상담을 대신하지 않습니다.',
+  );
 }
 
 class ZodiacItem {
@@ -539,9 +590,19 @@ class ZodiacItem {
 /// 양력 생일 → 별자리 코드. 서버 services/zodiac.py SIGNS 와 같은 구간.
 String starSignOf(DateTime birth) {
   const starts = [
-    ('capricorn', 1, 1), ('aquarius', 1, 20), ('pisces', 2, 19), ('aries', 3, 21), ('taurus', 4, 20),
-    ('gemini', 5, 21), ('cancer', 6, 22), ('leo', 7, 23), ('virgo', 8, 23), ('libra', 9, 24),
-    ('scorpio', 10, 23), ('sagittarius', 11, 23), ('capricorn', 12, 22),
+    ('capricorn', 1, 1),
+    ('aquarius', 1, 20),
+    ('pisces', 2, 19),
+    ('aries', 3, 21),
+    ('taurus', 4, 20),
+    ('gemini', 5, 21),
+    ('cancer', 6, 22),
+    ('leo', 7, 23),
+    ('virgo', 8, 23),
+    ('libra', 9, 24),
+    ('scorpio', 10, 23),
+    ('sagittarius', 11, 23),
+    ('capricorn', 12, 22),
   ];
   var sign = 'capricorn';
   for (final (code, m, d) in starts) {
@@ -568,15 +629,15 @@ class TarotCard {
   final bool reversed;
 
   factory TarotCard.fromJson(Map<String, dynamic> j) => TarotCard(
-        code: j['code'] as String,
-        name: j['name'] as String,
-        arcana: j['arcana'] as String,
-        suit: j['suit'] as String?,
-        number: (j['number'] as num).toInt(),
-        reversed: j['reversed'] as bool? ?? false,
-        text: j['text'] as String?,
-        positionLabel: j['position_label'] as String?,
-      );
+    code: j['code'] as String,
+    name: j['name'] as String,
+    arcana: j['arcana'] as String,
+    suit: j['suit'] as String?,
+    number: (j['number'] as num).toInt(),
+    reversed: j['reversed'] as bool? ?? false,
+    text: j['text'] as String?,
+    positionLabel: j['position_label'] as String?,
+  );
 }
 
 class TarotResult {
@@ -585,11 +646,11 @@ class TarotResult {
   final List<TarotCard> cards;
 
   factory TarotResult.fromJson(Map<String, dynamic> j) => TarotResult(
-        j['kind'] as String,
-        _l(j['cards']).map(TarotCard.fromJson).toList(),
-        j['notice'] as String? ?? '',
-        j['disclaimer'] as String? ?? '운세는 참고용이며 전문 상담을 대신하지 않습니다.',
-      );
+    j['kind'] as String,
+    _l(j['cards']).map(TarotCard.fromJson).toList(),
+    j['notice'] as String? ?? '',
+    j['disclaimer'] as String? ?? '운세는 참고용이며 전문 상담을 대신하지 않습니다.',
+  );
 }
 
 /// 꿈해몽 검색 결과
@@ -605,10 +666,12 @@ class DreamResult {
   final String disclaimer;
 
   factory DreamResult.fromJson(Map<String, dynamic> j) => DreamResult(
-        _l(j['items']).map((i) => DreamEntry(i['keyword'] as String, i['category'] as String, i['text'] as String)).toList(),
-        [for (final c in (j['categories'] as List? ?? [])) c as String],
-        j['disclaimer'] as String? ?? '',
-      );
+    _l(j['items'])
+        .map((i) => DreamEntry(i['keyword'] as String, i['category'] as String, i['text'] as String))
+        .toList(),
+    [for (final c in (j['categories'] as List? ?? [])) c as String],
+    j['disclaimer'] as String? ?? '',
+  );
 }
 
 /// 아침 운세 알림 설정. 서버가 한국 시각 pushHour 시에 보낸다.

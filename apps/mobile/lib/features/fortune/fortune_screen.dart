@@ -56,7 +56,9 @@ class _FortuneScreenState extends ConsumerState<FortuneScreen> {
                 if (f == null) return;
                 final label = periodLabel(_period, date);
                 SharePreviewScreen.open(
-                    context, ShareContent.fortune(f, p.nickname, _period == Period.year ? '$label 신년운세' : '$label 운세'));
+                  context,
+                  ShareContent.fortune(f, p.nickname, _period == Period.year ? '$label 신년운세' : '$label 운세'),
+                );
               },
             ),
           if (p != null)
@@ -81,38 +83,44 @@ class _FortuneScreenState extends ConsumerState<FortuneScreen> {
       ),
       body: p == null
           ? const NoProfile()
-          : ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 32), children: [
-              const ProfileChips(),
-              Row(children: [
-                IconButton(
-                  tooltip: '이전',
-                  icon: const Icon(Icons.chevron_left),
-                  onPressed: () => setState(() => _date = shiftPeriod(_period, date, -1)),
-                ),
-                Expanded(
-                  child: Column(children: [
-                    Text(_period == Period.year ? '${periodLabel(_period, date)} 신년운세' : periodLabel(_period, date),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                    if (!isCurrentPeriod(_period, date, today))
-                      TextButton(
-                        style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                        onPressed: () => setState(() => _date = today),
-                        child: const Text('오늘로'),
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+              children: [
+                const ProfileChips(),
+                Row(
+                  children: [
+                    IconButton(
+                      tooltip: '이전',
+                      icon: const Icon(Icons.chevron_left),
+                      onPressed: () => setState(() => _date = shiftPeriod(_period, date, -1)),
+                    ),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          Text(
+                            _period == Period.year ? '${periodLabel(_period, date)} 신년운세' : periodLabel(_period, date),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                          ),
+                          if (!isCurrentPeriod(_period, date, today))
+                            TextButton(
+                              style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                              onPressed: () => setState(() => _date = today),
+                              child: const Text('오늘로'),
+                            ),
+                        ],
                       ),
-                  ]),
+                    ),
+                    IconButton(
+                      tooltip: '다음',
+                      icon: const Icon(Icons.chevron_right),
+                      onPressed: () => setState(() => _date = shiftPeriod(_period, date, 1)),
+                    ),
+                  ],
                 ),
-                IconButton(
-                  tooltip: '다음',
-                  icon: const Icon(Icons.chevron_right),
-                  onPressed: () => setState(() => _date = shiftPeriod(_period, date, 1)),
-                ),
-              ]),
-              _FortuneBody(
-                q: (profileId: p.id, period: _period, date: date),
-                highlight: widget.field,
-              ),
-            ]),
+                _FortuneBody(q: (profileId: p.id, period: _period, date: date), highlight: widget.field),
+              ],
+            ),
     );
   }
 }
@@ -124,10 +132,10 @@ class _FortuneBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(fortuneProvider(q))) {
-        AsyncData(:final value) => FortuneView(f: value, highlight: highlight),
-        AsyncError(:final error) => ErrorView(error, onRetry: () => ref.invalidate(fortuneProvider(q))),
-        _ => const Loading(),
-      };
+    AsyncData(:final value) => FortuneView(f: value, highlight: highlight),
+    AsyncError(:final error) => ErrorView(error, onRetry: () => ref.invalidate(fortuneProvider(q))),
+    _ => const Loading(),
+  };
 }
 
 /// 운세 결과 본문(머리말·주간 띠·분야 카드·고지). 보관함에서도 그대로 쓴다.
@@ -142,23 +150,23 @@ class FortuneView extends StatelessWidget {
       ...f.sections.where((s) => s.field == highlight),
       ...f.sections.where((s) => s.field != highlight),
     ];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (f.theme != null) ...[_ThemeCard(f: f), const SizedBox(height: 12)],
-      _Header(f: f),
-      if (f.days.isNotEmpty) ...[const SizedBox(height: 12), _WeekStrip(days: f.days)],
-      const SizedBox(height: 12),
-      for (final s in ordered)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: ScoreCard(section: s, highlighted: s.field == highlight),
-        ),
-      if (f.months.isNotEmpty) ...[
-        const SectionTitle('달별 흐름'),
-        _MonthList(months: f.months),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (f.theme != null) ...[_ThemeCard(f: f), const SizedBox(height: 12)],
+        _Header(f: f),
+        if (f.days.isNotEmpty) ...[const SizedBox(height: 12), _WeekStrip(days: f.days)],
+        const SizedBox(height: 12),
+        for (final s in ordered)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: ScoreCard(section: s, highlighted: s.field == highlight),
+          ),
+        if (f.months.isNotEmpty) ...[const SectionTitle('달별 흐름'), _MonthList(months: f.months)],
+        const SizedBox(height: 6),
+        DisclaimerBanner(text: f.disclaimer),
       ],
-      const SizedBox(height: 6),
-      DisclaimerBanner(text: f.disclaimer),
-    ]);
+    );
   }
 }
 
@@ -180,9 +188,10 @@ class _Header extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: AppColors.goldSoft, borderRadius: BorderRadius.circular(12)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        for (final l in lines) Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text(l)),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [for (final l in lines) Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text(l))],
+      ),
     );
   }
 }
@@ -194,16 +203,21 @@ class _ThemeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        key: const Key('year_theme'),
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(14)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${f.periodKey}년, ${f.tenGod}의 해',
-              style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800, fontSize: 18)),
-          const SizedBox(height: 8),
-          Text(f.theme!, style: const TextStyle(color: Colors.white, height: 1.5)),
-        ]),
-      );
+    key: const Key('year_theme'),
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(gradient: AppColors.deepGradient, borderRadius: BorderRadius.circular(20)),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${f.periodKey}년, ${f.tenGod}의 해',
+          style: const TextStyle(color: AppColors.onDeepAccent, fontWeight: FontWeight.w800, fontSize: 18),
+        ),
+        const SizedBox(height: 8),
+        Text(f.theme!, style: const TextStyle(color: Colors.white, height: 1.5)),
+      ],
+    ),
+  );
 }
 
 /// 신년운세 1~12월. 가장 좋은 달은 금색으로 표시
@@ -215,35 +229,50 @@ class _MonthList extends StatelessWidget {
   Widget build(BuildContext context) {
     final best = months.map((m) => m.total).reduce((a, b) => a > b ? a : b);
     return Card(
-      child: Column(children: [
-        for (final m in months)
-          Container(
-            key: Key('month_${m.month}'),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: m.total == best ? AppColors.goldSoft : null,
-              border: m.month == 12 ? null : const Border(bottom: BorderSide(color: Color(0xFFEDE8DC))),
+      child: Column(
+        children: [
+          for (final m in months)
+            Container(
+              key: Key('month_${m.month}'),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: m.total == best ? AppColors.goldSoft : null,
+                border: m.month == 12 ? null : const Border(bottom: BorderSide(color: AppColors.track)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 52,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${m.month}월', style: const TextStyle(fontWeight: FontWeight.w800)),
+                        Text(m.ganzhi, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      m.text ?? fallbackLine(m.grade),
+                      style: TextStyle(height: 1.4, color: m.text == null ? AppColors.muted : AppColors.ink),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    children: [
+                      Text(
+                        '${m.total}',
+                        style: TextStyle(fontWeight: FontWeight.w800, color: gradeColor(m.grade)),
+                      ),
+                      GradeBadge(m.grade),
+                    ],
+                  ),
+                ],
+              ),
             ),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SizedBox(
-                width: 52,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${m.month}월', style: const TextStyle(fontWeight: FontWeight.w800)),
-                  Text(m.ganzhi, style: const TextStyle(fontSize: 11, color: Colors.black54)),
-                ]),
-              ),
-              Expanded(
-                child: Text(m.text ?? fallbackLine(m.grade),
-                    style: TextStyle(height: 1.4, color: m.text == null ? Colors.black54 : Colors.black87)),
-              ),
-              const SizedBox(width: 8),
-              Column(children: [
-                Text('${m.total}', style: TextStyle(fontWeight: FontWeight.w800, color: gradeColor(m.grade))),
-                GradeBadge(m.grade),
-              ]),
-            ]),
-          ),
-      ]),
+        ],
+      ),
     );
   }
 }
@@ -255,27 +284,34 @@ class _WeekStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final best = days.map((d) => d.total).reduce((a, b) => a > b ? a : b);
-    return Row(children: [
-      for (final d in days)
-        Expanded(
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 2),
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(
-              color: d.total == best ? AppColors.goldSoft : Colors.white,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: d.total == best ? AppColors.gold : const Color(0xFFE8E2D4)),
+    return Row(
+      children: [
+        for (final d in days)
+          Expanded(
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 2),
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(
+                color: d.total == best ? AppColors.goldSoft : Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: d.total == best ? AppColors.gold : AppColors.line),
+              ),
+              child: Column(
+                children: [
+                  Text(weekdayKo(d.date), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                  Text('${d.date.day}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${d.total}',
+                    style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.navy),
+                  ),
+                  Text(d.ganzhi, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+                ],
+              ),
             ),
-            child: Column(children: [
-              Text(weekdayKo(d.date), style: const TextStyle(fontSize: 12, color: Colors.black54)),
-              Text('${d.date.day}', style: const TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 4),
-              Text('${d.total}', style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.navy)),
-              Text(d.ganzhi, style: const TextStyle(fontSize: 11, color: Colors.black54)),
-            ]),
           ),
-        ),
-    ]);
+      ],
+    );
   }
 }
 

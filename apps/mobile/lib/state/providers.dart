@@ -50,11 +50,13 @@ String normalizeApiBaseUrl(String raw) {
 
 final apiBaseUrlProvider = NotifierProvider<ApiBaseUrlController, String>(ApiBaseUrlController.new);
 
-final apiProvider = Provider<Api>((ref) => Api(
-      ref.watch(apiBaseUrlProvider),
-      ref.watch(tokenStoreProvider),
-      onSignedOut: (reason) => ref.read(authProvider.notifier).markSignedOut(reason: reason),
-    ));
+final apiProvider = Provider<Api>(
+  (ref) => Api(
+    ref.watch(apiBaseUrlProvider),
+    ref.watch(tokenStoreProvider),
+    onSignedOut: (reason) => ref.read(authProvider.notifier).markSignedOut(reason: reason),
+  ),
+);
 
 enum AuthStatus { unknown, signedOut, signedIn }
 
@@ -88,14 +90,17 @@ class AuthController extends Notifier<AuthStatus> {
     required bool marketing,
     required bool aiTransfer,
   }) async {
-    await ref.read(apiProvider).signup(
-        email: email,
-        password: password,
-        birthDate: birthDate,
-        terms: terms,
-        privacy: privacy,
-        marketing: marketing,
-        aiTransfer: aiTransfer);
+    await ref
+        .read(apiProvider)
+        .signup(
+          email: email,
+          password: password,
+          birthDate: birthDate,
+          terms: terms,
+          privacy: privacy,
+          marketing: marketing,
+          aiTransfer: aiTransfer,
+        );
     _reset();
     state = AuthStatus.signedIn;
     unawaited(ref.read(pushControllerProvider).syncDevice());
@@ -222,8 +227,7 @@ class ProfilesController extends AsyncNotifier<List<Profile>> {
   }
 }
 
-final profilesProvider =
-    AsyncNotifierProvider<ProfilesController, List<Profile>>(ProfilesController.new);
+final profilesProvider = AsyncNotifierProvider<ProfilesController, List<Profile>>(ProfilesController.new);
 
 /// 홈 위쪽 칩에서 고른 프로필. 고르지 않았으면 첫 번째(대개 본인).
 class SelectedProfileId extends Notifier<String?> {
@@ -232,8 +236,7 @@ class SelectedProfileId extends Notifier<String?> {
   void select(String id) => state = id;
 }
 
-final selectedProfileIdProvider =
-    NotifierProvider<SelectedProfileId, String?>(SelectedProfileId.new);
+final selectedProfileIdProvider = NotifierProvider<SelectedProfileId, String?>(SelectedProfileId.new);
 
 final selectedProfileProvider = Provider<Profile?>((ref) {
   final list = ref.watch(profilesProvider).value;
@@ -243,17 +246,20 @@ final selectedProfileProvider = Provider<Profile?>((ref) {
 });
 
 final sajuProvider = FutureProvider.family<SajuResult, String>(
-    (ref, profileId) => ref.read(apiProvider).saju(profileId));
+  (ref, profileId) => ref.read(apiProvider).saju(profileId),
+);
 
 typedef FortuneQuery = ({String profileId, Period period, DateTime date});
 
 final fortuneProvider = FutureProvider.family<Fortune, FortuneQuery>(
-    (ref, q) => ref.read(apiProvider).fortune(q.profileId, q.period, q.date));
+  (ref, q) => ref.read(apiProvider).fortune(q.profileId, q.period, q.date),
+);
 
 typedef TojeongQuery = ({String profileId, int year});
 
 final tojeongProvider = FutureProvider.family<Tojeong, TojeongQuery>(
-    (ref, q) => ref.read(apiProvider).tojeong(q.profileId, q.year));
+  (ref, q) => ref.read(apiProvider).tojeong(q.profileId, q.year),
+);
 
 final zodiacProvider = FutureProvider.family<Zodiac, DateTime>((ref, d) => ref.read(apiProvider).zodiac(d));
 
@@ -262,12 +268,14 @@ final tarotTodayProvider = FutureProvider<TarotResult>((ref) => ref.read(apiProv
 typedef DreamQuery = ({String q, String? category});
 
 final dreamsProvider = FutureProvider.family<DreamResult, DreamQuery>(
-    (ref, q) => ref.read(apiProvider).dreams(q: q.q, category: q.category));
+  (ref, q) => ref.read(apiProvider).dreams(q: q.q, category: q.category),
+);
 
 final compatListProvider = FutureProvider<List<CompatBrief>>((ref) => ref.read(apiProvider).compatibilityList());
 
-final compatProvider =
-    FutureProvider.family<Compatibility, String>((ref, id) => ref.read(apiProvider).compatibility(id));
+final compatProvider = FutureProvider.family<Compatibility, String>(
+  (ref, id) => ref.read(apiProvider).compatibility(id),
+);
 
 final savedListProvider = FutureProvider<List<SavedBrief>>((ref) => ref.read(apiProvider).savedList());
 
@@ -287,8 +295,7 @@ final sharedPrefsProvider = Provider<SharedPreferences>((ref) => throw Unimpleme
 /// 온보딩을 본 적 있는지(기기 저장)
 bool onboardingSeen(Ref ref) => ref.read(sharedPrefsProvider).getBool('onboarding_seen') ?? false;
 
-Future<void> markOnboardingSeen(WidgetRef ref) =>
-    ref.read(sharedPrefsProvider).setBool('onboarding_seen', true);
+Future<void> markOnboardingSeen(WidgetRef ref) => ref.read(sharedPrefsProvider).setBool('onboarding_seen', true);
 
 /// 한국 날짜 기준 오늘(서버도 한국 날짜로 운세를 계산한다)
 DateTime todayKst() {

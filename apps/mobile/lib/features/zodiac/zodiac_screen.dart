@@ -47,35 +47,47 @@ class _ZodiacScreenState extends ConsumerState<ZodiacScreen> {
           ),
         ),
       ),
-      body: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 32), children: [
-        Row(children: [
-          IconButton(
-              tooltip: '전날',
-              icon: const Icon(Icons.chevron_left),
-              onPressed: () => setState(() => _date = _date.subtract(const Duration(days: 1)))),
-          Expanded(
-            child: Column(children: [
-              Text('${_date.month}월 ${_date.day}일 ${weekdayKo(_date)}요일',
-                  textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              if (_date != today)
-                TextButton(
-                  style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                  onPressed: () => setState(() => _date = today),
-                  child: const Text('오늘로'),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+        children: [
+          Row(
+            children: [
+              IconButton(
+                tooltip: '전날',
+                icon: const Icon(Icons.chevron_left),
+                onPressed: () => setState(() => _date = _date.subtract(const Duration(days: 1))),
+              ),
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(
+                      '${_date.month}월 ${_date.day}일 ${weekdayKo(_date)}요일',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                    ),
+                    if (_date != today)
+                      TextButton(
+                        style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                        onPressed: () => setState(() => _date = today),
+                        child: const Text('오늘로'),
+                      ),
+                  ],
                 ),
-            ]),
+              ),
+              IconButton(
+                tooltip: '다음날',
+                icon: const Icon(Icons.chevron_right),
+                onPressed: () => setState(() => _date = _date.add(const Duration(days: 1))),
+              ),
+            ],
           ),
-          IconButton(
-              tooltip: '다음날',
-              icon: const Icon(Icons.chevron_right),
-              onPressed: () => setState(() => _date = _date.add(const Duration(days: 1)))),
-        ]),
-        switch (ref.watch(zodiacProvider(_date))) {
-          AsyncData(:final value) => _ZodiacList(z: value, stars: _stars, mine: _stars ? myStar : myTti),
-          AsyncError(:final error) => ErrorView(error, onRetry: () => ref.invalidate(zodiacProvider(_date))),
-          _ => const Loading(),
-        },
-      ]),
+          switch (ref.watch(zodiacProvider(_date))) {
+            AsyncData(:final value) => _ZodiacList(z: value, stars: _stars, mine: _stars ? myStar : myTti),
+            AsyncError(:final error) => ErrorView(error, onRetry: () => ref.invalidate(zodiacProvider(_date))),
+            _ => const Loading(),
+          },
+        ],
+      ),
     );
   }
 }
@@ -90,39 +102,56 @@ class _ZodiacList extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = stars ? z.stars : z.tti;
     final ordered = [...items.where((i) => i.code == mine), ...items.where((i) => i.code != mine)];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(stars ? '오늘 달은 ${z.moonSign}에 있어요' : '오늘은 ${z.dayGanzhi}일이에요',
-          style: const TextStyle(color: Colors.black54)),
-      const SizedBox(height: 8),
-      for (final i in ordered)
-        Card(
-          key: Key('zodiac_${i.code}'),
-          shape: i.code == mine
-              ? RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16), side: const BorderSide(color: AppColors.gold, width: 2))
-              : null,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Text(i.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                if (i.code == mine) ...[
-                  const SizedBox(width: 6),
-                  const Text('나', style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800)),
-                ],
-                const Spacer(),
-                GradeBadge(i.grade),
-              ]),
-              const SizedBox(height: 6),
-              Text(i.text ?? fallbackLine(i.grade),
-                  style: TextStyle(height: 1.45, color: i.text == null ? Colors.black54 : Colors.black87)),
-            ]),
-          ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          stars ? '오늘 달은 ${z.moonSign}에 있어요' : '오늘은 ${z.dayGanzhi}일이에요',
+          style: const TextStyle(color: AppColors.muted),
         ),
-      const SizedBox(height: 6),
-      Text(z.notice, style: const TextStyle(fontSize: 12, color: Colors.black54)),
-      const SizedBox(height: 8),
-      DisclaimerBanner(text: z.disclaimer),
-    ]);
+        const SizedBox(height: 8),
+        for (final i in ordered)
+          Card(
+            key: Key('zodiac_${i.code}'),
+            shape: i.code == mine
+                ? RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(color: AppColors.gold, width: 2),
+                  )
+                : null,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(i.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                      if (i.code == mine) ...[
+                        const SizedBox(width: 6),
+                        const Text(
+                          '나',
+                          style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800),
+                        ),
+                      ],
+                      const Spacer(),
+                      GradeBadge(i.grade),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    i.text ?? fallbackLine(i.grade),
+                    style: TextStyle(height: 1.45, color: i.text == null ? AppColors.muted : AppColors.ink),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: 6),
+        Text(z.notice, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+        const SizedBox(height: 8),
+        DisclaimerBanner(text: z.disclaimer),
+      ],
+    );
   }
 }

@@ -61,12 +61,12 @@ class ShareContent {
   }
 
   factory ShareContent.tarot(TarotCard card) => ShareContent(
-        title: '오늘의 타로',
-        subtitle: card.reversed ? '역방향' : '정방향',
-        big: card.name,
-        lines: [ShareLine('풀이', null, card.text ?? '이 카드의 풀이는 준비 중이에요.')],
-        shareText: '오늘의 타로: ${card.name}${card.reversed ? ' (역방향)' : ''}',
-      );
+    title: '오늘의 타로',
+    subtitle: card.reversed ? '역방향' : '정방향',
+    big: card.name,
+    lines: [ShareLine('풀이', null, card.text ?? '이 카드의 풀이는 준비 중이에요.')],
+    shareText: '오늘의 타로: ${card.name}${card.reversed ? ' (역방향)' : ''}',
+  );
 }
 
 class ShareLine {
@@ -78,12 +78,16 @@ class ShareLine {
 /// 이미지 보내기. 테스트에서는 바꿔 끼워 보낸 내용을 확인한다.
 typedef ImageSharer = Future<void> Function(Uint8List png, String text);
 
-final imageSharerProvider = Provider<ImageSharer>((ref) => (png, text) async {
-      await SharePlus.instance.share(ShareParams(
+final imageSharerProvider = Provider<ImageSharer>(
+  (ref) => (png, text) async {
+    await SharePlus.instance.share(
+      ShareParams(
         text: text,
         files: [XFile.fromData(png, mimeType: 'image/png', name: 'saju_${DateTime.now().millisecondsSinceEpoch}.png')],
-      ));
-    });
+      ),
+    );
+  },
+);
 
 /// 공유할 그림 미리 보기 → '이미지로 보내기'
 class SharePreviewScreen extends ConsumerStatefulWidget {
@@ -117,21 +121,32 @@ class _SharePreviewScreenState extends ConsumerState<SharePreviewScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('공유하기')),
-        body: ListView(padding: const EdgeInsets.all(20), children: [
-          Center(child: RepaintBoundary(key: _boundary, child: ShareCardView(c: widget.content))),
-          const SizedBox(height: 20),
-          FilledButton.icon(
-            key: const Key('share_send'),
-            onPressed: _busy ? null : _share,
-            icon: const Icon(Icons.ios_share),
-            label: const Text('이미지로 보내기'),
+    appBar: AppBar(title: const Text('공유하기')),
+    body: ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        Center(
+          child: RepaintBoundary(
+            key: _boundary,
+            child: ShareCardView(c: widget.content),
           ),
-          const SizedBox(height: 8),
-          const Text('카카오톡, 문자, 인스타그램 등 원하는 곳을 고를 수 있어요. 생년월일은 그림에 들어가지 않아요.',
-              textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
-        ]),
-      );
+        ),
+        const SizedBox(height: 20),
+        FilledButton.icon(
+          key: const Key('share_send'),
+          onPressed: _busy ? null : _share,
+          icon: const Icon(Icons.ios_share),
+          label: const Text('이미지로 보내기'),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          '카카오톡, 문자, 인스타그램 등 원하는 곳을 고를 수 있어요. 생년월일은 그림에 들어가지 않아요.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12, color: AppColors.muted),
+        ),
+      ],
+    ),
+  );
 }
 
 /// 공유 그림(가로 360 기준, 3배로 저장 → 1080px)
@@ -141,47 +156,71 @@ class ShareCardView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: 360,
-        padding: const EdgeInsets.fromLTRB(24, 26, 24, 18),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-              begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [AppColors.navy, AppColors.navyLight]),
-          borderRadius: BorderRadius.circular(20),
+    width: 360,
+    padding: const EdgeInsets.fromLTRB(24, 26, 24, 18),
+    decoration: BoxDecoration(gradient: AppColors.deepGradient, borderRadius: BorderRadius.circular(20)),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          c.title,
+          style: const TextStyle(color: AppColors.onDeepAccent, fontWeight: FontWeight.w800, fontSize: 18),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          Text(c.title, style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800, fontSize: 18)),
-          const SizedBox(height: 2),
-          Text(c.subtitle, style: const TextStyle(color: Colors.white70)),
-          const SizedBox(height: 18),
-          Center(
-            child: Text(c.big,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.w800, fontSize: c.big.length > 4 ? 30 : 56, height: 1.1)),
+        const SizedBox(height: 2),
+        Text(c.subtitle, style: const TextStyle(color: Colors.white70)),
+        const SizedBox(height: 18),
+        Center(
+          child: Text(
+            c.big,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: c.big.length > 4 ? 30 : 56,
+              height: 1.1,
+            ),
           ),
-          if (c.bigCaption != null || c.grade != null)
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        ),
+        if (c.bigCaption != null || c.grade != null)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
               if (c.bigCaption != null) Text(c.bigCaption!, style: const TextStyle(color: Colors.white70)),
               if (c.grade != null) ...[const SizedBox(width: 6), GradeBadge(c.grade!)],
-            ]),
-          const SizedBox(height: 16),
-          for (final l in c.lines)
-            Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Text(l.label, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy)),
-                  const Spacer(),
-                  if (l.grade != null) GradeBadge(l.grade!),
-                ]),
+            ],
+          ),
+        const SizedBox(height: 16),
+        for (final l in c.lines)
+          Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      l.label,
+                      style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy),
+                    ),
+                    const Spacer(),
+                    if (l.grade != null) GradeBadge(l.grade!),
+                  ],
+                ),
                 const SizedBox(height: 4),
                 Text(l.text, style: const TextStyle(height: 1.4, fontSize: 13)),
-              ]),
+              ],
             ),
-          const SizedBox(height: 6),
-          const Text('사주 · 참고용 운세', textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, fontSize: 11)),
-        ]),
-      );
+          ),
+        const SizedBox(height: 6),
+        const Text(
+          '사주 · 참고용 운세',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Colors.white54, fontSize: 11),
+        ),
+      ],
+    ),
+  );
 }

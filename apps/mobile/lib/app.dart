@@ -59,7 +59,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/signup', builder: (_, _) => const SignupScreen()),
       GoRoute(path: '/server', builder: (_, _) => const ServerAddressScreen()),
-      GoRoute(path: '/terms/:kind', builder: (_, s) => TermsScreen(kind: s.pathParameters['kind']!)),
+      GoRoute(
+        path: '/terms/:kind',
+        builder: (_, s) => TermsScreen(kind: s.pathParameters['kind']!),
+      ),
       GoRoute(
         path: '/profile/new',
         builder: (_, s) => ProfileFormScreen(
@@ -77,79 +80,99 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/tojeong',
         builder: (_, s) => TojeongScreen(year: int.tryParse(s.uri.queryParameters['year'] ?? '')),
       ),
-      GoRoute(path: '/profile/:id/edit', builder: (_, s) => ProfileFormScreen(editId: s.pathParameters['id'])),
+      GoRoute(
+        path: '/profile/:id/edit',
+        builder: (_, s) => ProfileFormScreen(editId: s.pathParameters['id']),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => _TabShell(shell: shell),
         branches: [
-          StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: '/saju',
-              builder: (_, s) => SajuScreen(welcome: s.uri.queryParameters['welcome'] == '1'),
-              routes: [
-                GoRoute(path: 'detail', parentNavigatorKey: _rootKey, builder: (_, _) => const SajuDetailScreen()),
-                GoRoute(path: 'daeun', parentNavigatorKey: _rootKey, builder: (_, _) => const DaeunScreen()),
-              ],
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: '/fortune',
-              builder: (_, s) {
-                final q = s.uri.queryParameters;
-                return FortuneScreen(
-                  key: ValueKey(s.uri.query),
-                  field: q['field'],
-                  period: q['period'] == 'year' ? Period.year : null,
-                  date: DateTime.tryParse(q['date'] ?? ''),
-                );
-              },
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: '/compat',
-              builder: (_, _) => const CompatScreen(),
-              routes: [
-                GoRoute(
-                  path: ':id',
-                  parentNavigatorKey: _rootKey,
-                  builder: (_, s) => CompatResultScreen(id: s.pathParameters['id']!),
-                ),
-              ],
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: '/my',
-              builder: (_, _) => const MyScreen(),
-              routes: [
-                GoRoute(path: 'profiles', parentNavigatorKey: _rootKey, builder: (_, _) => const ProfilesScreen()),
-                GoRoute(path: 'settings', parentNavigatorKey: _rootKey, builder: (_, _) => const SettingsScreen()),
-                GoRoute(
-                    path: 'notifications', parentNavigatorKey: _rootKey, builder: (_, _) => const NotificationScreen()),
-                GoRoute(path: 'notices', parentNavigatorKey: _rootKey, builder: (_, _) => const NoticesScreen()),
-                GoRoute(path: 'support', parentNavigatorKey: _rootKey, builder: (_, _) => const SupportScreen()),
-                GoRoute(
-                    path: 'support/inquiries', parentNavigatorKey: _rootKey, builder: (_, _) => const InquiriesScreen()),
-                GoRoute(
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/saju',
+                builder: (_, s) => SajuScreen(welcome: s.uri.queryParameters['welcome'] == '1'),
+                routes: [
+                  GoRoute(path: 'detail', parentNavigatorKey: _rootKey, builder: (_, _) => const SajuDetailScreen()),
+                  GoRoute(path: 'daeun', parentNavigatorKey: _rootKey, builder: (_, _) => const DaeunScreen()),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/fortune',
+                builder: (_, s) {
+                  final q = s.uri.queryParameters;
+                  return FortuneScreen(
+                    key: ValueKey(s.uri.query),
+                    field: q['field'],
+                    period: q['period'] == 'year' ? Period.year : null,
+                    date: DateTime.tryParse(q['date'] ?? ''),
+                  );
+                },
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/compat',
+                builder: (_, _) => const CompatScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    parentNavigatorKey: _rootKey,
+                    builder: (_, s) => CompatResultScreen(id: s.pathParameters['id']!),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/my',
+                builder: (_, _) => const MyScreen(),
+                routes: [
+                  GoRoute(path: 'profiles', parentNavigatorKey: _rootKey, builder: (_, _) => const ProfilesScreen()),
+                  GoRoute(path: 'settings', parentNavigatorKey: _rootKey, builder: (_, _) => const SettingsScreen()),
+                  GoRoute(
+                    path: 'notifications',
+                    parentNavigatorKey: _rootKey,
+                    builder: (_, _) => const NotificationScreen(),
+                  ),
+                  GoRoute(path: 'notices', parentNavigatorKey: _rootKey, builder: (_, _) => const NoticesScreen()),
+                  GoRoute(path: 'support', parentNavigatorKey: _rootKey, builder: (_, _) => const SupportScreen()),
+                  GoRoute(
+                    path: 'support/inquiries',
+                    parentNavigatorKey: _rootKey,
+                    builder: (_, _) => const InquiriesScreen(),
+                  ),
+                  GoRoute(
                     path: 'support/inquiries/new',
                     parentNavigatorKey: _rootKey,
-                    builder: (_, _) => const InquiryFormScreen()),
-                GoRoute(
-                  path: 'support/inquiries/:id',
-                  parentNavigatorKey: _rootKey,
-                  builder: (_, s) => InquiryDetailScreen(id: int.parse(s.pathParameters['id']!)),
-                ),
-                GoRoute(path: 'saved', parentNavigatorKey: _rootKey, builder: (_, _) => const SavedListScreen()),
-                GoRoute(
-                  path: 'saved/:id',
-                  parentNavigatorKey: _rootKey,
-                  builder: (_, s) => SavedDetailScreen(id: s.pathParameters['id']!),
-                ),
-              ],
-            ),
-          ]),
+                    builder: (_, _) => const InquiryFormScreen(),
+                  ),
+                  GoRoute(
+                    path: 'support/inquiries/:id',
+                    parentNavigatorKey: _rootKey,
+                    builder: (_, s) => InquiryDetailScreen(id: int.parse(s.pathParameters['id']!)),
+                  ),
+                  GoRoute(path: 'saved', parentNavigatorKey: _rootKey, builder: (_, _) => const SavedListScreen()),
+                  GoRoute(
+                    path: 'saved/:id',
+                    parentNavigatorKey: _rootKey,
+                    builder: (_, s) => SavedDetailScreen(id: s.pathParameters['id']!),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ],
       ),
     ],
@@ -168,19 +191,19 @@ class _TabShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: shell,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: shell.currentIndex,
-          onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: '홈'),
-            NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view), label: '사주'),
-            NavigationDestination(icon: Icon(Icons.wb_sunny_outlined), selectedIcon: Icon(Icons.wb_sunny), label: '운세'),
-            NavigationDestination(icon: Icon(Icons.favorite_border), selectedIcon: Icon(Icons.favorite), label: '궁합'),
-            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: '마이'),
-          ],
-        ),
-      );
+    body: shell,
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: shell.currentIndex,
+      onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+      destinations: const [
+        NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: '홈'),
+        NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view), label: '사주'),
+        NavigationDestination(icon: Icon(Icons.wb_sunny_outlined), selectedIcon: Icon(Icons.wb_sunny), label: '운세'),
+        NavigationDestination(icon: Icon(Icons.favorite_border), selectedIcon: Icon(Icons.favorite), label: '궁합'),
+        NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: '마이'),
+      ],
+    ),
+  );
 }
 
 class SajuApp extends ConsumerWidget {
@@ -188,15 +211,12 @@ class SajuApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
-        title: '사주',
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(),
-        routerConfig: ref.watch(routerProvider),
-        locale: const Locale('ko', 'KR'),
-        supportedLocales: const [Locale('ko', 'KR')],
-        localizationsDelegates: const [
-          ...GlobalMaterialLocalizations.delegates,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-      );
+    title: '사주',
+    debugShowCheckedModeBanner: false,
+    theme: buildTheme(),
+    routerConfig: ref.watch(routerProvider),
+    locale: const Locale('ko', 'KR'),
+    supportedLocales: const [Locale('ko', 'KR')],
+    localizationsDelegates: const [...GlobalMaterialLocalizations.delegates, GlobalCupertinoLocalizations.delegate],
+  );
 }
