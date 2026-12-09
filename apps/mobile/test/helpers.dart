@@ -236,11 +236,15 @@ class FakePush implements PushService {
   FakePush({this.isAvailable = true, this.allow = true});
   final bool isAvailable;
   final bool allow;
+  int permissionAsks = 0;
 
   @override
   Future<bool> available() async => isAvailable;
   @override
-  Future<bool> requestPermission() async => allow;
+  Future<bool> requestPermission() async {
+    permissionAsks++;
+    return allow;
+  }
   @override
   Future<String?> token() async => isAvailable ? 'tok-1' : null;
   @override

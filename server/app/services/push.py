@@ -88,7 +88,8 @@ class FcmSender:
             "token": token,
             "notification": {"title": title, "body": body},
             "data": data or {},
-            "android": {"priority": "normal"},
+            # 화면에 보이는 알림이라 high 로 보낸다(절전 중에도 제때 뜨게)
+            "android": {"priority": "high"},
         }}
         req = urllib.request.Request(url, data=json.dumps(msg).encode(), method="POST", headers={
             "Authorization": f"Bearer {self._access_token()}", "Content-Type": "application/json"})

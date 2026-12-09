@@ -4,6 +4,7 @@
     python -m app.cli import-contents contents.csv    # category,key,body CSV 를 초안으로 넣기
     python -m app.cli send-morning [--dry-run]        # 지금 시각(한국)에 아침 알림을 켠 사람에게 보내기 (매시 cron)
     python -m app.cli test-push user@example.com      # 그 계정의 휴대폰으로 시험 알림 한 통
+    python -m app.cli push-status                     # 알림 키·알림 켠 계정·휴대폰·마지막 보낸 날
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ from __future__ import annotations
 import csv
 import sys
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from .db import get_db
 from .models import Content, User
@@ -108,11 +109,40 @@ def send_morning(dry_run: bool = False, hour: int | None = None) -> int:
             people += 1
             continue
         n = _send_to_user(db, sender, u, *msg)
-        u.morning_sent_on = today
+        if n:  # 한 대도 못 받았으면 다음 시간에 다시 해 본다
+            u.morning_sent_on = today
         db.commit()
         people += 1 if n else 0
         devices += n
-    print(f"아침 알림: {people}명, 휴대폰 {devices}대")
+    now_kst = datetime.now(timezone.utc) + timedelta(hours=9)
+    print(f"{now_kst:%Y-%m-%d %H:%M} 아침 알림: 대상 {len(users)}명, 보냄 {people}명, 휴대폰 {devices}대")
+    return 0
+
+
+def push_status() -> int:
+    """알림이 안 올 때 살펴볼 것들을 한 번에 보여 준다."""
+    from datetime import datetime, timedelta, timezone
+    from pathlib import Path
+
+    from .models import DeviceToken
+    from .services import push
+    from .services.fortune import today_kst
+
+    problem = push.key_problem()
+    print("Firebase 키:", "정상" if problem is None else problem)
+    print("지금 한국 시각:", f"{datetime.now(timezone.utc) + timedelta(hours=9):%Y-%m-%d %H:%M}", "/ 오늘:", today_kst())
+    db = next(get_db())
+    users = list(db.scalars(select(User).where(User.morning_push.is_(True))))
+    print(f"아침 알림을 켠 계정: {len(users)}명")
+    for u in users:
+        n = len(list(db.scalars(select(DeviceToken.id).where(DeviceToken.user_id == u.id))))
+        print(f"  {u.email}  {u.push_hour}시  휴대폰 {n}대  마지막으로 보낸 날 {u.morning_sent_on or '없음'}"
+              + ("  (탈퇴)" if u.status != "active" else ""))
+    off = db.scalar(select(func.count()).select_from(DeviceToken).where(
+        DeviceToken.user_id.not_in(select(User.id).where(User.morning_push.is_(True)))))
+    print(f"휴대폰은 등록됐지만 알림을 안 켠 계정의 휴대폰: {off}대")
+    if not Path("/etc/cron.d").exists():
+        print("(예약 확인은 서버에서: cat /etc/cron.d/saju-morning, 기록: tail /var/log/saju-morning.log)")
     return 0
 
 
@@ -138,6 +168,8 @@ def test_push(email: str) -> int:
 def main(argv: list[str]) -> int:
     if argv and argv[0] == "send-morning":
         return send_morning(dry_run="--dry-run" in argv[1:])
+    if argv == ["push-status"]:
+        return push_status()
     if len(argv) == 2 and argv[0] == "test-push":
         return test_push(argv[1])
     if len(argv) == 2 and argv[0] == "make-admin":
