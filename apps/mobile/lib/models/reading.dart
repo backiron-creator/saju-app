@@ -122,6 +122,7 @@ class SajuReading {
     required this.gongmang,
     required this.stages,
     this.positions = const [],
+    this.fun,
     required this.daeunDirection,
     required this.daeunStartAge,
     required this.daeun,
@@ -152,6 +153,7 @@ class SajuReading {
   final List<String> gongmang;
   final List<ReadingStage> stages;
   final List<ReadingPosition> positions;
+  final ReadingFun? fun;
   final String? daeunDirection;
   final int? daeunStartAge;
   final List<ReadingFlow> daeun, years;
@@ -236,12 +238,50 @@ class SajuReading {
             ),
           )
           .toList(),
+      fun: j['fun'] == null ? null : ReadingFun.fromJson(_m(j['fun'])),
       daeunDirection: _s(du['direction']),
       daeunStartAge: (du['start_age'] as num?)?.toInt(),
       daeun: _l(du['items']).map((e) => ReadingFlow.fromJson(e, isYear: false)).toList(),
       years: years.map((e) => ReadingFlow.fromJson(e, isYear: true, thisYear: thisYear)).toList(),
       notice: j['notice'] as String,
       disclaimer: j['disclaimer'] as String,
+    );
+  }
+}
+
+/// 재미로 보는 사주: 일주 캐릭터, 잘 맞는 띠·조심할 띠, 기운을 채우는 음식
+class ReadingFun {
+  const ReadingFun({
+    required this.name,
+    required this.dayPillar,
+    required this.characterText,
+    required this.goodAnimals,
+    required this.badAnimals,
+    required this.goodPerson,
+    required this.badPerson,
+    required this.yongFood,
+    required this.heeFood,
+    required this.giFood,
+    required this.foodNote,
+  });
+  final String name, dayPillar, characterText, goodPerson, badPerson, foodNote;
+  final List<String> goodAnimals, badAnimals;
+  final Map<String, dynamic> yongFood, heeFood, giFood; // element_ko, taste, tone, foods[], menu[], plain
+
+  factory ReadingFun.fromJson(Map<String, dynamic> j) {
+    final c = _m(j['character']), m = _m(j['match']), f = _m(j['food']);
+    return ReadingFun(
+      name: c['name'] as String,
+      dayPillar: c['day_pillar'] as String,
+      characterText: c['text'] as String,
+      goodAnimals: (m['good'] as List).cast<String>(),
+      badAnimals: (m['bad'] as List).cast<String>(),
+      goodPerson: m['good_person'] as String,
+      badPerson: m['bad_person'] as String,
+      yongFood: _m(f['yong']),
+      heeFood: _m(f['hee']),
+      giFood: _m(f['gi']),
+      foodNote: f['note'] as String,
     );
   }
 }

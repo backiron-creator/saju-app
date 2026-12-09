@@ -47,6 +47,10 @@ def test_known_case():
     assert [x["key"] for x in r["positions"]] == [
         "saju_pos:연간:비견", "saju_pos:연지:정관", "saju_pos:월간:겁재", "saju_pos:월지:편관",
         "saju_pos:일지:편인", "saju_pos:시간:상관", "saju_pos:시지:정인"]
+    f = r["fun"]
+    assert f["character"]["name"] == "결단력 있는 용" and f["character"]["day_pillar"] == "경진"
+    assert f["match"]["good"] == ["원숭이띠", "닭띠", "쥐띠"] and f["match"]["bad"] == ["개띠", "돼지띠"]  # 진: 신자진·진유합 / 진술충·진해원진
+    assert f["food"]["yong"]["taste"] == "쓴맛" and f["food"]["gi"]["element_ko"] == "수"
     # 쉬운 설명: 7세 대운은 성장기(가운데 12세), 67세 대운은 노년, 2026년(36세)은 어른
     assert d[0]["easy_key"] == "saju_easy:성장기:식신" and d[6]["easy_key"] == "saju_easy:노년:편인"
     assert r["years"][0]["easy_key"] == "saju_easy:어른:편관"

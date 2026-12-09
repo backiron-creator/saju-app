@@ -232,6 +232,7 @@ class ReadingSections extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         for (final s in r.stages) ...[_StageCard(s: s), const SizedBox(height: 10)],
+        if (r.fun != null) ...[const SectionTitle('재미로 보는 내 사주'), FunCards(f: r.fun!)],
         const SizedBox(height: 6),
         Text(r.notice, style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.5)),
       ],
@@ -712,4 +713,128 @@ class LuckTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       luck == 'good' ? const _Badge('용신운', color: AppColors.high) : const _Badge('기신운', color: AppColors.low);
+}
+
+/// 일주 캐릭터, 잘 맞는 띠·조심할 띠, 기운을 채우는 음식
+class FunCards extends StatelessWidget {
+  const FunCards({super.key, required this.f, this.today});
+  final ReadingFun f;
+  final DateTime? today;
+
+  Widget _tags(List items) => Wrap(
+    spacing: 6,
+    runSpacing: 6,
+    children: [
+      for (final t in items)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: AppColors.paper,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Text('$t', style: const TextStyle(fontSize: 13)),
+        ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final d = today ?? DateTime.now();
+    final menus = [...(f.yongFood['menu'] as List), ...(f.heeFood['menu'] as List)];
+    final menu = menus[(d.year * 372 + d.month * 31 + d.day) % menus.length];
+    String food(Map<String, dynamic> x) =>
+        '${x['element_ko']}(${elementHanja[_elKey[x['element_ko']]]}) · ${x['taste']}·${x['tone']} 음식';
+    return Column(
+      key: const Key('reading_fun'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SoftCard(
+          gradient: AppColors.heroGradient,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('나의 일주 캐릭터', style: TextStyle(fontSize: 12, color: AppColors.navyLight)),
+              const SizedBox(height: 4),
+              Text(f.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+              Text(
+                '${f.dayPillar}(${ganzhiHanja(f.dayPillar)}) 일주',
+                style: const TextStyle(fontSize: 12, color: AppColors.navyLight),
+              ),
+              const SizedBox(height: 10),
+              _Para(f.characterText),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        SoftCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _Badge('잘 맞는 사람', color: AppColors.high),
+              const SizedBox(height: 8),
+              Text(f.goodAnimals.join(' · '), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              const _Para('내 일지와 어울리는(합·삼합) 띠예요. 만나면 손발이 잘 맞고 편안해요.'),
+              const SizedBox(height: 4),
+              _Para(f.goodPerson),
+              const SizedBox(height: 14),
+              const _Badge('조금 신경 쓰면 좋은 사람', color: AppColors.low),
+              const SizedBox(height: 8),
+              Text(f.badAnimals.join(' · '), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              const _Para('부딪히거나(충) 괜한 서운함(원진)이 생기기 쉬운 띠예요. 피하라는 뜻이 아니라 말과 마음을 조금 더 챙기면 좋아요.'),
+              const SizedBox(height: 4),
+              _Para(f.badPerson),
+              const SizedBox(height: 8),
+              const Text(
+                '띠 궁합은 참고예요. 두 사람을 제대로 보려면 궁합 탭에서 함께 보세요.',
+                style: TextStyle(fontSize: 12, color: AppColors.muted),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        SoftCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _Badge('기운을 채워 주는 음식'),
+              const SizedBox(height: 8),
+              Text(food(f.yongFood), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              const SizedBox(height: 4),
+              _Para(f.yongFood['plain'] as String),
+              const SizedBox(height: 8),
+              _tags(f.yongFood['foods'] as List),
+              const SizedBox(height: 12),
+              Text('함께하면 좋은 ${food(f.heeFood)}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+              const SizedBox(height: 8),
+              _tags(f.heeFood['foods'] as List),
+              const SizedBox(height: 12),
+              _Para('${food(f.giFood)}은 지금 나에게 덜 필요한 기운이라 몰아서 먹기보다 적당히 즐기면 좋아요.'),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(12)),
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      const TextSpan(
+                        text: '오늘의 추천 메뉴  ',
+                        style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.accentDeep),
+                      ),
+                      TextSpan(text: '$menu 어때요? 날마다 바뀌어요.'),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(f.foodNote, style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.5)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }

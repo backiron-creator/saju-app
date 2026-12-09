@@ -374,6 +374,7 @@ def compute(result: dict, age_now: float | None = None, this_year: int | None = 
         "gongmang": gong,
         "stages": stages,
         "positions": positions(result),
+        "fun": fun(result, gods),
         "daeun": {"direction": info.get("direction"), "start_age": info.get("start_age"), "items": daeun},
         "years": years,
     }
@@ -395,3 +396,54 @@ def all_keys(r: dict) -> list[str]:
                 walk(v)
     walk(r)
     return out
+
+
+# ---- 재미 항목: 일주 캐릭터, 잘 맞는 띠·조심할 띠, 기운을 채우는 음식 (참고·재미용) ----
+STEM_ADJ = {"갑": "곧게 뻗는", "을": "부드럽고 끈질긴", "병": "밝게 타오르는", "정": "따뜻하고 섬세한", "무": "묵직하고 든든한",
+            "기": "실속 있고 성실한", "경": "결단력 있는", "신": "예리하고 세련된", "임": "지혜롭고 자유로운", "계": "감성적이고 직관적인"}
+ANIMALS = ["쥐", "소", "호랑이", "토끼", "용", "뱀", "말", "양", "원숭이", "닭", "개", "돼지"]
+BRANCH_TRAIT = ["재치 있고 눈치 빠르며 사람을 잘 사귀는", "묵묵하고 성실하며 참을성이 강한", "앞장서기 좋아하고 활동적인",
+                "온화하고 섬세하며 감각이 좋은", "꿈이 크고 상상력이 풍부한", "치밀하고 지적이며 눈썰미가 좋은",
+                "밝고 활발하며 자유로운", "따뜻하고 배려심 깊으며 예술 감각이 있는", "영리하고 재주가 많으며 순발력이 좋은",
+                "꼼꼼하고 깔끔하며 미적 감각이 있는", "의리 있고 정직하며 책임감이 강한", "순수하고 마음이 넓은"]
+EL_PERSON = ["추진력 있고 늘 성장하려는", "밝고 열정적인", "듬직하고 안정감 있는", "차분하고 결단력 있는", "지혜롭고 유연한"]
+EL_FOOD = [
+    {"taste": "신맛", "tone": "초록빛", "foods": ["샐러드·나물", "브로콜리·시금치", "유자차·레몬", "키위·매실"],
+     "menu": ["나물 듬뿍 비빔밥", "샐러드 볼", "시금치 된장국", "매실차 한 잔"],
+     "plain": "상큼하고 푸릇한 음식이 굳은 기운을 풀고 새 활력을 줘요."},
+    {"taste": "쓴맛", "tone": "붉은빛", "foods": ["토마토", "파프리카", "다크초콜릿", "구운 요리"],
+     "menu": ["토마토 파스타", "닭갈비", "쌈 채소와 제육", "구운 채소 한 접시"],
+     "plain": "따뜻하고 붉은 기운의 음식이 마음에 온기와 힘을 더해 줘요."},
+    {"taste": "단맛", "tone": "노란빛", "foods": ["단호박", "고구마", "옥수수", "대추차"],
+     "menu": ["단호박죽", "고구마 한 개", "대추차와 견과류", "계란찜 정식"],
+     "plain": "구수하고 든든한 음식이 흔들리는 마음에 안정감을 줘요."},
+    {"taste": "매운맛", "tone": "흰빛", "foods": ["무·배", "양파·마늘", "생강차", "흰살생선"],
+     "menu": ["배숙", "도라지 무침 정식", "대구탕", "양파 수프"],
+     "plain": "맑고 개운한 음식이 생각을 정리해 주고 숨을 편하게 해 줘요."},
+    {"taste": "짠맛", "tone": "검은빛", "foods": ["미역·다시마", "검은콩·흑임자", "김", "해산물"],
+     "menu": ["미역국", "검은콩 두유", "김밥", "해물 순두부"],
+     "plain": "바다의 기운을 담은 음식이 지친 몸에 촉촉한 쉼을 줘요."},
+]
+
+
+def fun(result: dict, gods: dict) -> dict:
+    p = _idx(result)
+    ds, db = p["day"]
+    stem = STEMS[ds]
+    harmony = next(b for b in range(12) if frozenset((db, b)) in SIX_HARMONY)
+    trio = [b for b in range(12) if b != db and SAMHAP_GROUP[b] == SAMHAP_GROUP[db]]
+    good = sorted({harmony, *trio}, key=lambda b: (b - db) % 12)
+    clash = (db + 6) % 12
+    wonjin = next(b for b in range(12) if frozenset((db, b)) in WONJIN)
+    u, h, g = gods["yong"], gods["hee"], gods["gi"]
+    return {
+        "character": {"name": f"{STEM_ADJ[stem]} {ANIMALS[db]}", "day_pillar": stem + BRANCHES[db],
+                      "animal": ANIMALS[db], "trait": BRANCH_TRAIT[db],
+                      "text": f"일지(배우자 자리)에 {ANIMALS[db]}({BRANCHES[db]})의 기운을 두어 {BRANCH_TRAIT[db]} 면이 더해져요."},
+        "match": {"good": [f"{ANIMALS[b]}띠" for b in good], "bad": [f"{ANIMALS[clash]}띠", f"{ANIMALS[wonjin]}띠"],
+                  "good_person": f"{EL_KO[u]}({EL_HANJA[u]}) 기운이 좋은 사람, {EL_PERSON[u]} 사람이 나의 빈 곳을 채워 줘요.",
+                  "bad_person": f"{EL_KO[g]}({EL_HANJA[g]}) 기운이 지나치게 강한 사람과는 쉽게 지칠 수 있어 서로 속도를 맞추면 좋아요."},
+        "food": {"yong": {"element_ko": EL_KO[u], **EL_FOOD[u]}, "hee": {"element_ko": EL_KO[h], **EL_FOOD[h]},
+                 "gi": {"element_ko": EL_KO[g], "taste": EL_FOOD[g]["taste"], "tone": EL_FOOD[g]["tone"]},
+                 "note": "오행과 다섯 맛(오미)을 짝지은 재미·참고용 추천이에요. 알레르기나 몸 상태가 먼저예요."},
+    }

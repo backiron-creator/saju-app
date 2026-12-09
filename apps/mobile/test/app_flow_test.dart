@@ -86,6 +86,9 @@ void main() {
     expect(find.text('괴강살'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('말년운'), 300, scrollable: list);
     expect(find.text('초년운'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('결단력 있는 용'), 300, scrollable: list);
+    expect(find.text('원숭이띠 · 닭띠 · 쥐띠'), findsOneWidget);
+    await tester.scrollUntilVisible(find.textContaining('오늘의 추천 메뉴'), 300, scrollable: list);
     await tester.scrollUntilVisible(find.text('대운'), 300, scrollable: list);
     await tester.drag(list, const Offset(0, -200)); // 아래 탭 막대에 가리지 않게
     await tester.pumpAndSettle();
