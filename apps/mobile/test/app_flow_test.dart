@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saju_app/app.dart';
+import 'package:saju_app/core/push.dart';
 import 'package:saju_app/core/social_login.dart';
 import 'package:saju_app/core/token_store.dart';
 import 'package:saju_app/features/invite/invite_screen.dart';
@@ -651,6 +652,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.calls, contains('redeem:STAR77'));
     expect(find.text('친구 초대 코드를 이미 넣었어요.'), findsOneWidget);
+  });
+
+  testWidgets('앱을 켜 둔 채 알림이 오면 위에 배너, 보기를 누르면 그 화면으로', (tester) async {
+    final push = FakePush();
+    await pumpApp(tester, push: push);
+    push.foreground.add(const ForegroundPush('새벽님의 오늘 운세', '83점, 차근차근 해 나가기 좋은 날', '/fortune'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('push_banner')), findsOneWidget);
+    expect(find.text('새벽님의 오늘 운세'), findsOneWidget);
+    await tester.tap(find.text('보기'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('push_banner')), findsNothing);
+    expect(find.text('총운'), findsWidgets); // 운세 탭
+
+    // 아무것도 안 누르면 8초 뒤 저절로 닫힌다
+    push.foreground.add(const ForegroundPush('알림', '내용', null));
+    await tester.pumpAndSettle();
+    expect(find.text('보기'), findsNothing); // 갈 화면이 없으면 '보기' 없음
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('push_banner')), findsNothing);
   });
 
   testWidgets('키 없는 빌드에는 간편 로그인 버튼이 없다', (tester) async {

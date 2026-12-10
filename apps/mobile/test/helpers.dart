@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -391,4 +392,8 @@ class FakePush implements PushService {
   Stream<String> get onOpenRoute => const Stream.empty();
   @override
   Future<String?> initialRoute() async => null;
+
+  final foreground = StreamController<ForegroundPush>.broadcast();
+  @override
+  Stream<ForegroundPush> get onForeground => foreground.stream;
 }
