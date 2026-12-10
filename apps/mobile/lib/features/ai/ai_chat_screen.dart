@@ -72,7 +72,7 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
   Future<void> _send(Profile p, AiStatus s, [String? preset]) async {
     final q = (preset ?? _input.text).trim();
     if (q.isEmpty || _pending != null) return;
-    if (s.price > 0 && s.balance < s.price) {
+    if (s.nextPrice > 0 && s.balance < s.nextPrice) {
       await _needPoints(s.price, s.balance);
       return;
     }
@@ -104,6 +104,8 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
       });
       if (e.code == 'NOT_ENOUGH_POINTS') {
         await _needPoints(s.price, s.balance);
+      } else if (e.code == 'AI_BUSY') {
+        await confirm(context, '오늘 상담이 마감됐어요', e.message, ok: '알겠어요');
       } else {
         showSnack(context, e);
       }
@@ -214,7 +216,8 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
           margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(color: AppColors.peach, borderRadius: BorderRadius.circular(10)),
-          child: const Text('운영자 시험 중: 아직 일반 회원에게는 보이지 않아요.', style: TextStyle(fontSize: 12)),
+          child: Text(s.mode == 'beta' ? '먼저 써 보는 시험 상담이에요. 편하게 써 보시고 느낀 점을 알려 주세요.'
+              : '운영자 시험 중: 아직 일반 회원에게는 보이지 않아요.', style: const TextStyle(fontSize: 12)),
         ),
       if (switched)
         Padding(
@@ -255,7 +258,11 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
       _InputBar(
         controller: _input,
         busy: _pending != null,
-        hint: s.price > 0 ? '질문 하나에 ${s.price}P · 지금 ${s.balance}P' : '궁금한 것을 적어 주세요',
+        hint: s.freeLeft > 0
+            ? '첫 질문은 무료예요 · 궁금한 것을 적어 주세요'
+            : s.price > 0
+                ? '질문 하나에 ${s.price}P · 지금 ${s.balance}P'
+                : '궁금한 것을 적어 주세요',
         limitText: s.dailyLimit > 0 ? '오늘 ${s.usedToday}/${s.dailyLimit}' : null,
         onSend: () => _send(p, s),
       ),

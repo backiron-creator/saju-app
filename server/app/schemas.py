@@ -644,8 +644,10 @@ class AdminWallet(BaseModel):
 class AiStatusOut(BaseModel):
     available: bool  # 이 계정에 상담 메뉴를 보여 줄지(공개 범위)
     ready: bool  # 서버에 AI 키가 있어 실제로 답할 수 있는지
-    mode: str  # off | admin | on
+    mode: str  # off | admin | beta | on
+    testing: bool  # 아직 모두에게 공개 전(운영자·시험 회원만)
     price: int  # 질문 하나에 드는 포인트
+    free_left: int  # 포인트 없이 물을 수 있는 남은 질문 수(첫 질문 무료)
     daily_limit: int
     used_today: int
     consent: bool  # 개인정보 국외 이전(AI 상담) 동의 여부
@@ -674,6 +676,7 @@ class AiAskOut(BaseModel):
     answer: AiMessageOut
     balance: int
     used_today: int
+    free_left: int = 0
 
 
 class AiChatBrief(BaseModel):
@@ -689,6 +692,9 @@ class AiChatOut(AiChatBrief):
 
 
 class AiSettingsIn(BaseModel):
-    mode: Literal["off", "admin", "on"] | None = None
+    mode: Literal["off", "admin", "beta", "on"] | None = None
     price: int | None = Field(default=None, ge=0, le=10000)
     daily_limit: int | None = Field(default=None, ge=0, le=1000)
+    free_questions: int | None = Field(default=None, ge=0, le=100)
+    total_daily_limit: int | None = Field(default=None, ge=0, le=100000)
+    testers: list[str] | None = None

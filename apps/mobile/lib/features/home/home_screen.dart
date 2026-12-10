@@ -366,7 +366,15 @@ class _AiCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(aiStatusProvider).value;
     final open = s != null && s.available && s.ready;
-    final badge = !open ? '곧 출시' : s.testing ? '시험 중' : s.price > 0 ? '질문 ${s.price}P' : '무료';
+    final badge = !open
+        ? '곧 출시'
+        : s.testing
+            ? '시험 중'
+            : s.freeLeft > 0
+                ? '첫 질문 무료'
+                : s.price > 0
+                    ? '질문 ${s.price}P'
+                    : '무료';
     return SoftCard(
       key: const Key('home_ai'),
       gradient: AppColors.deepGradient,
