@@ -1,1 +1,84 @@
-{"kind":"three","date":"2026-12-09","cards":[{"code":"wands09","name":"완드 9","arcana":"minor","suit":"wands","number":9,"reversed":true,"content_key":"tarot:wands09:rev","position":"past","position_label":"과거","text":"열정과 일에서 지쳐서 끝을 보기 전에 놓기 쉬워요. 쉬었다가 다시 이어 가세요."},{"code":"pentacles12","name":"펜타클 기사","arcana":"minor","suit":"pentacles","number":12,"reversed":false,"content_key":"tarot:pentacles12:up","position":"present","position_label":"현재","text":"돈과 생활에서 힘차게 밀고 나가는 때예요. 하고 싶은 일에 속도를 내 보세요."},{"code":"pentacles06","name":"펜타클 6","arcana":"minor","suit":"pentacles","number":6,"reversed":false,"content_key":"tarot:pentacles06:up","position":"future","position_label":"미래","text":"돈과 생활에서 도움과 인정이 따라오는 때예요. 받은 만큼 나누면 더 좋아져요."}],"notice":"카드 그림과 풀이는 이 앱이 새로 만든 것이에요. 타로는 생각을 정리하는 재미로 봐 주세요.","disclaimer":"운세는 참고용이며 전문 상담을 대신하지 않습니다."}
+{
+ "kind": "three",
+ "date": "2026-12-10",
+ "topic": "general",
+ "topic_label": "종합",
+ "spread_label": "세 장 · 과거 현재 미래",
+ "question": null,
+ "cards": [
+  {
+   "code": "swords08",
+   "name": "소드 8",
+   "arcana": "minor",
+   "suit": "swords",
+   "number": 8,
+   "reversed": false,
+   "content_key": "tarot:swords08:up",
+   "keywords": [
+    "스스로 묶임",
+    "답답함",
+    "막힌 느낌"
+   ],
+   "symbol": "눈을 가리고 칼 사이에 선 사람의 카드예요. 생각보다 묶음은 느슨해서, 눈을 뜨면 나갈 길이 보인다는 뜻이에요.",
+   "score": 80,
+   "position": "past",
+   "position_label": "과거",
+   "position_desc": "지나온 흐름을 보여 주는 자리예요.",
+   "topic_key": null,
+   "text": "생각과 판단에서 일이 빠르게 움직이는 때예요. 흐름을 타고 꾸준히 나아가세요.",
+   "topic_text": null
+  },
+  {
+   "code": "pentacles08",
+   "name": "펜타클 8",
+   "arcana": "minor",
+   "suit": "pentacles",
+   "number": 8,
+   "reversed": false,
+   "content_key": "tarot:pentacles08:up",
+   "keywords": [
+    "성실함",
+    "솜씨",
+    "배움"
+   ],
+   "symbol": "동전을 하나하나 정성껏 새기는 사람의 카드예요. 꾸준히 갈고닦은 실력이 쌓여 가는 성실함을 뜻해요.",
+   "score": 92,
+   "position": "present",
+   "position_label": "현재",
+   "position_desc": "지금 내 모습과 놓인 상황을 보여 주는 자리예요.",
+   "topic_key": null,
+   "text": "돈과 생활에서 일이 빠르게 움직이는 때예요. 흐름을 타고 꾸준히 나아가세요.",
+   "topic_text": null
+  },
+  {
+   "code": "swords10",
+   "name": "소드 10",
+   "arcana": "minor",
+   "suit": "swords",
+   "number": 10,
+   "reversed": true,
+   "content_key": "tarot:swords10:rev",
+   "keywords": [
+    "회복의 시작",
+    "다시 일어남",
+    "끝난 고비"
+   ],
+   "symbol": "열 칼이 꽂혔지만 멀리 동이 트는 카드예요. 가장 힘든 순간이 지나가고 이제 올라갈 일만 남았다는 뜻이에요.",
+   "score": 84,
+   "position": "future",
+   "position_label": "미래",
+   "position_desc": "이대로 흘러갈 때 다가올 일을 보여 주는 자리예요.",
+   "topic_key": null,
+   "text": "생각과 판단에서 짊어진 짐이 너무 무거울 수 있어요. 내려놓을 것을 골라 보세요.",
+   "topic_text": null
+  }
+ ],
+ "summary": {
+  "score": 87,
+  "grade": "좋음",
+  "text": "세 장 중 두 장이 바로 섰어요. 큰 흐름은 밝고, 거꾸로 선 카드는 조금만 신경 쓰면 되는 부분을 알려 줘요. 소드 카드가 두 장으로 가장 많아요. 바람의 기운, 곧 생각과 판단이 이번 이야기의 열쇠예요. 가장 힘이 되어 주는 카드는 펜타클 8이에요. '성실함, 솜씨'의 기운을 믿고 나아가 보세요. 카드는 정해진 미래가 아니라 지금 마음을 비추는 거울이에요. 좋은 기운은 크게 받고, 조심할 점은 가볍게 챙겨 주세요."
+ },
+ "answer": null,
+ "notice": "카드 그림과 풀이는 이 앱이 새로 만든 것이에요. 타로는 생각을 정리하는 재미로 봐 주세요.",
+ "disclaimer": "운세는 참고용이며 전문 상담을 대신하지 않습니다."
+}

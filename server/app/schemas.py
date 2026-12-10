@@ -192,12 +192,35 @@ class DreamOut(BaseModel):
 
 
 class TarotOut(BaseModel):
-    kind: str  # today | three
+    kind: str  # today | three | yesno | choice | celtic
     date: str
-    # {code, name, arcana, suit, number, reversed, content_key, text, (세 장이면) position, position_label}
+    topic: str = "general"  # general | love | money | work
+    topic_label: str = "종합"
+    spread_label: str | None = None
+    question: str | None = None
+    # {code, name, arcana, suit, number, reversed, content_key, text, topic_text, keywords[], symbol, score,
+    #  (뽑기면) position, position_label, position_desc}
     cards: list[dict]
+    summary: dict | None = None  # {score, grade, text}
+    answer: dict | None = None  # 예/아니오: {answer: yes|maybe|not_yet, label, text}
     notice: str
     disclaimer: str
+
+
+class TarotDrawIn(BaseModel):
+    spread: Literal["three", "yesno", "choice", "celtic"] = "three"
+    topic: Literal["general", "love", "money", "work"] = "general"
+    question: str | None = Field(default=None, max_length=200)
+
+
+class TarotSpreadsOut(BaseModel):
+    spreads: list[dict]  # {code, label, short, desc, count, positions[], price, unlocked}
+    topics: list[dict]  # {code, label}
+
+
+class TarotCardsOut(BaseModel):
+    cards: list[dict]  # {code, name, arcana, suit, number, keywords_up[], keywords_rev[], symbol, text_up, text_rev}
+    notice: str
 
 
 class ZodiacOut(BaseModel):
@@ -560,8 +583,8 @@ class WalletOut(BaseModel):
 
 
 class UnlockIn(BaseModel):
-    item: Literal["newyear", "tojeong", "reading", "lifetime", "compat"]
-    profile_id: uuid.UUID
+    item: Literal["newyear", "tojeong", "reading", "lifetime", "compat", "tarot_deep"]
+    profile_id: uuid.UUID | None = None  # tarot_deep(켈틱 크로스, 하루 단위)만 없어도 됨
     partner_profile_id: uuid.UUID | None = None
     year: int | None = Field(default=None, ge=1901, le=2099)
 

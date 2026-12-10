@@ -97,11 +97,17 @@ def wallet(user: User = Depends(current_user), db: Session = Depends(get_db)):
 
 @router.post("/me/unlocks", response_model=UnlockOut)
 def unlock(body: UnlockIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    billing.ensure_welcome(db, user)
+    if body.item == "tarot_deep":  # 켈틱 크로스: 프로필과 상관없이 그날 하루
+        d = fortune.today_kst().isoformat()
+        row = billing.unlock(db, user, body.item, d, f"{d} · {billing.config(db)['items'][body.item]['label']}")
+        return UnlockOut(item=row.item, label=row.label, price=row.price, balance=_total(db, user))
+    if body.profile_id is None:
+        raise AppError(422, "PROFILE_REQUIRED", "프로필을 골라 주세요.")
     p = _own(db, user, body.profile_id)
     partner = _own(db, user, body.partner_profile_id) if body.partner_profile_id else None
     if partner is not None and partner.id == p.id:
         raise AppError(422, "SAME_PROFILE", "서로 다른 두 프로필을 골라 주세요.")
-    billing.ensure_welcome(db, user)
     scope, label = target(db, body.item, p, partner, body.year)
     row = billing.unlock(db, user, body.item, scope, label)
     return UnlockOut(item=row.item, label=row.label, price=row.price, balance=_total(db, user))

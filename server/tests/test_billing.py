@@ -44,7 +44,7 @@ def test_paywall_off_by_default_everything_open(client, auth):
     assert c["paywall"] is False and c["store"] == "none" and c["can_test"] is False
     assert [p["id"] for p in c["products"]] == ["points_30", "points_100", "points_220", "points_600"]
     assert {i["item"]: i["price"] for i in c["items"]} == {"newyear": 30, "tojeong": 30, "reading": 50,
-                                                           "lifetime": 50, "compat": 30}
+                                                           "lifetime": 50, "compat": 30, "tarot_deep": 20}
 
 
 def test_welcome_points_once(client, auth):

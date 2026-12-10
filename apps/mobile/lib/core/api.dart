@@ -219,8 +219,20 @@ class Api {
   Future<TarotResult> tarotToday() async =>
       TarotResult.fromJson(((await _call('GET', '/tarot/today')) as Map).cast());
 
-  Future<TarotResult> tarotDraw() async =>
-      TarotResult.fromJson(((await _call('POST', '/tarot/draw')) as Map).cast());
+  /// 뽑기: spread three|yesno|choice|celtic, topic general|love|money|work. 켈틱 크로스는 잠겨 있으면 402 LOCKED.
+  Future<TarotResult> tarotDraw({String spread = 'three', String topic = 'general', String? question}) async =>
+      TarotResult.fromJson(((await _call('POST', '/tarot/draw',
+              data: {'spread': spread, 'topic': topic, if (question != null && question.isNotEmpty) 'question': question}))
+          as Map)
+          .cast());
+
+  Future<TarotSpreads> tarotSpreads() async =>
+      TarotSpreads.fromJson(((await _call('GET', '/tarot/spreads')) as Map).cast());
+
+  Future<List<TarotDictEntry>> tarotCards() async =>
+      ((((await _call('GET', '/tarot/cards', auth: false)) as Map)['cards']) as List)
+          .map((e) => TarotDictEntry.fromJson((e as Map).cast()))
+          .toList();
 
   Future<DreamResult> dreams({String? q, String? category}) async => DreamResult.fromJson(((await _call('GET', '/dreams',
           query: {if (q != null && q.isNotEmpty) 'q': q, 'category': ?category})) as Map)

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saju_app/app.dart';
@@ -284,7 +285,7 @@ void main() {
     expect(taurus, lessThan(aries));
   });
 
-  testWidgets('홈 타로 → 오늘의 카드 뒤집기 → 세 장 뽑아 하나씩 뒤집기', (tester) async {
+  testWidgets('홈 타로 → 오늘의 카드 뒤집기 → 주제·세 장 고르기 → 섞고 직접 골라 뒤집기 → 흐름·기록', (tester) async {
     final api = await pumpApp(tester);
     await tester.dragUntilVisible(find.byKey(const Key('home_tarot')), find.byType(ListView).first, const Offset(0, -200));
     await tester.pumpAndSettle();
@@ -295,21 +296,131 @@ void main() {
     await tester.tap(find.byKey(const Key('tarot_today_card')));
     await tester.pumpAndSettle();
     final today = TarotResult.fromJson(fixture('tarot_today')).cards.single;
-    expect(find.text('${today.name}${today.reversed ? ' (역방향)' : ''}'), findsWidgets); // 카드 앞면과 풀이 제목
+    expect(find.text(today.title), findsWidgets); // 카드 앞면과 풀이 제목
     expect(find.text(today.text!), findsOneWidget);
+    expect(find.text('#${today.keywords.first}'), findsOneWidget);
 
-    await tester.ensureVisible(find.byKey(const Key('tarot_draw')));
+    // 주제 '연애' → 세 장
+    await tester.scrollUntilVisible(find.byKey(const Key('tarot_topic_love')), 200,
+        scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.byKey(const Key('tarot_topic_love')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('tarot_draw')));
+    await tester.scrollUntilVisible(find.byKey(const Key('tarot_spread_three')), 200,
+        scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.byKey(const Key('tarot_spread_three')));
     await tester.pumpAndSettle();
-    expect(api.calls, contains('tarot_draw'));
-    expect(find.byKey(const Key('tarot_three_2')), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('tarot_three_0')));
-    await tester.tap(find.byKey(const Key('tarot_three_0')));
+    expect(find.text('세 장 · 과거 현재 미래'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('tarot_question')), '요즘 일이 잘 풀릴까');
+    await tester.tap(find.byKey(const Key('tarot_shuffle')));
     await tester.pumpAndSettle();
-    final past = TarotResult.fromJson(fixture('tarot_three')).cards.first;
-    expect(find.text('과거 · ${past.name}${past.reversed ? ' (역방향)' : ''}'), findsOneWidget);
+    expect(find.text('마음이 가는 카드를 3장 더 골라 주세요'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('tarot_pick_0')));
+    await tester.tap(find.byKey(const Key('tarot_pick_5')));
+    await tester.pumpAndSettle();
+    expect(api.calls.where((c) => c.startsWith('tarot_draw')), isEmpty);
+    await tester.tap(find.byKey(const Key('tarot_pick_9')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('tarot_draw:three:love:요즘 일이 잘 풀릴까'));
+
+    final three = TarotResult.fromJson(fixture('tarot_three'));
+    await tester.tap(find.byKey(const Key('tarot_card_0')));
+    await tester.pumpAndSettle();
+    expect(find.text(three.cards.first.title), findsOneWidget);
     expect(find.textContaining('현재 · '), findsNothing);
+    expect(find.byKey(const Key('tarot_summary')), findsNothing); // 다 뒤집어야 흐름이 나옴
+    await tester.tap(find.byKey(const Key('tarot_open_all')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('tarot_summary')), findsOneWidget);
+    expect(find.text(three.summary!.text), findsOneWidget);
+
+    // 내 타로 기록에 남음
+    GoRouter.of(tester.element(find.byType(Scaffold).last)).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tarot_history')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('tarot_history_0')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('tarot_history_0')));
+    await tester.pumpAndSettle();
+    expect(find.text(three.summary!.text), findsOneWidget);
+  });
+
+  testWidgets('타로 예/아니오·두 갈래 선택: 답과 주제 풀이', (tester) async {
+    final api = await pumpApp(tester);
+    final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
+    router.push('/tarot/draw?spread=yesno&topic=love');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tarot_shuffle')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tarot_pick_3')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('tarot_draw:yesno:love'));
+    await tester.tap(find.byKey(const Key('tarot_card_0')));
+    await tester.pumpAndSettle();
+    final yn = TarotResult.fromJson(fixture('tarot_yesno'));
+    expect(find.byKey(const Key('tarot_answer')), findsOneWidget);
+    expect(find.text(yn.answer!.label), findsOneWidget);
+    expect(find.text(yn.cards.single.topicText!), findsOneWidget);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    router.push('/tarot/draw?spread=choice&topic=work');
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('tarot_option_a')), '남기');
+    await tester.enterText(find.byKey(const Key('tarot_option_b')), '옮기기');
+    await tester.tap(find.byKey(const Key('tarot_shuffle')));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.byKey(Key('tarot_pick_$i')));
+      await tester.pumpAndSettle();
+    }
+    expect(api.calls, contains('tarot_draw:choice:work:A: 남기 / B: 옮기기'));
+    expect(find.byKey(const Key('tarot_card_4')), findsOneWidget);
+  });
+
+  testWidgets('켈틱 크로스: 잠겨 있으면 먼저 잠금 카드 → 포인트로 열고 열 장 뽑기', (tester) async {
+    final api = await pumpApp(tester);
+    api.tarotDeepLocked = true;
+    final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
+    router.push('/tarot');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('tarot_spread_celtic')), 200,
+        scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
+    expect(find.text('20P'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('tarot_spread_celtic')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('lock_tarot_deep')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lock_open')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('20P로 열기'));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('unlock:tarot_deep'));
+    expect(find.byKey(const Key('tarot_shuffle')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('tarot_shuffle')));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 10; i++) {
+      await tester.tap(find.byKey(Key('tarot_pick_$i')));
+      await tester.pumpAndSettle();
+    }
+    expect(api.calls, contains('tarot_draw:celtic:general'));
+    expect(find.byKey(const Key('tarot_card_9')), findsOneWidget);
+  });
+
+  testWidgets('타로 카드 사전: 묶음 고르기 → 카드 눌러 뜻 보기', (tester) async {
+    final api = await pumpApp(tester);
+    final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
+    router.push('/tarot/cards');
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('tarot_cards'));
+    expect(find.byKey(const Key('dict_major00')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('dict_group_cups')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('dict_major00')), findsNothing);
+    await tester.tap(find.byKey(const Key('dict_cups01')));
+    await tester.pumpAndSettle();
+    final cup = (fixture('tarot_cards')['cards'] as List).firstWhere((c) => c['code'] == 'cups01');
+    expect(find.text(cup['text_up'] as String), findsOneWidget);
+    expect(find.text('#${(cup['keywords_rev'] as List).first}'), findsOneWidget);
   });
 
   testWidgets('홈 꿈해몽 → 검색 → 풀이 펼치기, 분류 고르기, 못 찾으면 안내', (tester) async {

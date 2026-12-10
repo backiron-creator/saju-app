@@ -32,7 +32,7 @@ from ..core.security import input_hash
 from ..models import AppSetting, PointLedger, Profile, Purchase, Unlock, User
 
 RULES = Path(__file__).resolve().parent.parent / "rules" / "billing.json"
-ITEMS = ("newyear", "tojeong", "reading", "lifetime", "compat")
+ITEMS = ("newyear", "tojeong", "reading", "lifetime", "compat", "tarot_deep")
 PAYWALL = ("off", "admin", "on")
 
 

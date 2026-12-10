@@ -68,6 +68,24 @@ class ShareContent {
         lines: [ShareLine('풀이', null, card.text ?? '이 카드의 풀이는 준비 중이에요.')],
         shareText: '오늘의 타로: ${card.name}${card.reversed ? ' (역방향)' : ''}',
       );
+
+  /// 뽑기 결과(세 장·예/아니오·두 갈래 선택·켈틱 크로스)
+  factory ShareContent.tarotSpread(TarotResult r) {
+    final s = r.summary;
+    return ShareContent(
+      title: '${r.spreadLabel ?? '타로'} · ${r.topicLabel}',
+      subtitle: r.question ?? '마음속 질문',
+      big: r.answer?.label ?? '${s?.score ?? '-'}',
+      bigCaption: r.answer != null ? '카드의 답' : '타로 점수',
+      grade: r.answer == null ? s?.grade : null,
+      lines: [
+        for (final c in r.cards.take(5))
+          ShareLine(c.positionLabel ?? '카드', null, '${c.name}${c.reversed ? ' (역방향)' : ''} · ${c.keywords.take(2).join(', ')}'),
+        if (r.cards.length > 5) ShareLine('그 밖에', null, r.cards.skip(5).map((c) => c.name).join(', ')),
+      ],
+      shareText: '타로 ${r.spreadLabel ?? ''} ${r.topicLabel}: ${r.cards.map((c) => c.name).join(', ')}',
+    );
+  }
 }
 
 class ShareLine {
