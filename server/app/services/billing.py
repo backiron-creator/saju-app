@@ -208,6 +208,30 @@ def unlock(db: Session, user: User, item: str, scope: str, label: str) -> Unlock
     return row
 
 
+def spend(db: Session, user: User, price: int, kind: str, memo: str, ref: str | None = None) -> PointLedger | None:
+    """쓰고 마는 포인트(예: AI 상담 질문 하나). 공짜 포인트부터 쓴다. 모자라면 402 NOT_ENOUGH_POINTS.
+    돌려줄 때는 give_back(돌려받은 기록 줄)을 쓴다."""
+    if price <= 0:
+        return None
+    db.execute(select(User.id).where(User.id == user.id).with_for_update())
+    paid, bonus = balance(db, user.id)
+    if paid + bonus < price:
+        raise AppError(402, "NOT_ENOUGH_POINTS", f"포인트가 {price - paid - bonus}P 모자라요. 충전하고 다시 물어봐 주세요.",
+                       extra={"need": price, "balance": paid + bonus})
+    use_bonus = min(max(bonus, 0), price)
+    row = add(db, user.id, kind, paid=-(price - use_bonus), bonus=-use_bonus, memo=memo[:200], ref=ref)
+    db.commit()
+    return row
+
+
+def give_back(db: Session, row: PointLedger | None, memo: str) -> None:
+    """spend 로 쓴 포인트를 그대로(산 포인트·공짜 포인트 나눠서) 돌려준다."""
+    if row is None:
+        return
+    add(db, row.user_id, "ai_refund", paid=-row.paid, bonus=-row.bonus, memo=memo[:200], ref=row.ref)
+    db.commit()
+
+
 # ---------- 결제 ----------
 
 def product(db: Session, product_id: str) -> dict:

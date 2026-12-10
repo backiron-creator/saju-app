@@ -6,6 +6,7 @@
     python -m app.cli send-morning [--dry-run]        # 지금 시각(한국)에 아침 알림을 켠 사람에게 보내기 (매시 cron)
     python -m app.cli test-push user@example.com      # 그 계정의 휴대폰으로 시험 알림 한 통
     python -m app.cli push-status                     # 알림 키·알림 켠 계정·휴대폰·마지막 보낸 날
+    python -m app.cli ai-test                         # AI 상담 키가 잘 들어갔는지 짧은 질문 하나로 확인
 """
 
 from __future__ import annotations
@@ -173,9 +174,30 @@ def test_push(email: str) -> int:
     return 0 if n else 1
 
 
+def ai_test() -> int:
+    from .core.config import get_settings
+    from .services import ai
+
+    s = get_settings()
+    if not ai.key_ready():
+        print("AI 키가 없어요. infra/.env 에 SAJU_ANTHROPIC_API_KEY=... 를 넣고 서버를 다시 켜 주세요.", file=sys.stderr)
+        return 1
+    print(f"모델: {s.ai_model} 에 시험 질문을 보내요…")
+    try:
+        a = ai.ask("시험용 자료: 일간 갑목, 오행 고름.", [], "한 문장으로 인사만 해 주세요.")
+    except ai.AiUnavailable as e:
+        print(f"실패했어요({e}). auth 면 키가 틀린 것, connection 이면 서버 인터넷 연결, "
+              "rate_limit 이면 사용 한도·결제 정보를 확인해 주세요.", file=sys.stderr)
+        return 1
+    print(f"성공! 답: {a.text[:200]}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     if argv and argv[0] == "send-morning":
         return send_morning(dry_run="--dry-run" in argv[1:])
+    if argv == ["ai-test"]:
+        return ai_test()
     if argv == ["push-status"]:
         return push_status()
     if len(argv) == 2 and argv[0] == "test-push":

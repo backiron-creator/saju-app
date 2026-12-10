@@ -7,6 +7,7 @@ import '../core/api.dart';
 import '../core/config.dart';
 import '../core/push.dart';
 import '../core/token_store.dart';
+import '../models/ai.dart';
 import '../models/models.dart';
 import '../models/newyear.dart';
 import '../models/reading.dart';
@@ -139,6 +140,7 @@ class AuthController extends Notifier<AuthStatus> {
     ref.invalidate(attendanceProvider);
     ref.invalidate(walletProvider);
     ref.invalidate(catalogProvider);
+    ref.invalidate(aiStatusProvider);
     unawaited(ref.read(billingControllerProvider).stop());
   }
 }
@@ -331,3 +333,10 @@ DateTime todayKst() {
   final n = DateTime.now().toUtc().add(const Duration(hours: 9));
   return DateTime(n.year, n.month, n.day);
 }
+
+/// AI 사주 상담 상태(공개 여부·가격·오늘 쓴 질문 수·동의)
+final aiStatusProvider = FutureProvider<AiStatus>((ref) => ref.read(apiProvider).aiStatus());
+
+/// 이 프로필로 나눈 AI 상담 대화 목록
+final aiChatsProvider =
+    FutureProvider.family<List<AiChatBrief>, String>((ref, profileId) => ref.read(apiProvider).aiChats(profileId: profileId));
