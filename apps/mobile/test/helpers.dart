@@ -6,6 +6,7 @@ import 'package:saju_app/core/api_error.dart';
 import 'package:saju_app/core/purchase.dart';
 import 'package:saju_app/core/push.dart';
 import 'package:saju_app/core/token_store.dart';
+import 'package:saju_app/models/ai.dart';
 import 'package:saju_app/models/models.dart';
 import 'package:saju_app/models/newyear.dart';
 import 'package:saju_app/models/reading.dart';
@@ -120,6 +121,41 @@ class FakeApi extends Api {
   bool lifetimeLocked = false;
   int points = 30;
   bool canTest = false;
+
+  // ---- AI 사주 상담 ----
+  bool aiOpen = false;
+  bool aiConsented = false;
+  int aiUsed = 0;
+
+  @override
+  Future<AiStatus> aiStatus() async => AiStatus.fromJson({
+        'available': aiOpen, 'ready': aiOpen, 'mode': 'admin', 'price': 10, 'daily_limit': 20,
+        'used_today': aiUsed, 'consent': aiConsented, 'balance': points,
+        'suggestions': ['올해 제 운의 흐름을 쉽게 풀어 주세요', '지금 대운은 어떤 시기인가요?'],
+      });
+
+  @override
+  Future<void> aiConsent() async {
+    calls.add('ai-consent');
+    aiConsented = true;
+  }
+
+  @override
+  Future<List<AiChatBrief>> aiChats({String? profileId}) async => [];
+
+  @override
+  Future<AiAskResult> aiAsk({required String profileId, String? chatId, required String question}) async {
+    calls.add('ai-ask:$profileId:${chatId ?? 'new'}:$question');
+    points -= 10;
+    aiUsed++;
+    return AiAskResult.fromJson({
+      'chat_id': 'chat-1',
+      'question': {'id': aiUsed * 2 - 1, 'role': 'user', 'content': question, 'status': 'ok', 'points': 0},
+      'answer': {'id': aiUsed * 2, 'role': 'assistant', 'content': '올해는 정재 운이 들어와 차곡차곡 모으기 좋은 해예요.',
+        'status': 'ok', 'points': 10},
+      'balance': points, 'used_today': aiUsed,
+    });
+  }
 
   @override
   Future<Catalog> catalog() async => Catalog.fromJson({

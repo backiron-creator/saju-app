@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
 
+import '../models/ai.dart';
 import '../models/models.dart';
 import '../models/newyear.dart';
 import '../models/reading.dart';
@@ -34,18 +35,18 @@ class Api {
   Completer<bool>? _refreshing;
 
   Future<dynamic> _call(String method, String path,
-      {Object? data, Map<String, dynamic>? query, bool auth = true, bool retried = false}) async {
+      {Object? data, Map<String, dynamic>? query, bool auth = true, bool retried = false, Duration? timeout}) async {
     try {
       final r = await _dio.request<dynamic>(path,
           data: data,
           queryParameters: query,
-          options: Options(method: method, extra: {'auth': auth}));
+          options: Options(method: method, extra: {'auth': auth}, receiveTimeout: timeout));
       return r.data;
     } on DioException catch (e) {
       final res = e.response;
       if (res == null) throw ApiException.network();
       if (res.statusCode == 401 && auth && !retried && await _refreshIfStale(e.requestOptions)) {
-        return _call(method, path, data: data, query: query, auth: auth, retried: true);
+        return _call(method, path, data: data, query: query, auth: auth, retried: true, timeout: timeout);
       }
       throw ApiException.fromBody(res.statusCode, res.data);
     }
@@ -144,6 +145,28 @@ class Api {
   /// 운영자 시험 충전(돈이 오가지 않음)
   Future<PurchaseResult> testPurchase(String productId) async => PurchaseResult.fromJson(
       ((await _call('POST', '/billing/test-purchase', data: {'product_id': productId})) as Map).cast());
+
+  // ---- AI 사주 상담 ----
+
+  Future<AiStatus> aiStatus() async => AiStatus.fromJson(((await _call('GET', '/ai/status')) as Map).cast());
+
+  Future<void> aiConsent() => _call('POST', '/ai/consent');
+
+  Future<List<AiChatBrief>> aiChats({String? profileId}) async =>
+      ((await _call('GET', '/ai/chats', query: {'profile_id': ?profileId})) as List)
+          .map((e) => AiChatBrief.fromJson((e as Map).cast()))
+          .toList();
+
+  Future<AiChat> aiChat(String id) async => AiChat.fromJson(((await _call('GET', '/ai/chats/$id')) as Map).cast());
+
+  Future<void> deleteAiChat(String id) => _call('DELETE', '/ai/chats/$id');
+
+  /// AI 가 사주를 살펴보고 답하느라 오래 걸릴 수 있어 기다리는 시간을 넉넉히 둔다.
+  Future<AiAskResult> aiAsk({required String profileId, String? chatId, required String question}) async =>
+      AiAskResult.fromJson(((await _call('POST', '/ai/ask',
+              data: {'profile_id': profileId, 'chat_id': ?chatId, 'question': question},
+              timeout: const Duration(minutes: 3))) as Map)
+          .cast());
 
   // ---- 아침 운세 알림 ----
 

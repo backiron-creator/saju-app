@@ -44,6 +44,12 @@ class Settings(BaseSettings):
     google_play_key_path: str = "/run/secrets/google-play-key.json"
     android_package: str = "app.saju.saju_app"
 
+    # AI 사주 상담(Claude API). 키는 저장소에 올리지 않고 서버의 infra/.env 에 SAJU_ANTHROPIC_API_KEY=... 로 넣는다.
+    # 키가 없으면 상담은 "준비 중"으로 보이고 AI 를 부르지 않는다.
+    anthropic_api_key: str = ""
+    ai_model: str = "claude-opus-5-5"
+    ai_timeout_seconds: float = 120.0
+
     @field_validator("database_url")
     @classmethod
     def _use_psycopg_driver(cls, v: str) -> str:
