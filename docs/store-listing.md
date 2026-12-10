@@ -76,7 +76,7 @@
 | 휴대폰 스크린샷 (1080×1920, 6장) | `screenshots/01.png` ~ `06.png` (오늘 운세, 사주 명식, 분야별 운세, 신년운세, 토정비결, 궁합) |
 
 다시 만들기(화면이 바뀌었을 때):
-- 아이콘: `cd apps/mobile && python3 tool/app_icon/make_icons.py A` (A·B·C 시안, 안드로이드·iOS·웹·스토어 아이콘과 앱 안 로고를 함께 바꿈)
+- 아이콘: `cd apps/mobile && python3 tool/app_icon/make_icons.py B` (2026-12-10 B 선택. A·B·C 시안, 안드로이드·iOS·웹·스토어 아이콘과 앱 안 로고를 함께 바꿈)
 - 스크린샷: 웹 빌드와 개발 서버를 띄우고 `tool/store_screens/capture.js` 로 화면을 찍은 뒤 `tool/store_screens/compose.py` 로 문구와 틀을 입힘. 시험 계정 이름은 "새벽", 궁합 상대는 "하늘"(실제 사람 정보 아님).
 
 ## 5. 앱 콘텐츠 (정책 > 앱 콘텐츠) 답변
