@@ -130,6 +130,7 @@ sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec 
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/newyear_deep_drafts.csv --update
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/tojeong_drafts.csv --update
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/lifetime_drafts.csv --update
+sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/tojeong_more_drafts.csv --update
 ```
 
 문장은 초안(draft)으로 들어가서, 운영자 웹에서 검수·게시해야 앱에 나옵니다.

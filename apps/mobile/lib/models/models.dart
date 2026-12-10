@@ -487,11 +487,13 @@ class Tojeong {
     required this.notes,
     required this.summary,
     required this.seasons,
+    this.fields = const [],
     required this.notice,
     required this.disclaimer,
   });
 
   final int year, age;
+  final List<TojeongField> fields; // 분야별 풀이(재물·직장·애정·건강·가정)
   final String gua, trigramName, trigramImage, notice, disclaimer;
   final Map<String, dynamic> basis;
   final List<String> notes;
@@ -507,17 +509,45 @@ class Tojeong {
         basis: (j['basis'] as Map).cast<String, dynamic>(),
         notes: [for (final n in (j['notes'] as List? ?? [])) n as String],
         summary: [for (final s in (j['summary'] as List? ?? [])) s as String?],
-        seasons: _l(j['seasons'])
-            .map((s) => TojeongSeason(s['label'] as String, s['months'] as String, s['text'] as String?))
-            .toList(),
+        seasons: _l(j['seasons']).map(TojeongSeason.fromJson).toList(),
+        fields: [
+          for (final f in _l(j['fields'])) TojeongField(f['field'] as String, f['text'] as String?),
+        ],
         notice: j['notice'] as String? ?? '',
         disclaimer: j['disclaimer'] as String? ?? '운세는 참고용이며 전문 상담을 대신하지 않습니다.',
       );
 }
 
 class TojeongSeason {
-  const TojeongSeason(this.label, this.months, this.text);
+  const TojeongSeason(this.label, this.months, this.text, {this.relText, this.tipText, this.monthList = const []});
   final String label, months;
+  final String? text, relText, tipText;
+  final List<TojeongMonth> monthList; // 그 계절의 음력 세 달
+
+  factory TojeongSeason.fromJson(Map<String, dynamic> s) => TojeongSeason(
+        s['label'] as String,
+        s['months'] as String,
+        s['text'] as String?,
+        relText: s['rel_text'] as String?,
+        tipText: s['tip_text'] as String?,
+        monthList: [
+          for (final m in _l(s['month_list']))
+            TojeongMonth((m['month'] as num).toInt(), (m['score'] as num).toInt(), m['grade'] as String,
+                m['text'] as String?),
+        ],
+      );
+}
+
+class TojeongMonth {
+  const TojeongMonth(this.month, this.score, this.grade, this.text);
+  final int month, score;
+  final String grade;
+  final String? text;
+}
+
+class TojeongField {
+  const TojeongField(this.field, this.text);
+  final String field;
   final String? text;
 }
 

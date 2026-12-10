@@ -249,12 +249,17 @@ void main() {
     final first = api.calls.lastWhere((c) => c.startsWith('tojeong:'));
     expect(find.byKey(const Key('tojeong_gua')), findsOneWidget);
     expect(find.textContaining('괘'), findsWidgets);
-    expect(find.text('계절별 흐름'), findsOneWidget);
+    expect(find.text('계절·달별 흐름'), findsOneWidget);
     expect(find.textContaining('봄 (1~3월)'), findsOneWidget);
     await tester.tap(find.byTooltip('다음 해'));
     await tester.pumpAndSettle();
     final next = api.calls.lastWhere((c) => c.startsWith('tojeong:'));
     expect(int.parse(next.split(':').last), int.parse(first.split(':').last) + 1);
+    expect(find.byKey(const Key('tj_field_재물')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('tj_season_겨울')));
+    await tester.pumpAndSettle();
+    expect(find.text('음력 12월'), findsOneWidget);
+    expect(find.textContaining('이렇게 해 보세요'), findsWidgets);
   });
 
   testWidgets('홈 띠 운세 → 내 띠(말띠)가 맨 위, 별자리로 바꾸면 황소자리가 맨 위', (tester) async {
