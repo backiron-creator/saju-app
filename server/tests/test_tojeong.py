@@ -58,7 +58,7 @@ def test_drafts_cover_every_key():
     assert keys == exp and len(rows) == 144
     assert len({r["body"] for r in rows}) == 144
     for r in rows:
-        assert 10 <= len(r["body"]) <= 120 and not any(w in r["body"] for w in BANNED), r["key"]
+        assert 40 <= len(r["body"]) <= 300 and not any(w in r["body"] for w in BANNED), r["key"]
 
 
 def test_api(client, auth, engine):
