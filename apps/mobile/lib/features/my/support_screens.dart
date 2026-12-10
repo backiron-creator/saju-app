@@ -31,13 +31,13 @@ class SupportScreen extends ConsumerWidget {
               onTap: () => context.push('/my/support/inquiries'),
             ),
           ),
-          if (AppConfig.supportEmail.isNotEmpty)
+          if (_supportEmail(ref) case final email?)
             ListTile(
               leading: const Icon(Icons.mail_outline),
               title: const Text('메일 문의'),
-              subtitle: const Text(AppConfig.supportEmail),
+              subtitle: Text(email),
               onTap: () {
-                Clipboard.setData(const ClipboardData(text: AppConfig.supportEmail));
+                Clipboard.setData(ClipboardData(text: email));
                 showSnack(context, '메일 주소를 복사했어요.');
               },
             ),
@@ -51,6 +51,13 @@ class SupportScreen extends ConsumerWidget {
           },
         ]),
       );
+}
+
+/// 빌드 때 넣은 주소가 먼저, 없으면 운영자 웹 > 사업자 정보의 고객센터 이메일.
+String? _supportEmail(WidgetRef ref) {
+  if (AppConfig.supportEmail.isNotEmpty) return AppConfig.supportEmail;
+  final email = ref.watch(businessInfoProvider).value?['email'] ?? '';
+  return email.isEmpty ? null : email;
 }
 
 class _FaqList extends StatelessWidget {

@@ -24,7 +24,7 @@ class _LockCardState extends ConsumerState<LockCard> {
   Future<void> _open() async {
     final l = widget.lock;
     final ok = await confirm(context, '${l.title} 열기',
-        '${l.label}\n\n${l.price}포인트를 써서 열까요? 한 번 열면 다시 볼 때는 포인트가 들지 않아요.\n(지금 ${l.balance}P)',
+        '${l.label}\n\n${l.price}포인트를 써서 열까요? 한 번 열면 다시 볼 때는 포인트가 들지 않아요.\n\n연 풀이에 쓴 포인트는 디지털 콘텐츠 특성상 환불되지 않아요.\n(지금 ${l.balance}P)',
         ok: '${l.price}P로 열기');
     if (!ok || !mounted) return;
     setState(() => _busy = true);

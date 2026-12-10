@@ -6,6 +6,7 @@
     python -m app.cli send-morning [--dry-run]        # 지금 시각(한국)에 아침 알림을 켠 사람에게 보내기 (매시 cron)
     python -m app.cli test-push user@example.com      # 그 계정의 휴대폰으로 시험 알림 한 통
     python -m app.cli push-status                     # 알림 키·알림 켠 계정·휴대폰·마지막 보낸 날
+    python -m app.cli purge-withdrawn [--dry-run]     # 탈퇴하고 30일 지난 계정을 지우기 (매일 cron)
     python -m app.cli ai-test                         # AI 상담 키가 잘 들어갔는지 짧은 질문 하나로 확인
 """
 
@@ -174,6 +175,23 @@ def test_push(email: str) -> int:
     return 0 if n else 1
 
 
+def purge_withdrawn(dry_run: bool = False, days: int = 30) -> int:
+    """탈퇴하고 days 일 지난 계정을 지운다. 프로필·결과·보관함·문의·포인트는 연쇄 삭제,
+    결제 기록(purchases)은 전자상거래법 보관(5년)을 위해 회원 연결만 끊고 남는다(ondelete SET NULL)."""
+    from datetime import datetime, timedelta, timezone
+
+    db = next(get_db())
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    users = list(db.scalars(select(User).where(User.status == "withdrawn", User.withdrawn_at < cutoff)))
+    for u in users:
+        if not dry_run:
+            db.delete(u)
+    if not dry_run:
+        db.commit()
+    print(f"{datetime.now():%Y-%m-%d %H:%M} 탈퇴 {days}일 지난 계정 {len(users)}개 {'(지우지 않음, 시험)' if dry_run else '지움'}")
+    return 0
+
+
 def ai_test() -> int:
     from .core.config import get_settings
     from .services import ai
@@ -194,6 +212,8 @@ def ai_test() -> int:
 
 
 def main(argv: list[str]) -> int:
+    if argv and argv[0] == "purge-withdrawn":
+        return purge_withdrawn(dry_run="--dry-run" in argv[1:])
     if argv and argv[0] == "send-morning":
         return send_morning(dry_run="--dry-run" in argv[1:])
     if argv == ["ai-test"]:
