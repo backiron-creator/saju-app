@@ -14,6 +14,7 @@ from ...models import User
 from ...schemas import ReadingOut
 from ...services import fortune, reading, saju
 from ..deps import current_user
+from .billing import guard
 from .profiles import _own
 
 router = APIRouter(tags=["reading"])
@@ -53,6 +54,7 @@ def attach(db: Session, x, seed: str):
 @router.get("/profiles/{profile_id}/saju/reading", response_model=ReadingOut)
 def get_reading(profile_id: uuid.UUID, user: User = Depends(current_user), db: Session = Depends(get_db)):
     p = _own(db, user, profile_id)
+    guard(db, user, "reading", p)
     natal = saju.current(db, p, decrypt_birth(p.birth_enc, p.id))
     today = fortune.today_kst()
     born = date.fromisoformat(natal.result["dates"]["solar"])

@@ -219,3 +219,63 @@ class Attendance(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class AppSetting(Base):
+    """운영자 웹에서 바꾸는 설정(키 하나에 JSON 하나). 지금은 billing(가격·공짜 포인트·유료 잠금). (0008)"""
+    __tablename__ = "app_settings"
+    key: Mapped[str] = mapped_column(String(40), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSONType)
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class Purchase(Base):
+    """포인트 결제 한 건. 구글 결제 토큰은 한 번만 쓸 수 있다(같은 결제로 두 번 받지 않게). (0008)
+
+    store: google(진짜 결제) | test(운영자 시험 결제, 돈이 오가지 않음, 매출에서 뺀다)
+    status: paid | refunded
+    """
+    __tablename__ = "purchases"
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    store: Mapped[str] = mapped_column(String(20))
+    product_id: Mapped[str] = mapped_column(String(60))
+    purchase_token: Mapped[str] = mapped_column(String(600), unique=True)
+    order_id: Mapped[str | None] = mapped_column(String(100))
+    points: Mapped[int] = mapped_column(Integer)
+    price_krw: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(20), default="paid")
+    refunded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    refund_reason: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+
+
+class PointLedger(Base):
+    """포인트가 들고 난 기록. 잔액은 합계로 구한다. 결제로 산 포인트(paid)와 공짜 포인트(bonus)를 나눠 적는다.
+
+    kind: purchase | welcome | attendance | streak | spend | refund | admin
+    """
+    __tablename__ = "point_ledger"
+    id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    paid: Mapped[int] = mapped_column(Integer, default=0)
+    bonus: Mapped[int] = mapped_column(Integer, default=0)
+    memo: Mapped[str] = mapped_column(String(200), default="")
+    ref: Mapped[str | None] = mapped_column(String(120))  # 결제 id, 열어 본 항목 등
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Unlock(Base):
+    """포인트로 연 유료 풀이. scope 는 생년월일시로 만든 비밀 해시(+해). 프로필을 지웠다 같은 정보로 다시 만들어도
+    그대로 열려 있고, 생년월일을 바꿔 다른 사람을 보면 다시 열어야 한다. (0008)"""
+    __tablename__ = "unlocks"
+    __table_args__ = (UniqueConstraint("user_id", "item", "scope"),)
+    id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    item: Mapped[str] = mapped_column(String(20))  # newyear | tojeong | reading | lifetime | compat
+    scope: Mapped[str] = mapped_column(String(160))
+    label: Mapped[str] = mapped_column(String(200))  # "홍길동 · 2027 신년운세 깊게 보기"
+    price: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

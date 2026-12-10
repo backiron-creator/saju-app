@@ -343,6 +343,7 @@ class CompatibilityOut(BaseModel):
     disclaimer: str
     rules_version: str
     updated_at: datetime
+    lock: dict | None = None  # 유료 잠금이면 자세한 항목(items·notes)을 비우고 항목·가격을 여기에
 
 
 class CompatibilityBrief(BaseModel):
@@ -505,3 +506,125 @@ class AttendanceOut(BaseModel):
     best_streak: int
     total: int
     message: str | None = None  # 방금 도장을 찍었을 때 한마디
+    points: int = 0  # 이번에 받은 출석 포인트
+
+
+# ---------- 유료화(포인트) ----------
+
+class PointProduct(BaseModel):
+    id: str
+    points: int
+    price_krw: int
+    label: str
+    badge: str | None = None
+
+
+class PaidItem(BaseModel):
+    item: str
+    label: str
+    price: int
+    per: str
+
+
+class CatalogOut(BaseModel):
+    products: list[PointProduct]
+    items: list[PaidItem]
+    paywall: bool  # 이 계정에 유료 잠금이 걸리는지
+    store: Literal["google", "none"]  # google: 구글 결제 받음, none: 아직 준비 안 됨
+    can_test: bool  # 운영자: 돈 안 드는 시험 충전 가능
+    account_tag: str  # 구글 결제 때 obfuscatedAccountId 로 넘길 값
+    bonus: dict
+
+
+class LedgerOut(BaseModel):
+    kind: str
+    points: int
+    memo: str
+    created_at: datetime
+
+
+class UnlockBrief(BaseModel):
+    item: str
+    label: str
+    price: int
+    created_at: datetime
+
+
+class WalletOut(BaseModel):
+    balance: int
+    paid: int
+    bonus: int
+    history: list[LedgerOut]
+    unlocks: list[UnlockBrief]
+
+
+class UnlockIn(BaseModel):
+    item: Literal["newyear", "tojeong", "reading", "lifetime", "compat"]
+    profile_id: uuid.UUID
+    partner_profile_id: uuid.UUID | None = None
+    year: int | None = Field(default=None, ge=1901, le=2099)
+
+
+class UnlockOut(BaseModel):
+    item: str
+    label: str
+    price: int
+    balance: int
+
+
+class GooglePurchaseIn(BaseModel):
+    product_id: str = Field(max_length=60)
+    purchase_token: str = Field(min_length=10, max_length=600)
+
+
+class TestPurchaseIn(BaseModel):
+    product_id: str = Field(max_length=60)
+
+
+class PurchaseOut(BaseModel):
+    id: uuid.UUID
+    product_id: str
+    points: int
+    store: str
+    status: str
+    balance: int
+
+
+class AdminPurchase(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID | None
+    email: str | None
+    store: str
+    product_id: str
+    order_id: str | None
+    points: int
+    price_krw: int
+    status: str
+    refund_reason: str | None
+    refunded_at: datetime | None
+    created_at: datetime
+
+
+class AdminPurchasePage(BaseModel):
+    items: list[AdminPurchase]
+    total: int
+    page: int
+    size: int
+
+
+class RefundIn(BaseModel):
+    reason: str = Field(default="운영자 환불", max_length=200)
+
+
+class GrantIn(BaseModel):
+    amount: int = Field(ge=-100000, le=100000)
+    memo: str = Field(min_length=1, max_length=200)
+
+
+class AdminWallet(BaseModel):
+    balance: int
+    paid: int
+    bonus: int
+    history: list[LedgerOut]
+    unlocks: list[UnlockBrief]
+    purchases: list[AdminPurchase]

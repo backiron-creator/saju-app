@@ -12,6 +12,9 @@ if [ "$(id -u)" = 0 ] && [ "$owner" != root ]; then sudo -u "$owner" git pull --
 [ -e infra/firebase-key.json ] || touch infra/firebase-key.json
 chown 10001 infra/firebase-key.json 2>/dev/null || true
 chmod 600 infra/firebase-key.json
+[ -e infra/google-play-key.json ] || touch infra/google-play-key.json  # 구글 결제 확인 키(docs/billing.md)
+chown 10001 infra/google-play-key.json 2>/dev/null || true
+chmod 600 infra/google-play-key.json
 docker compose -f infra/docker-compose.prod.yml --env-file infra/.env up -d --build
 # 매시 5분에 아침 알림을 보낸다(각자 정한 시각이 된 사람에게만, 하루 한 번).
 if [ "$(id -u)" = 0 ] && [ -d /etc/cron.d ]; then

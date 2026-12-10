@@ -1,4 +1,4 @@
-"""출석하기: 하루 한 번(한국 날짜) 도장을 찍고, 달력과 연속 출석을 보여 준다. 보상은 아직 없다."""
+"""출석하기: 하루 한 번(한국 날짜) 도장을 찍고, 달력과 연속 출석을 보여 준다. 찍으면 공짜 포인트(services/billing)."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from ...core.errors import AppError
 from ...db import get_db
 from ...models import Attendance, User
 from ...schemas import AttendanceOut
+from ...services import billing
 from ...services.fortune import today_kst
 from ..deps import current_user
 
@@ -68,10 +69,14 @@ def check_in(user: User = Depends(current_user), db: Session = Depends(get_db)):
         return _status(db, user, None, "오늘은 이미 출석했어요. 내일 또 만나요!")
     db.add(Attendance(user_id=user.id, day=today))
     try:
-        db.commit()
+        db.flush()
     except IntegrityError:  # 두 번 눌러 동시에 들어온 경우
         db.rollback()
+        return _status(db, user, None, "오늘은 이미 출석했어요. 내일 또 만나요!")
     out = _status(db, user, None)
+    got = billing.attendance_reward(db, user, out.streak)
+    db.commit()
     default = f"출석 완료! {out.streak}일 연속이에요." if out.streak > 1 else "출석 완료! 오늘도 좋은 하루 보내세요."
-    out.message = MILESTONES.get(out.streak, default)
+    out.message = MILESTONES.get(out.streak, default) + (f" 포인트 {got}P를 드렸어요." if got else "")
+    out.points = got
     return out
