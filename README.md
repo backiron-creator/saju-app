@@ -30,3 +30,5 @@ pytest -q
 **휴대폰에 설치해서 써 보기**(안드로이드, 개발 도구 없이): [docs/phone-test.md](docs/phone-test.md)
 
 **컴퓨터를 꺼 두어도 쓰게 회사 리눅스 서버에 올리기**: [docs/deploy-company-server.md](docs/deploy-company-server.md)
+
+**AI 사주 상담 켜기(Claude API 키 넣기)**: [docs/ai-chat.md](docs/ai-chat.md)

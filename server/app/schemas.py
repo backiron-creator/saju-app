@@ -629,3 +629,58 @@ class AdminWallet(BaseModel):
     history: list[LedgerOut]
     unlocks: list[UnlockBrief]
     purchases: list[AdminPurchase]
+
+
+# ---------- AI 사주 상담 ----------
+
+class AiStatusOut(BaseModel):
+    available: bool  # 이 계정에 상담 메뉴를 보여 줄지(공개 범위)
+    ready: bool  # 서버에 AI 키가 있어 실제로 답할 수 있는지
+    mode: str  # off | admin | on
+    price: int  # 질문 하나에 드는 포인트
+    daily_limit: int
+    used_today: int
+    consent: bool  # 개인정보 국외 이전(AI 상담) 동의 여부
+    balance: int
+    suggestions: list[str]
+
+
+class AiAskIn(BaseModel):
+    profile_id: uuid.UUID
+    chat_id: uuid.UUID | None = None  # 없으면 새 대화
+    question: str = Field(min_length=1, max_length=500)
+
+
+class AiMessageOut(BaseModel):
+    id: int
+    role: str
+    content: str
+    status: str
+    points: int
+    created_at: datetime
+
+
+class AiAskOut(BaseModel):
+    chat_id: uuid.UUID
+    question: AiMessageOut
+    answer: AiMessageOut
+    balance: int
+    used_today: int
+
+
+class AiChatBrief(BaseModel):
+    id: uuid.UUID
+    profile_id: uuid.UUID
+    title: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class AiChatOut(AiChatBrief):
+    messages: list[AiMessageOut]
+
+
+class AiSettingsIn(BaseModel):
+    mode: Literal["off", "admin", "on"] | None = None
+    price: int | None = Field(default=None, ge=0, le=10000)
+    daily_limit: int | None = Field(default=None, ge=0, le=1000)

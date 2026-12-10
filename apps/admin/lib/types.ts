@@ -195,3 +195,30 @@ export const ITEM_LABEL: Record<string, string> = {
 };
 
 export const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
+
+// ---------- AI 사주 상담 ----------
+
+export type AiMode = "off" | "admin" | "on";
+
+export interface AiSettings {
+  mode: AiMode;
+  price: number;
+  daily_limit: number;
+  ready: boolean;
+  model: string;
+}
+
+export interface AiUsageDay {
+  date: string;
+  questions: number;
+  refused: number;
+  users: number;
+  points: number;
+  tokens: number;
+  cost_usd: number;
+}
+
+export interface AiUsage extends AiSettings {
+  days: AiUsageDay[];
+  total: { questions: number; points: number; cost_usd: number; chats: number };
+}

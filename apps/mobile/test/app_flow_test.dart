@@ -639,4 +639,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('없는 날짜예요. 다시 확인해 주세요.'), findsOneWidget);
   });
+
+  testWidgets('홈 AI 상담(운영자 시험) → 국외 이전 동의 → 추천 질문 → 답, 포인트 차감', (tester) async {
+    final api = FakeApi()..aiOpen = true;
+    await pumpApp(tester, api: api);
+    await tester.dragUntilVisible(find.byKey(const Key('home_ai')), find.byType(ListView).first, const Offset(0, -200));
+    await tester.drag(find.byType(ListView).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(find.text('시험 중'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('home_ai')));
+    await tester.pumpAndSettle();
+    expect(find.text('AI 상담을 시작하기 전에'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('ai_agree')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('ai-consent'));
+    expect(find.textContaining('운영자 시험 중'), findsOneWidget);
+    final before = api.points;
+    await tester.tap(find.text('지금 대운은 어떤 시기인가요?'));
+    await tester.pumpAndSettle();
+    expect(api.calls.where((c) => c.startsWith('ai-ask:') && c.endsWith(':new:지금 대운은 어떤 시기인가요?')), isNotEmpty);
+    expect(find.textContaining('정재 운이 들어와'), findsOneWidget);
+    expect(api.points, before - 10);
+
+    await tester.enterText(find.byKey(const Key('ai_input')), '그럼 내년은요?');
+    await tester.tap(find.byKey(const Key('ai_send')));
+    await tester.pumpAndSettle();
+    expect(api.calls.last, endsWith(':chat-1:그럼 내년은요?'));
+    expect(find.textContaining('정재 운이 들어와'), findsNWidgets(2));
+  });
 }

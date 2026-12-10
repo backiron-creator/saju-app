@@ -360,39 +360,46 @@ class _SmallCard extends StatelessWidget {
   );
 }
 
-class _AiCard extends StatelessWidget {
+class _AiCard extends ConsumerWidget {
   const _AiCard();
   @override
-  Widget build(BuildContext context) => SoftCard(
-    gradient: AppColors.deepGradient,
-    child: Row(
-      children: [
-        const Icon(Icons.chat_bubble_outline_rounded, color: Colors.white),
-        const SizedBox(width: 14),
-        const Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'AI 사주 상담',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15),
-              ),
-              SizedBox(height: 2),
-              Text('내 사주를 바탕으로 묻고 답해요', style: TextStyle(color: Colors.white70, fontSize: 12.5)),
-            ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(aiStatusProvider).value;
+    final open = s != null && s.available && s.ready;
+    final badge = !open ? '곧 출시' : s.testing ? '시험 중' : s.price > 0 ? '질문 ${s.price}P' : '무료';
+    return SoftCard(
+      key: const Key('home_ai'),
+      gradient: AppColors.deepGradient,
+      onTap: open ? () => context.push('/ai') : null,
+      child: Row(
+        children: [
+          const Icon(Icons.chat_bubble_outline_rounded, color: Colors.white),
+          const SizedBox(width: 14),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'AI 사주 상담',
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15),
+                ),
+                SizedBox(height: 2),
+                Text('내 사주를 바탕으로 묻고 답해요', style: TextStyle(color: Colors.white70, fontSize: 12.5)),
+              ],
+            ),
           ),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-          child: const Text(
-            '곧 출시',
-            style: TextStyle(color: AppColors.accentDeep, fontWeight: FontWeight.w700, fontSize: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+            child: Text(
+              badge,
+              style: const TextStyle(color: AppColors.accentDeep, fontWeight: FontWeight.w700, fontSize: 12),
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 /// 신년운세 바로가기. 11·12월에는 다음 해를, 그 밖에는 올해를 보여 준다.

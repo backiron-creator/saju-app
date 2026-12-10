@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/config.dart';
 import 'core/theme.dart';
+import 'features/ai/ai_chat_screen.dart';
 import 'features/attendance/attendance_screen.dart';
 import 'features/compat/compat_screens.dart';
 import 'features/dream/dream_screen.dart';
@@ -72,6 +73,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/dream', builder: (_, _) => const DreamScreen()),
+      GoRoute(path: '/ai', builder: (_, _) => const AiChatScreen()),
       GoRoute(path: '/tarot', builder: (_, _) => const TarotScreen()),
       GoRoute(
         path: '/zodiac',
