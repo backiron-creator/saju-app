@@ -236,7 +236,7 @@ class ScoreRing extends StatelessWidget {
   );
 }
 
-/// 로그인·가입 화면 맨 위 로고(임시 이름 "사주")
+/// 로그인·가입 화면 맨 위 로고
 class AppLogoHeader extends StatelessWidget {
   const AppLogoHeader({super.key, this.subtitle});
   final String? subtitle;

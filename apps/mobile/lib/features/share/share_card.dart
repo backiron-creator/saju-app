@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/config.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
@@ -180,7 +181,7 @@ class ShareCardView extends StatelessWidget {
               ]),
             ),
           const SizedBox(height: 6),
-          const Text('사주 · 참고용 운세', textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, fontSize: 11)),
+          const Text('${AppConfig.appName} · 참고용 운세', textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, fontSize: 11)),
         ]),
       );
 }

@@ -10,7 +10,11 @@ class AppConfig {
   /// 설치용 APK 를 만든 순번(GitHub Actions 실행 번호). 어느 APK 가 깔렸는지 설정 화면에서 확인한다.
   static const appBuild = String.fromEnvironment('APP_BUILD', defaultValue: '개발');
 
-  /// 문의 메일 주소. 정해지면 --dart-define=SUPPORT_EMAIL=... (가정: 아직 없음)
+  /// 앱 이름. 바꿀 때는 AndroidManifest.xml 의 android:label, ios Info.plist 의 CFBundleDisplayName 도 같이.
+  /// 약관 본문의 앱 이름은 운영자 웹 > 사업자 정보·약관에서 바꾼다.
+  static const appName = '사주'; // 임시. 정해지면 바꾼다
+
+  /// 문의 메일 주소. 비워 두면 운영자 웹 > 사업자 정보의 고객센터 이메일을 쓴다.
   static const supportEmail = String.fromEnvironment('SUPPORT_EMAIL');
 
   /// 서버와 같은 값(server/app/core/config.py). 화면에서 먼저 막고, 최종 판단은 서버가 한다.

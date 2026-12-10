@@ -155,6 +155,22 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => context.push('/terms/privacy'),
           ),
           ListTile(
+            leading: const Icon(Icons.receipt_long_outlined),
+            title: const Text('유료 서비스·환불 정책'),
+            onTap: () => context.push('/terms/refund'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.auto_awesome_outlined),
+            title: const Text('운세 이용 안내'),
+            onTap: () => context.push('/terms/fortune_notice'),
+          ),
+          ListTile(
+            key: const Key('business_info'),
+            leading: const Icon(Icons.storefront_outlined),
+            title: const Text('사업자 정보'),
+            onTap: () => context.push('/terms/business'),
+          ),
+          ListTile(
             leading: const Icon(Icons.dns_outlined),
             title: const Text('서버 주소 (시험용)'),
             subtitle: Text(ref.watch(apiBaseUrlProvider)),

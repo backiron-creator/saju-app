@@ -14,6 +14,7 @@ const NAV = [
   { href: "/users", label: "회원" },
   { href: "/billing", label: "매출·결제" },
   { href: "/billing/settings", label: "결제 설정" },
+  { href: "/business", label: "사업자 정보·약관" },
   { href: "/contents", label: "운세 문장" },
   { href: "/contents/coverage", label: "문장 현황표" },
   { href: "/notices", label: "공지" },

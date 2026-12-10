@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -170,8 +171,17 @@ class _Body extends ConsumerWidget {
       const SizedBox(height: 16),
       const Text(
         '충전한 포인트는 결제 후 7일 안에, 쓰지 않은 만큼 고객센터로 환불을 요청할 수 있어요. '
-        '출석·가입으로 받은 포인트는 환불되지 않아요. 결제는 구글 플레이로 처리돼요.',
+        '연 풀이에 쓴 포인트와 출석·가입으로 받은 포인트는 환불되지 않아요. 결제는 구글 플레이로 처리돼요.',
         style: TextStyle(fontSize: 12, color: AppColors.muted, height: 1.5),
+      ),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          key: const Key('refund_policy'),
+          style: TextButton.styleFrom(padding: EdgeInsets.zero),
+          onPressed: () => context.push('/terms/refund'),
+          child: const Text('유료 서비스·환불 정책 보기'),
+        ),
       ),
     ]);
   }

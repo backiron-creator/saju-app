@@ -461,6 +461,16 @@ class Faq {
       j['question'] as String, j['answer'] as String);
 }
 
+/// 약관·방침 문서(서버 /legal/{kind}). body 는 #·-·1.·| 정도만 쓰는 마크다운.
+class LegalDoc {
+  const LegalDoc(this.kind, this.title, this.version, this.body);
+  final String kind, title, body;
+  final String? version;
+
+  factory LegalDoc.fromJson(Map<String, dynamic> j) =>
+      LegalDoc(j['kind'] as String, j['title'] as String, j['version'] as String?, j['body'] as String);
+}
+
 /// 1:1 문의 분류(서버 SupportCategory 와 같게)
 const inquiryCategories = ['계정', '사주·운세', '궁합', '보관함', '오류 신고', '기타'];
 

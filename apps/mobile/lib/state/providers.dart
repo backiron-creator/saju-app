@@ -311,6 +311,11 @@ final savedProvider = FutureProvider.family<SavedItem, String>((ref, id) => ref.
 
 final faqsProvider = FutureProvider<List<Faq>>((ref) => ref.read(apiProvider).faqs());
 
+final legalDocProvider = FutureProvider.family<LegalDoc, String>((ref, kind) => ref.read(apiProvider).legalDoc(kind));
+
+/// 상호·대표자·고객센터 이메일 등(운영자 웹 > 사업자 정보·약관)
+final businessInfoProvider = FutureProvider<Map<String, String>>((ref) => ref.read(apiProvider).businessInfo());
+
 final inquiriesProvider = FutureProvider<List<Inquiry>>((ref) => ref.read(apiProvider).inquiries());
 
 final inquiryProvider = FutureProvider.family<Inquiry, int>((ref, id) => ref.read(apiProvider).inquiry(id));

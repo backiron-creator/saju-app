@@ -245,6 +245,16 @@ class Api {
 
   Future<void> deleteSaved(String id) => _call('DELETE', '/saved/$id');
 
+  // ---- 약관·사업자 정보 (로그인 없이) ----
+
+  Future<LegalDoc> legalDoc(String kind) async =>
+      LegalDoc.fromJson(((await _call('GET', '/legal/$kind', auth: false)) as Map).cast());
+
+  Future<Map<String, String>> businessInfo() async {
+    final j = ((await _call('GET', '/legal', auth: false)) as Map).cast<String, dynamic>();
+    return (j['business'] as Map).map((k, v) => MapEntry(k as String, (v ?? '') as String));
+  }
+
   // ---- 고객지원 ----
 
   Future<List<Faq>> faqs() async => ((await _call('GET', '/faqs', auth: false)) as List)

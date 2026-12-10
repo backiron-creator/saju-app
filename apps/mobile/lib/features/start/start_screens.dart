@@ -18,8 +18,7 @@ class SplashScreen extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text('四柱', style: TextStyle(fontSize: 52, color: AppColors.accentDeep, fontWeight: FontWeight.w700)),
               SizedBox(height: 8),
-              // 앱 이름은 2차 디자인 전까지 정한다(계획서). 임시 이름.
-              Text('사주', style: TextStyle(fontSize: 18, color: AppColors.ink, fontWeight: FontWeight.w600)),
+              Text(AppConfig.appName, style: TextStyle(fontSize: 18, color: AppColors.ink, fontWeight: FontWeight.w600)),
             ]),
           ),
         ),
@@ -363,8 +362,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               const Divider(height: 1),
               _consent('이용약관', _terms, (v) => _terms = v, required: true, doc: 'terms'),
               _consent('개인정보 수집·이용', _privacy, (v) => _privacy = v, required: true, doc: 'privacy'),
-              _consent('마케팅 정보 받기', _marketing, (v) => _marketing = v, required: false),
-              _consent('AI 상담을 위한 개인정보 국외 이전(2차 기능)', _ai, (v) => _ai = v,
+              _consent('마케팅 정보 받기', _marketing, (v) => _marketing = v, required: false, doc: 'marketing'),
+              _consent('AI 상담을 위한 개인정보 국외 이전(출시 예정)', _ai, (v) => _ai = v,
                   required: false, doc: 'ai_transfer'),
               const SizedBox(height: 20),
               FilledButton(
@@ -379,25 +378,114 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       );
 }
 
-/// 약관·방침 본문은 아직 없다(법무 검토 중). 자리만 둔다.
-class TermsScreen extends StatelessWidget {
+/// 약관·방침 본문. 서버(/legal/{kind})에서 받아 보여 준다. 사업자 정보 빈칸은 운영자 웹에서 채운다.
+class TermsScreen extends ConsumerWidget {
   const TermsScreen({super.key, required this.kind});
   final String kind;
 
   static const titles = {
     'terms': '이용약관',
     'privacy': '개인정보 처리방침',
+    'refund': '유료 서비스·환불 정책',
     'ai_transfer': '개인정보 국외 이전 안내',
+    'marketing': '마케팅 정보 받기',
+    'fortune_notice': '운세 이용 안내',
+    'delete_account': '계정과 데이터 삭제',
+    'business': '사업자 정보',
   };
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
         appBar: AppBar(title: Text(titles[kind] ?? '약관')),
-        body: const Padding(
-          padding: EdgeInsets.all(24),
-          child: Text('본문을 준비하고 있어요. 확정되면 이곳에 표시돼요.'),
-        ),
+        body: switch (ref.watch(legalDocProvider(kind))) {
+          AsyncData(:final value) => SelectionArea(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+                children: [
+                  ...legalBlocks(value.body),
+                  if (value.version != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 24),
+                      child: Text('문서 버전 ${value.version}', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                    ),
+                ],
+              ),
+            ),
+          AsyncError(:final error) => ErrorView(error, onRetry: () => ref.invalidate(legalDocProvider(kind))),
+          _ => const Loading(),
+        },
       );
+}
+
+/// 서버 문서(마크다운 일부: #·##·### 제목, - 목록, 1. 목록, 들여쓴 하위 목록, | 표, 문단)를 위젯으로.
+List<Widget> legalBlocks(String md) {
+  final out = <Widget>[];
+  const body = TextStyle(height: 1.6, fontSize: 14.5);
+  Widget rich(String text, {TextStyle style = body}) {
+    final spans = <TextSpan>[];
+    final parts = text.split('**');
+    for (var i = 0; i < parts.length; i++) {
+      spans.add(TextSpan(text: parts[i], style: i.isOdd ? const TextStyle(fontWeight: FontWeight.w700) : null));
+    }
+    return Text.rich(TextSpan(style: style, children: spans));
+  }
+
+  final lines = md.split('\n');
+  var i = 0;
+  while (i < lines.length) {
+    final raw = lines[i];
+    final s = raw.trim();
+    i++;
+    if (s.isEmpty) continue;
+    if (s.startsWith('### ')) {
+      out.add(Padding(padding: const EdgeInsets.only(top: 14, bottom: 4),
+          child: rich(s.substring(4), style: body.copyWith(fontWeight: FontWeight.w700))));
+    } else if (s.startsWith('## ')) {
+      out.add(Padding(padding: const EdgeInsets.only(top: 22, bottom: 6),
+          child: rich(s.substring(3), style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: AppColors.ink))));
+    } else if (s.startsWith('# ')) {
+      out.add(Padding(padding: const EdgeInsets.only(bottom: 8),
+          child: rich(s.substring(2), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.ink))));
+    } else if (s.startsWith('|')) {
+      // 표는 좁은 화면에 맞게 줄마다 카드로: "머리: 값"
+      final rows = <List<String>>[];
+      i--;
+      while (i < lines.length && lines[i].trim().startsWith('|')) {
+        final cells = lines[i].trim().replaceAll(RegExp(r'^\||\|$'), '').split('|').map((c) => c.trim()).toList();
+        if (!cells.every((c) => RegExp(r'^-+$').hasMatch(c))) rows.add(cells);
+        i++;
+      }
+      final head = rows.first;
+      for (final r in rows.skip(1)) {
+        out.add(Card(
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (var c = 0; c < r.length && c < head.length; c++)
+                Padding(padding: const EdgeInsets.only(bottom: 2), child: rich('**${head[c]}** ${r[c]}', style: body.copyWith(fontSize: 13.5))),
+            ]),
+          ),
+        ));
+      }
+    } else {
+      final m = RegExp(r'^(- |(\d+)\. )(.*)$').firstMatch(s);
+      final indent = raw.startsWith('   ');
+      if (m != null) {
+        final bullet = m.group(2) != null ? '${m.group(2)}.' : '•';
+        out.add(Padding(
+          padding: EdgeInsets.only(left: indent ? 22 : 2, top: 2, bottom: 2),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(width: 22, child: Text(indent ? '·' : bullet, style: body)),
+            Expanded(child: rich(m.group(3)!)),
+          ]),
+        ));
+      } else {
+        out.add(Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: rich(s)));
+      }
+    }
+  }
+  return out;
 }
 
 

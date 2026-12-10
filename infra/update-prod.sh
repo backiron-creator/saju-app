@@ -22,6 +22,11 @@ if [ "$(id -u)" = 0 ] && [ -d /etc/cron.d ]; then
 5 * * * * root cd $(pwd) && docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec -T api python -m app.cli send-morning >> /var/log/saju-morning.log 2>&1
 CRON
   chmod 644 /etc/cron.d/saju-morning
+  # 탈퇴하고 30일 지난 계정 지우기(개인정보 처리방침 약속). 매일 새벽 4시 10분
+  cat > /etc/cron.d/saju-purge <<CRON
+10 4 * * * root cd $(pwd) && docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec -T api python -m app.cli purge-withdrawn >> /var/log/saju-purge.log 2>&1
+CRON
+  chmod 644 /etc/cron.d/saju-purge
 fi
 docker image prune -f >/dev/null
 echo "업데이트 완료"

@@ -10,8 +10,8 @@ from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 
 from .api.v1 import (
-    admin, attendance, auth, billing, compatibility, dreams, fortunes, lifetime, newyear, notices, profiles, push, reading, saved,
-    support, tarot, tojeong, zodiac,
+    admin, attendance, auth, billing, compatibility, dreams, fortunes, legal, lifetime, newyear, notices, profiles, push, reading,
+    saved, support, tarot, tojeong, zodiac,
 )
 from .core import errors
 
@@ -76,6 +76,8 @@ def create_app() -> FastAPI:
     app.include_router(attendance.router, prefix="/api/v1")
     app.include_router(billing.router, prefix="/api/v1")
     app.include_router(admin.router, prefix="/api/v1")
+    app.include_router(legal.router, prefix="/api/v1")
+    app.include_router(legal.web)
     _mount_admin_web(app)
     return app
 
