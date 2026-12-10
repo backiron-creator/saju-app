@@ -28,6 +28,14 @@ class FakeApi extends Api {
   final calls = <String>[];
   NotificationSettings _notif = const NotificationSettings(morningPush: false, pushHour: 8);
 
+  /// 간편 로그인: 처음엔 SIGNUP_REQUIRED, 생년월일·동의가 오면 가입
+  @override
+  Future<void> socialLogin(String provider, String token,
+      {DateTime? birthDate, bool terms = false, bool privacy = false, bool marketing = false, bool aiTransfer = false}) async {
+    calls.add('social:$provider:$token:${birthDate == null ? '-' : ymd(birthDate)}:$terms$privacy');
+    if (birthDate == null) throw ApiException(404, 'SIGNUP_REQUIRED', '처음 오셨네요.');
+  }
+
   @override
   Future<void> registerDevice(String token) async => calls.add('device+:$token');
 

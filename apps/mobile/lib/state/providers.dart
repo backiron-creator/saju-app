@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/api.dart';
 import '../core/config.dart';
 import '../core/push.dart';
+import '../core/social_login.dart';
 import '../core/token_store.dart';
 import '../models/ai.dart';
 import '../models/models.dart';
@@ -116,10 +117,30 @@ class AuthController extends Notifier<AuthStatus> {
     unawaited(ref.read(billingControllerProvider).start());
   }
 
+  /// 간편 로그인. 처음인 사람이면 ApiException(code: SIGNUP_REQUIRED)을 던진다 → 화면이 동의를 받아
+  /// [birthDate] 등과 함께 다시 부른다.
+  Future<void> socialLogin(
+    SocialPending p, {
+    DateTime? birthDate,
+    bool terms = false,
+    bool privacy = false,
+    bool marketing = false,
+    bool aiTransfer = false,
+  }) async {
+    await ref.read(apiProvider).socialLogin(p.provider.name, p.token,
+        birthDate: birthDate, terms: terms, privacy: privacy, marketing: marketing, aiTransfer: aiTransfer);
+    ref.read(signOutNoticeProvider.notifier).set(null);
+    _reset();
+    state = AuthStatus.signedIn;
+    unawaited(ref.read(pushControllerProvider).syncDevice());
+    unawaited(ref.read(billingControllerProvider).start());
+  }
+
   /// 서버에 로그아웃 API 가 아직 없어 기기의 토큰만 지운다(가정: 1차는 이것으로 충분).
   Future<void> logout() async {
     await ref.read(pushControllerProvider).forgetDevice(); // 이 휴대폰으로 더는 알림이 오지 않게
     await ref.read(tokenStoreProvider).clear();
+    await ref.read(socialAuthProvider).signOut(); // 다음에 다른 카카오·구글 계정을 고를 수 있게
     markSignedOut();
   }
 

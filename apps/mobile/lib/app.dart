@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/config.dart';
+import 'core/social_login.dart';
 import 'core/theme.dart';
 import 'features/ai/ai_chat_screen.dart';
 import 'features/attendance/attendance_screen.dart';
@@ -62,7 +63,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/gate', builder: (_, _) => const GateScreen()),
       GoRoute(path: '/welcome', builder: (_, _) => const OnboardingScreen()),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
-      GoRoute(path: '/signup', builder: (_, _) => const SignupScreen()),
+      GoRoute(path: '/signup', builder: (_, s) => SignupScreen(social: s.extra as SocialPending?)),
       if (AppConfig.showServerSetting) GoRoute(path: '/server', builder: (_, _) => const ServerAddressScreen()),
       GoRoute(path: '/terms/:kind', builder: (_, s) => TermsScreen(kind: s.pathParameters['kind']!)),
       GoRoute(

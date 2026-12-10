@@ -24,6 +24,14 @@ class SignupIn(BaseModel):
     consents: Consents
 
 
+class SocialIn(BaseModel):
+    """간편 로그인. 처음이면 birth_date·consents 없이 보내 SIGNUP_REQUIRED 를 받고, 동의를 받아 다시 보낸다."""
+    provider: Literal["kakao", "google"]
+    token: str = Field(min_length=10, max_length=8192)  # 카카오 access token, 구글 ID token
+    birth_date: date | None = None  # 처음 가입할 때만. 만 14세 확인용, 저장하지 않는다
+    consents: Consents | None = None
+
+
 class LoginIn(BaseModel):
     email: EmailStr
     password: str = Field(max_length=128)

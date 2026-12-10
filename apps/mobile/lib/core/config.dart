@@ -14,6 +14,13 @@ class AppConfig {
   /// 숨겼을 때는 예전에 기기에 저장한 주소도 쓰지 않고 늘 빌드할 때 넣은 주소(apiBaseUrl)로 붙는다.
   static const showServerSetting = bool.fromEnvironment('SHOW_SERVER_SETTING', defaultValue: !kReleaseMode);
 
+  /// 카카오 로그인: 카카오 개발자 > 내 애플리케이션 > 앱 키의 "네이티브 앱 키". 비우면 카카오 버튼을 숨긴다.
+  static const kakaoNativeAppKey = String.fromEnvironment('KAKAO_NATIVE_APP_KEY');
+
+  /// 구글 로그인: 구글 클라우드(Firebase) 프로젝트의 "웹 애플리케이션" OAuth 클라이언트 ID. 비우면 구글 버튼을 숨긴다.
+  /// 서버의 SAJU_GOOGLE_CLIENT_IDS 와 같은 값이어야 한다.
+  static const googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
+
   /// 설치용 APK 를 만든 순번(GitHub Actions 실행 번호). 어느 APK 가 깔렸는지 설정 화면에서 확인한다.
   static const appBuild = String.fromEnvironment('APP_BUILD', defaultValue: '개발');
 

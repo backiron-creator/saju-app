@@ -44,6 +44,9 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // 카카오 로그인이 끝나고 앱으로 돌아오는 주소(kakao{네이티브 앱 키}://oauth). 키가 없으면 쓰이지 않는 값.
+        val kakaoKey = System.getenv("KAKAO_NATIVE_APP_KEY")?.takeIf { it.isNotBlank() } ?: "disabled"
+        manifestPlaceholders["kakaoScheme"] = "kakao$kakaoKey"
     }
 
     signingConfigs {

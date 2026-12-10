@@ -80,6 +80,9 @@ jobs:
           # 저장소 Settings > Secrets and variables > Actions 의 GOOGLE_SERVICES_JSON 에 넣어 둔다.
           # 없으면(포크의 PR 등) 알림 기능만 꺼진 APK 가 만들어진다.
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          # 간편 로그인(docs/social-login.md). 둘 다 앱 안에 들어가는 공개 값이라 Variables 에 넣어도 된다.
+          KAKAO_NATIVE_APP_KEY: ${{ vars.KAKAO_NATIVE_APP_KEY || secrets.KAKAO_NATIVE_APP_KEY }}
+          GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID || secrets.GOOGLE_SERVER_CLIENT_ID }}
         run: |
           args=(--release --build-number "${{ github.run_number }}" --dart-define=APP_BUILD="${{ github.run_number }}")
           if [ "${{ inputs.show_server_setting }}" = "true" ]; then args+=(--dart-define=SHOW_SERVER_SETTING=true); fi
@@ -95,6 +98,12 @@ jobs:
           else
             echo "::warning::GOOGLE_SERVICES_JSON 비밀값이 없어 알림 기능 없이 만듭니다"
           fi
+          # 구글 로그인용 웹 클라이언트 ID: 따로 넣지 않았으면 google-services.json 의 웹 클라이언트(client_type 3)를 쓴다
+          if [ -z "$GOOGLE_SERVER_CLIENT_ID" ] && [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            GOOGLE_SERVER_CLIENT_ID="$(jq -r 'first(.client[].oauth_client[]? | select(.client_type == 3) | .client_id) // empty' <<<"$GOOGLE_SERVICES_JSON")"
+          fi
+          if [ -n "$KAKAO_NATIVE_APP_KEY" ]; then args+=(--dart-define=KAKAO_NATIVE_APP_KEY="$KAKAO_NATIVE_APP_KEY"); echo "카카오 로그인 켜짐"; fi
+          if [ -n "$GOOGLE_SERVER_CLIENT_ID" ]; then args+=(--dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID"); echo "구글 로그인 켜짐"; fi
           flutter build apk "${args[@]}"
           cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/saju-alpha-${{ github.run_number }}.apk"
           ls -l "$RUNNER_TEMP"/*.apk
@@ -107,6 +116,16 @@ jobs:
             echo "### 안드로이드 빌드 #${{ github.run_number }}"
             if [ "$SIGNING" = release ]; then echo "- 서명: 출시용 고정 키 (덮어 설치 가능, 스토어에 올릴 수 있음)"
             else echo "- 서명: 개발용(debug) 키 — 스토어에 올릴 수 없어요. docs/android-release.md 대로 키를 넣어 주세요"; fi
+            # 카카오·구글 콘솔에 등록할 이 서명 키의 지문(docs/social-login.md)
+            jks="${ANDROID_KEYSTORE_PATH:-$HOME/.android/debug.keystore}"; pw="${ANDROID_KEYSTORE_PASSWORD:-android}"
+            alias=upload; [ "$SIGNING" = release ] || alias=androiddebugkey
+            if [ -f "$jks" ]; then
+              sha1="$(keytool -list -v -keystore "$jks" -storepass "$pw" -alias "$alias" | awk '/SHA1:/ {print $2; exit}')"
+              hash="$(keytool -exportcert -keystore "$jks" -storepass "$pw" -alias "$alias" | openssl sha1 -binary | openssl base64)"
+              echo "- 이 키의 SHA-1: \`$sha1\` (Firebase·구글 클라우드에 등록)"
+              echo "- 카카오 키 해시: \`$hash\` (카카오 개발자 > 플랫폼 > Android 에 등록)"
+              echo "- 플레이스토어에서 받은 앱은 구글이 다시 서명해요. 플레이 콘솔 > 앱 무결성 > 앱 서명 키의 SHA-1 도 함께 등록하세요"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:

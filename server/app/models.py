@@ -55,6 +55,18 @@ class Consent(Base):
     agreed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class SocialAccount(Base):
+    """카카오·구글 간편 로그인 연결(0010). 한 사람(provider, subject)은 회원 한 명에만 붙는다.
+    탈퇴하면 연결을 지워서, 같은 카카오·구글 계정으로 새로 가입할 수 있다."""
+    __tablename__ = "social_accounts"
+    __table_args__ = (UniqueConstraint("provider", "subject"),)
+    id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    provider: Mapped[str] = mapped_column(String(20))  # kakao | google
+    subject: Mapped[str] = mapped_column(String(255))  # 카카오 회원번호, 구글 sub
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class RefreshToken(Base):
     """refresh 토큰 회전·재사용 감지용. (계획서 7개 테이블에 추가)"""
     __tablename__ = "refresh_tokens"

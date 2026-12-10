@@ -35,6 +35,9 @@ services:
       SAJU_BIRTH_ENC_KEY: ${SAJU_BIRTH_ENC_KEY:?infra/.env 에 SAJU_BIRTH_ENC_KEY 가 없습니다}
       # AI 사주 상담(Claude API) 키. 없으면 상담은 "준비 중"으로 보인다(안내서 docs/ai-chat.md).
       SAJU_ANTHROPIC_API_KEY: ${SAJU_ANTHROPIC_API_KEY:-}
+      # 간편 로그인(docs/social-login.md). 비우면 그 로그인은 "준비 중"
+      SAJU_KAKAO_APP_ID: ${SAJU_KAKAO_APP_ID:-}
+      SAJU_GOOGLE_CLIENT_IDS: ${SAJU_GOOGLE_CLIENT_IDS:-}
       SAJU_AI_MODEL: ${SAJU_AI_MODEL:-claude-opus-5-5}
     volumes:
       # 아침 운세 알림용 Firebase 서비스 계정 키(저장소에 올리지 않음). update-prod.sh 가 없으면 빈 파일을 만든다.
