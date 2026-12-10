@@ -45,7 +45,7 @@ def test_csv_covers_every_key():
     assert want == keys
     from tests.test_fortune_drafts import BANNED
     for r in _rows():
-        assert r["category"] == "fortune" and r["body"].endswith("요.") and len(r["body"]) <= 120, r["key"]
+        assert r["category"] == "fortune" and r["body"].endswith("요.") and 60 <= len(r["body"]) <= 300, r["key"]  # 2026-12-10 길고 부드럽게
         assert not any(w in r["body"] for w in BANNED), r["key"]
 
 
