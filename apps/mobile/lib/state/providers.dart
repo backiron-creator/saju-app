@@ -335,6 +335,18 @@ final zodiacProvider = FutureProvider.family<Zodiac, DateTime>((ref, d) => ref.r
 
 final tarotTodayProvider = FutureProvider<TarotResult>((ref) => ref.read(apiProvider).tarotToday());
 
+/// 뽑기 종류(켈틱 크로스 가격·오늘 열었는지). 예전 서버라 못 받으면 기본 목록.
+final tarotSpreadsProvider = FutureProvider<TarotSpreads>((ref) async {
+  try {
+    return await ref.read(apiProvider).tarotSpreads();
+  } catch (_) {
+    return TarotSpreads.fallback;
+  }
+});
+
+/// 카드 사전 78장
+final tarotCardsProvider = FutureProvider<List<TarotDictEntry>>((ref) => ref.read(apiProvider).tarotCards());
+
 typedef DreamQuery = ({String q, String? category});
 
 final dreamsProvider = FutureProvider.family<DreamResult, DreamQuery>(

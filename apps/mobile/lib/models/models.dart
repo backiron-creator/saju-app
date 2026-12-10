@@ -8,6 +8,7 @@ export 'billing.dart';
 Map<String, dynamic> _m(Object? v) => (v as Map).cast<String, dynamic>();
 List<Map<String, dynamic>> _l(Object? v) =>
     v == null ? const [] : (v as List).map(_m).toList();
+List<String> _sl(Object? v) => v == null ? const [] : (v as List).cast<String>().toList();
 
 class Pillar {
   const Pillar(this.stem, this.branch);
@@ -622,12 +623,23 @@ class TarotCard {
     required this.number,
     required this.reversed,
     required this.text,
+    this.topicText,
+    this.keywords = const [],
+    this.symbol,
+    this.score,
+    this.position,
     this.positionLabel,
+    this.positionDesc,
   });
   final String code, name, arcana;
-  final String? suit, text, positionLabel;
+  final String? suit, text, topicText, symbol, position, positionLabel, positionDesc;
   final int number;
+  final int? score;
   final bool reversed;
+  final List<String> keywords;
+
+  /// 제목: "현재 · 태양 (역방향)"
+  String get title => [if (positionLabel != null) '$positionLabel · ', name, reversed ? ' (역방향)' : ''].join();
 
   factory TarotCard.fromJson(Map<String, dynamic> j) => TarotCard(
         code: j['code'] as String,
@@ -637,20 +649,135 @@ class TarotCard {
         number: (j['number'] as num).toInt(),
         reversed: j['reversed'] as bool? ?? false,
         text: j['text'] as String?,
+        topicText: j['topic_text'] as String?,
+        keywords: _sl(j['keywords']),
+        symbol: j['symbol'] as String?,
+        score: (j['score'] as num?)?.toInt(),
+        position: j['position'] as String?,
         positionLabel: j['position_label'] as String?,
+        positionDesc: j['position_desc'] as String?,
       );
 }
 
+/// 타로 결과: 오늘의 카드, 또는 뽑기(세 장·예/아니오·두 갈래 선택·켈틱 크로스)
 class TarotResult {
-  const TarotResult(this.kind, this.cards, this.notice, this.disclaimer);
-  final String kind, notice, disclaimer;
+  const TarotResult(this.kind, this.cards, this.notice, this.disclaimer,
+      {this.date = '',
+      this.topic = 'general',
+      this.topicLabel = '종합',
+      this.spreadLabel,
+      this.question,
+      this.summary,
+      this.answer,
+      this.raw = const {}});
+  final String kind, notice, disclaimer, date, topic, topicLabel;
+  final String? spreadLabel, question;
   final List<TarotCard> cards;
+  final TarotSummary? summary;
+  final TarotAnswer? answer;
+
+  /// 서버가 준 그대로(내 타로 기록에 보관)
+  final Map<String, dynamic> raw;
 
   factory TarotResult.fromJson(Map<String, dynamic> j) => TarotResult(
         j['kind'] as String,
         _l(j['cards']).map(TarotCard.fromJson).toList(),
         j['notice'] as String? ?? '',
         j['disclaimer'] as String? ?? '운세는 참고용이며 전문 상담을 대신하지 않습니다.',
+        date: j['date'] as String? ?? '',
+        topic: j['topic'] as String? ?? 'general',
+        topicLabel: j['topic_label'] as String? ?? '종합',
+        spreadLabel: j['spread_label'] as String?,
+        question: j['question'] as String?,
+        summary: j['summary'] is Map ? TarotSummary.fromJson((j['summary'] as Map).cast()) : null,
+        answer: j['answer'] is Map ? TarotAnswer.fromJson((j['answer'] as Map).cast()) : null,
+        raw: j,
+      );
+}
+
+class TarotSummary {
+  const TarotSummary(this.score, this.grade, this.text);
+  final int score;
+  final String grade, text;
+
+  factory TarotSummary.fromJson(Map<String, dynamic> j) =>
+      TarotSummary((j['score'] as num).toInt(), j['grade'] as String? ?? '', j['text'] as String? ?? '');
+}
+
+/// 예/아니오 한 장의 답: yes | maybe | not_yet
+class TarotAnswer {
+  const TarotAnswer(this.answer, this.label, this.text);
+  final String answer, label, text;
+
+  factory TarotAnswer.fromJson(Map<String, dynamic> j) =>
+      TarotAnswer(j['answer'] as String, j['label'] as String, j['text'] as String? ?? '');
+}
+
+/// 뽑기 종류. price 가 0보다 크면 포인트로 여는 깊은 풀이(오늘 이미 열었으면 unlocked)
+class TarotSpread {
+  const TarotSpread(this.code, this.label, this.short, this.desc, this.count, this.positions,
+      {this.price = 0, this.unlocked = true});
+  final String code, label, short, desc;
+  final int count, price;
+  final List<String> positions;
+  final bool unlocked;
+
+  bool get paid => price > 0 && !unlocked;
+
+  factory TarotSpread.fromJson(Map<String, dynamic> j) => TarotSpread(
+        j['code'] as String,
+        j['label'] as String,
+        j['short'] as String? ?? j['label'] as String,
+        j['desc'] as String? ?? '',
+        (j['count'] as num).toInt(),
+        _sl(j['positions']),
+        price: (j['price'] as num?)?.toInt() ?? 0,
+        unlocked: j['unlocked'] as bool? ?? true,
+      );
+
+  /// 서버가 목록을 못 줄 때(예전 서버) 쓰는 기본 목록
+  static const defaults = [
+    TarotSpread('three', '세 장 · 과거 현재 미래', '세 장', '지나온 흐름, 지금 모습, 다가올 일을 한 장씩 차근차근 짚어 봐요.', 3,
+        ['과거', '현재', '미래']),
+    TarotSpread('yesno', '예 / 아니오 한 장', '예/아니오', '궁금한 것 하나를 떠올리고 한 장으로 가볍게 답을 들어 봐요.', 1, ['답']),
+    TarotSpread('choice', '두 갈래 선택 · 다섯 장', '두 갈래 선택',
+        'A와 B 사이에서 고민될 때, 각각을 골랐을 때의 과정과 결과, 그리고 조언을 봐요.', 5,
+        ['A · 과정', 'A · 결과', 'B · 과정', 'B · 결과', '조언']),
+    TarotSpread('celtic', '켈틱 크로스 · 열 장', '켈틱 크로스',
+        '열 장으로 지금 상황, 가로막는 것, 속마음, 주변, 바람과 결과까지 깊게 풀어 봐요.', 10, []),
+  ];
+}
+
+class TarotSpreads {
+  const TarotSpreads(this.spreads, this.topics);
+  final List<TarotSpread> spreads;
+  final List<(String, String)> topics;
+
+  static const fallback = TarotSpreads(TarotSpread.defaults, tarotTopics);
+
+  factory TarotSpreads.fromJson(Map<String, dynamic> j) => TarotSpreads(
+        _l(j['spreads']).map(TarotSpread.fromJson).toList(),
+        [for (final t in _l(j['topics'])) (t['code'] as String, t['label'] as String)],
+      );
+}
+
+const tarotTopics = [('general', '종합'), ('love', '연애'), ('money', '재물'), ('work', '직장·학업')];
+
+/// 카드 사전 한 장
+class TarotDictEntry {
+  const TarotDictEntry(this.card, this.keywordsUp, this.keywordsRev, this.symbol, this.textUp, this.textRev);
+  final TarotCard card;
+  final List<String> keywordsUp, keywordsRev;
+  final String symbol;
+  final String? textUp, textRev;
+
+  factory TarotDictEntry.fromJson(Map<String, dynamic> j) => TarotDictEntry(
+        TarotCard.fromJson(j),
+        _sl(j['keywords_up']),
+        _sl(j['keywords_rev']),
+        j['symbol'] as String? ?? '',
+        j['text_up'] as String?,
+        j['text_rev'] as String?,
       );
 }
 

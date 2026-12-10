@@ -244,6 +244,7 @@ class FakeApi extends Api {
     if (points < lock.price) throw ApiException(402, 'NOT_ENOUGH_POINTS', '포인트가 모자라요.');
     points -= lock.price;
     lifetimeLocked = false;
+    if (lock.item == 'tarot_deep') tarotDeepLocked = false;
     return points;
   }
 
@@ -261,10 +262,38 @@ class FakeApi extends Api {
     return TarotResult.fromJson(fixture('tarot_today'));
   }
 
+  /// 켈틱 크로스를 잠가 두려면 true(포인트로 열면 풀림)
+  bool tarotDeepLocked = false;
+
   @override
-  Future<TarotResult> tarotDraw() async {
-    calls.add('tarot_draw');
-    return TarotResult.fromJson(fixture('tarot_three'));
+  Future<TarotResult> tarotDraw({String spread = 'three', String topic = 'general', String? question}) async {
+    calls.add('tarot_draw:$spread:$topic${question == null ? '' : ':$question'}');
+    if (spread == 'celtic' && tarotDeepLocked) {
+      throw ApiException(402, 'LOCKED', '켈틱 크로스 타로는 20포인트로 열 수 있어요.',
+          lock: LockInfo.tryParse({
+            'item': 'tarot_deep', 'title': '켈틱 크로스 타로', 'label': '2026-12-10 · 켈틱 크로스 타로', 'price': 20,
+            'per': '하루 동안', 'balance': 30, 'target': {'item': 'tarot_deep', 'date': '2026-12-10'},
+          }));
+    }
+    return TarotResult.fromJson(fixture('tarot_$spread'));
+  }
+
+  @override
+  Future<TarotSpreads> tarotSpreads() async {
+    calls.add('tarot_spreads');
+    final j = fixture('tarot_spreads');
+    if (tarotDeepLocked) {
+      (j['spreads'] as List).last
+        ..['price'] = 20
+        ..['unlocked'] = false;
+    }
+    return TarotSpreads.fromJson(j);
+  }
+
+  @override
+  Future<List<TarotDictEntry>> tarotCards() async {
+    calls.add('tarot_cards');
+    return (fixture('tarot_cards')['cards'] as List).map((e) => TarotDictEntry.fromJson((e as Map).cast())).toList();
   }
 
   @override

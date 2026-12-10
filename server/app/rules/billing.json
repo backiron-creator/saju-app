@@ -11,7 +11,8 @@
     "tojeong": {"label": "토정비결", "price": 30, "per": "사람마다, 해마다"},
     "reading": {"label": "사주 자세한 풀이", "price": 50, "per": "사람마다 한 번"},
     "lifetime": {"label": "평생운세", "price": 50, "per": "사람마다 한 번"},
-    "compat": {"label": "궁합 자세히 보기", "price": 30, "per": "두 사람마다 한 번"}
+    "compat": {"label": "궁합 자세히 보기", "price": 30, "per": "두 사람마다 한 번"},
+    "tarot_deep": {"label": "켈틱 크로스 타로", "price": 20, "per": "하루 동안"}
   },
   "bonus": {"welcome": 30, "attendance": 1, "streak_every": 7, "streak_bonus": 5,
             "invite_inviter": 20, "invite_invitee": 10, "invite_monthly_cap": 10, "invite_days": 7},

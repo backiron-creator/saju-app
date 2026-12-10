@@ -1,0 +1,85 @@
+{
+ "spreads": [
+  {
+   "code": "three",
+   "label": "세 장 · 과거 현재 미래",
+   "short": "세 장",
+   "desc": "지나온 흐름, 지금 모습, 다가올 일을 한 장씩 차근차근 짚어 봐요.",
+   "count": 3,
+   "positions": [
+    "과거",
+    "현재",
+    "미래"
+   ],
+   "price": 0,
+   "unlocked": true
+  },
+  {
+   "code": "yesno",
+   "label": "예 / 아니오 한 장",
+   "short": "예/아니오",
+   "desc": "궁금한 것 하나를 떠올리고 한 장으로 가볍게 답을 들어 봐요.",
+   "count": 1,
+   "positions": [
+    "답"
+   ],
+   "price": 0,
+   "unlocked": true
+  },
+  {
+   "code": "choice",
+   "label": "두 갈래 선택 · 다섯 장",
+   "short": "두 갈래 선택",
+   "desc": "A와 B 사이에서 고민될 때, 각각을 골랐을 때의 과정과 결과, 그리고 조언을 봐요.",
+   "count": 5,
+   "positions": [
+    "A · 과정",
+    "A · 결과",
+    "B · 과정",
+    "B · 결과",
+    "조언"
+   ],
+   "price": 0,
+   "unlocked": true
+  },
+  {
+   "code": "celtic",
+   "label": "켈틱 크로스 · 열 장",
+   "short": "켈틱 크로스",
+   "desc": "열 장으로 지금 상황, 가로막는 것, 속마음, 주변, 바람과 결과까지 깊게 풀어 봐요.",
+   "count": 10,
+   "positions": [
+    "지금 상황",
+    "가로막는 것",
+    "마음 깊은 곳",
+    "지나온 일",
+    "바라는 모습",
+    "가까운 앞날",
+    "나의 태도",
+    "주변 환경",
+    "바람과 걱정",
+    "결과"
+   ],
+   "price": 0,
+   "unlocked": true
+  }
+ ],
+ "topics": [
+  {
+   "code": "general",
+   "label": "종합"
+  },
+  {
+   "code": "love",
+   "label": "연애"
+  },
+  {
+   "code": "money",
+   "label": "재물"
+  },
+  {
+   "code": "work",
+   "label": "직장·학업"
+  }
+ ]
+}

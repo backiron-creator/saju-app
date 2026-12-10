@@ -25,6 +25,8 @@ import 'features/saju/saju_screens.dart';
 import 'features/invite/invite_screen.dart';
 import 'features/start/server_screen.dart';
 import 'features/start/start_screens.dart';
+import 'features/tarot/tarot_draw_screen.dart';
+import 'features/tarot/tarot_more_screens.dart';
 import 'features/tarot/tarot_screen.dart';
 import 'features/tojeong/tojeong_screen.dart';
 import 'features/zodiac/zodiac_screen.dart';
@@ -83,6 +85,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/dream', builder: (_, _) => const DreamScreen()),
       GoRoute(path: '/ai', builder: (_, _) => const AiChatScreen()),
       GoRoute(path: '/tarot', builder: (_, _) => const TarotScreen()),
+      GoRoute(
+        path: '/tarot/draw',
+        builder: (_, st) => TarotDrawScreen(
+          spread: st.uri.queryParameters['spread'] ?? 'three',
+          topic: st.uri.queryParameters['topic'] ?? 'general',
+        ),
+      ),
+      GoRoute(path: '/tarot/cards', builder: (_, _) => const TarotDictionaryScreen()),
+      GoRoute(path: '/tarot/history', builder: (_, _) => const TarotHistoryScreen()),
       GoRoute(
         path: '/zodiac',
         builder: (_, s) => ZodiacScreen(stars: s.uri.queryParameters['tab'] == 'star'),
