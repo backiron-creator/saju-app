@@ -40,7 +40,7 @@ def test_wording_rules():
     assert len(set(bodies)) == len(bodies), "같은 문장이 두 번 들어감"
     for r in rows():
         b = r["body"]
-        assert 10 <= len(b) <= 120, r["key"]
+        assert 50 <= len(b) <= 400, r["key"]  # 2026-12-10: 짧고 직설적이라는 의견으로 3~5문장
         assert not any(w in b for w in BANNED), r["key"]
         # daily 문장은 월간·연간에도 빌려 쓰므로 특정 기간을 가리키는 말을 피한다
         if r["key"].startswith("daily:"):
@@ -61,6 +61,24 @@ def test_import_as_draft_and_idempotent(engine, monkeypatch, capsys):
         assert s.scalar(select(func.count()).select_from(Content)) == 495
 
 
+def test_import_update_adds_new_version(engine, monkeypatch, capsys, tmp_path):
+    Session = sessionmaker(engine, expire_on_commit=False)
+    p = tmp_path / "c.csv"
+    p.write_text("category,key,body\nfortune,k:1,예전 글\nfortune,k:2,그대로\n", encoding="utf-8")
+    monkeypatch.setattr(cli, "get_db", lambda: iter([Session()]))
+    assert cli.import_contents(str(p)) == 0
+    with Session() as s:
+        s.query(Content).update({"status": "published"})
+        s.commit()
+    p.write_text("category,key,body\nfortune,k:1,새 글\nfortune,k:2,그대로\nfortune,k:3,더한 글\n", encoding="utf-8")
+    monkeypatch.setattr(cli, "get_db", lambda: iter([Session()]))
+    assert cli.main(["import-contents", str(p), "--update"]) == 0
+    assert "추가 1건, 새 버전 1건, 건너뜀 1건" in capsys.readouterr().out
+    with Session() as s:
+        k1 = {(c.version, c.status, c.body) for c in s.scalars(select(Content).where(Content.key == "k:1"))}
+        assert k1 == {(1, "published", "예전 글"), (2, "draft", "새 글")}
+
+
 def test_newyear_csv_fills_every_cell():
     tgs = list(weights()["ten_god"])
     fields = list(weights()["fields"].values())
@@ -75,4 +93,4 @@ def test_newyear_csv_fills_every_cell():
     assert len(set(bodies)) == len(bodies), "같은 문장이 두 번 들어감"
     for x in r:
         assert x["category"] == CONTENT_CATEGORY
-        assert 10 <= len(x["body"]) <= 120 and not any(w in x["body"] for w in BANNED), x["key"]
+        assert 60 <= len(x["body"]) <= 400 and not any(w in x["body"] for w in BANNED), x["key"]

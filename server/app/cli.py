@@ -2,6 +2,7 @@
 
     python -m app.cli make-admin user@example.com     # 가입한 계정을 운영자로
     python -m app.cli import-contents contents.csv    # category,key,body CSV 를 초안으로 넣기
+    python -m app.cli import-contents contents.csv --update  # 이미 있는 키도 글이 바뀌었으면 새 버전(초안)으로
     python -m app.cli send-morning [--dry-run]        # 지금 시각(한국)에 아침 알림을 켠 사람에게 보내기 (매시 cron)
     python -m app.cli test-push user@example.com      # 그 계정의 휴대폰으로 시험 알림 한 통
 """
@@ -29,19 +30,26 @@ def make_admin(email: str) -> int:
     return 0
 
 
-def import_contents(path: str) -> int:
+def import_contents(path: str, update: bool = False) -> int:
+    """CSV 를 초안으로 넣는다. update 면 이미 있는 키라도 최신 버전과 글이 다르면 다음 버전 초안을 더한다
+    (게시된 옛 버전은 새 버전을 게시할 때까지 그대로 앱에 나간다)."""
     db = next(get_db())
-    added = skipped = 0
+    added = updated = skipped = 0
     with open(path, encoding="utf-8-sig") as f:
         for r in csv.DictReader(f):
-            exists = db.scalar(select(Content.id).where(Content.category == r["category"], Content.key == r["key"]))
-            if exists:
+            latest = db.scalar(select(Content).where(Content.category == r["category"], Content.key == r["key"])
+                               .order_by(Content.version.desc()).limit(1))
+            if latest is None:
+                db.add(Content(category=r["category"], key=r["key"], body=r["body"], status="draft", version=1))
+                added += 1
+            elif update and latest.body.strip() != r["body"].strip():
+                db.add(Content(category=r["category"], key=r["key"], body=r["body"], status="draft",
+                               version=latest.version + 1))
+                updated += 1
+            else:
                 skipped += 1
-                continue
-            db.add(Content(category=r["category"], key=r["key"], body=r["body"], status="draft", version=1))
-            added += 1
     db.commit()
-    print(f"추가 {added}건, 이미 있어 건너뜀 {skipped}건 (모두 draft — 검수 후 published 로)")
+    print(f"추가 {added}건, 새 버전 {updated}건, 건너뜀 {skipped}건 (모두 draft — 검수 후 published 로)")
     return 0
 
 
@@ -142,8 +150,8 @@ def main(argv: list[str]) -> int:
         return test_push(argv[1])
     if len(argv) == 2 and argv[0] == "make-admin":
         return make_admin(argv[1])
-    if len(argv) == 2 and argv[0] == "import-contents":
-        return import_contents(argv[1])
+    if len(argv) in (2, 3) and argv[0] == "import-contents" and argv[2:] in ([], ["--update"]):
+        return import_contents(argv[1], update=argv[2:] == ["--update"])
     print(__doc__)
     return 2
 

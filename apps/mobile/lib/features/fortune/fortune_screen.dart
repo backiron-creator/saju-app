@@ -154,7 +154,7 @@ class FortuneView extends StatelessWidget {
       if (f.days.isNotEmpty) ...[const SizedBox(height: 12), _WeekStrip(days: f.days)],
       if (f.lucky != null) ...[const SizedBox(height: 12), _LuckyCard(l: f.lucky!)],
       const SizedBox(height: 12),
-      for (final s in ordered)
+      for (final s in yearDeep == null ? ordered : const <FortuneSection>[]) // 신년은 깊게 보기 분야별 총평이 대신
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: ScoreCard(section: s, highlighted: s.field == highlight),

@@ -34,6 +34,9 @@ MUNCHANG = {0: 5, 1: 6, 2: 8, 3: 9, 4: 8, 5: 9, 6: 11, 7: 0, 8: 2, 9: 3}
 STUDY_BONUS = {"정인": 20, "편인": 14, "정관": 10, "식신": 8, "상관": 4, "편관": 2, "비견": 0, "정재": -2,
                "겁재": -4, "편재": -6}
 MONTH_FIELDS = {"wealth": "재물", "career": "직장", "love": "애정", "health": "건강"}
+YEAR_FIELDS = {"total": "총운", **MONTH_FIELDS}
+# 달의 관계 문장은 하나만: 이 순서로 먼저 있는 것
+MONTH_REL_ORDER = ["육합", "삼합", "충", "형", "파", "해", "원진"]
 
 
 def sal12(base_branch: int, b: int) -> str:
@@ -87,13 +90,25 @@ def compute(result: dict, year: int) -> dict:
     order = ["천간합", "육합", "천간충", "충", "형", "파", "해"]
     rels = sorted(merged.values(), key=lambda r: order.index(r["relation"]))
 
-    career = f["scores"]["career"]
-    study = max(0, min(100, round(0.5 * career + 0.5 * (50 + STUDY_BONUS[f["ten_god"]]))))
     sal = sal12(yb, yp.branch)
     st = stage12(ds, yp.branch)
 
     day_stem, natal = fortune._natal(result)
     year_part = fortune._score_one(yp, day_stem, natal)
+    career = year_part["scores"]["career"]  # 계산값(화면 점수로 바꾸기 전)
+    study = fortune.display(0.5 * career + 0.5 * (50 + STUDY_BONUS[f["ten_god"]]))
+    first_rel = rels[0]["relation"] if rels else None
+
+    def field_item(label: str, score: int, base_key: str) -> dict:
+        g = _grade(score)
+        return {"label": label, "score": score, "grade": g, "head_key": f"ny_head:{label}:{g}",
+                "key": base_key.format(g=g), "rel_key": f"ny_frel:{label}:{first_rel}" if first_rel else None,
+                "tip_key": f"ny_ftip:{label}:{g}"}
+
+    tg = f["ten_god"]
+    study_item = field_item("학업·계약", study, f"ny_study:{tg}:{{g}}")
+    year_fields = [field_item(label, f["scores"][fk], f"yearly:{tg}:{label}:{{g}}") for fk, label in YEAR_FIELDS.items()]
+    year_fields.append(study_item)
     months = []
     for m in f["months"]:
         mp = fortune._month_pillar(date(year, m["month"], 1))
@@ -101,13 +116,18 @@ def compute(result: dict, year: int) -> dict:
         fields = {}
         for fk, label in MONTH_FIELDS.items():
             v = fortune.MONTH_WEIGHT * part["scores"][fk] + (1 - fortune.MONTH_WEIGHT) * year_part["scores"][fk]
-            v = max(0, min(100, round(v)))
-            fields[fk] = {"label": label, "score": v, "grade": _grade(v), "key": f"newyear_mfield:{label}:{_grade(v)}"}
+            v = fortune.display(v)
+            fields[fk] = {"label": label, "score": v, "grade": _grade(v)}
         ms = sal12(yb, mp.branch)
+        for fk, label in MONTH_FIELDS.items():
+            g = fields[fk]["grade"]
+            fields[fk]["key"] = f"ny_mfield:{label}:{part['ten_god']}:{g}"
+            fields[fk]["tip_key"] = f"ny_mtip:{label}:{ms}"
         months.append({"month": m["month"], "ganzhi": m["ganzhi"], "ten_god": m["ten_god"], "total": m["total"],
                        "grade": m["grade"], "relations": m["relations"], "content_key": m["content_key"],
                        "sal12": ms, "sal12_key": f"newyear_sal12:{ms}",
                        "guin": [{"name": g, "key": f"newyear_guin:{g}"} for g in guin(ds, mp.branch)],
+                       "rel_key": next((f"ny_mrel:{r}" for r in MONTH_REL_ORDER if r in m["relations"]), None),
                        "fields": list(fields.values())})
     return {
         "year": year, "ganzhi": yp.name, "ten_god": f["ten_god"], "total": f["scores"]["total"],
@@ -115,7 +135,7 @@ def compute(result: dict, year: int) -> dict:
         "sal12": {"name": sal, "key": f"newyear_sal12:{sal}"},
         "stage12": {"name": st, "key": f"newyear_stage12:{st}"},
         "guin": [{"name": g, "key": f"newyear_guin:{g}"} for g in guin(ds, yp.branch)],
-        "study": {"label": "학업·계약", "score": study, "grade": _grade(study),
-                  "key": f"newyear_field:학업·계약:{_grade(study)}"},
+        "study": study_item,
+        "fields": year_fields,
         "months": months,
     }

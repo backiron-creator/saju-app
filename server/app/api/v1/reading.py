@@ -19,7 +19,7 @@ from .profiles import _own
 router = APIRouter(tags=["reading"])
 
 TEXT_FIELDS = {"key": "text", "branch_key": "branch_text", "balanced_key": "balanced_text", "extra_key": "extra_text",
-               "easy_key": "easy_text"}
+               "easy_key": "easy_text", "head_key": "head_text", "rel_key": "rel_text", "tip_key": "tip_text"}
 NOTICE = ("자세한 풀이는 태어난 때의 여덟 글자를 흔히 쓰는 간법(억부 용신, 월지 격국, 대표 신살)으로 정해 둔 규칙에 따라 본 것이에요. "
           "유파에 따라 판단이 다를 수 있어요.")
 

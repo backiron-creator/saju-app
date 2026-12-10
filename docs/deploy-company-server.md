@@ -122,6 +122,14 @@ sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec 
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/newyear_deep_drafts.csv
 ```
 
+문장을 고친 CSV 가 올라오면(예: 2026-12-10 운세 문장을 길고 부드럽게 고침) 끝에 `--update` 를 붙여 다시 넣습니다. 이미 있는 키라도 글이 바뀌었으면 다음 버전 초안으로 들어가고, 게시하기 전까지는 예전 글이 그대로 나갑니다.
+
+```bash
+sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/fortune_drafts.csv --update
+sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/newyear_drafts.csv --update
+sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/newyear_deep_drafts.csv --update
+```
+
 문장은 초안(draft)으로 들어가서, 운영자 웹에서 검수·게시해야 앱에 나옵니다.
 
 **운영자 웹**은 따로 설치할 것 없이 같은 주소의 `/admin/` 에서 열립니다(예: `https://saju.datawings.co.kr/admin/`).

@@ -40,16 +40,67 @@ def test_tables():
 
 def test_csv_covers_every_key():
     keys = {r["key"] for r in _rows()}
-    want = ({f"newyear_rel:{k}" for k in ("천간합", "천간충", "육합", "충", "형", "파", "해", "없음")}
+    labels = ["총운", "재물", "직장", "애정", "건강", "학업·계약"]
+    rels = ("천간합", "천간충", "육합", "충", "형", "파", "해")
+    mf = list(newyear.MONTH_FIELDS.values())
+    tgs = ["비견", "겁재", "식신", "상관", "편재", "정재", "편관", "정관", "편인", "정인"]
+    want = ({f"newyear_rel:{k}" for k in rels + ("없음",)}
             | {f"newyear_sal12:{k}" for k in newyear.SAL12} | {f"newyear_stage12:{k}" for k in newyear.STAGE12}
             | {"newyear_guin:천을귀인", "newyear_guin:문창귀인"}
-            | {f"newyear_field:학업·계약:{g}" for g in "상중하"}
-            | {f"newyear_mfield:{f}:{g}" for f in newyear.MONTH_FIELDS.values() for g in "상중하"})
-    assert keys == want and len(_rows()) == 49
+            | {f"ny_head:{f}:{g}" for f in labels for g in "상중하"}
+            | {f"ny_ftip:{f}:{g}:{i}" for f in labels for g in "상중하" for i in (1, 2)}
+            | {f"ny_frel:{f}:{r}" for f in labels for r in rels}
+            | {f"ny_study:{tg}:{g}" for tg in tgs for g in "상중하"}
+            | {f"ny_mfield:{f}:{tg}:{g}:{i}" for f in mf for tg in tgs for g in "상중하" for i in (1, 2)}
+            | {f"ny_mtip:{f}:{s}" for f in mf for s in newyear.SAL12}
+            | {f"ny_mrel:{r}" for r in newyear.MONTH_REL_ORDER})
+    assert keys == want and len(_rows()) == len(want)
     from tests.test_fortune_drafts import BANNED
+    bodies = [r["body"] for r in _rows()]
+    assert len(set(bodies)) == len(bodies), "같은 문장이 두 번 들어감"
     for r in _rows():
-        assert r["category"] == "fortune" and r["body"].endswith("요.") and len(r["body"]) <= 200, r["key"]
-        assert not any(w in r["body"] for w in BANNED + ("투자",)), r["key"]
+        end = "요" if r["key"].startswith("ny_head:") else "요."  # 머리말은 마침표 없음
+        assert r["category"] == "fortune" and r["body"].endswith(end) and len(r["body"]) <= 300, r["key"]
+        assert not any(w in r["body"] for w in BANNED + ("투자하",)), r["key"]
+
+
+def test_every_computed_key_has_text():
+    """여러 사람·여러 해로 계산해서 나오는 문장 키가 모두 CSV(깊게 보기 + 신년운세)에 있는지."""
+    import random
+    from tests.test_fortune_drafts import NEWYEAR_CSV, rows
+    have = {r["key"] for r in _rows()} | {r["key"] for r in rows(NEWYEAR_CSV)}
+    base = {k.rsplit(":", 1)[0] for k in have if k.rsplit(":", 1)[-1].isdigit()} | have
+    random.seed(7)
+    seen = set()
+
+    def walk(v):
+        if isinstance(v, dict):
+            for k, val in v.items():
+                if k.endswith("key") and isinstance(val, str):
+                    seen.add(val)
+                elif isinstance(val, (dict, list)):
+                    walk(val)
+        elif isinstance(v, list):
+            for i in v:
+                walk(i)
+    for _ in range(40):
+        r = calculate(BirthInput(random.randint(1950, 2005), random.randint(1, 12), random.randint(1, 28),
+                                 random.randint(0, 23), 0, gender="male"))
+        for y in (2026, 2027, 2028):
+            walk(newyear.compute(r, y))
+    missing = {k for k in seen if k not in base}
+    assert not missing, sorted(missing)[:10]
+
+
+def test_year_fields_shape():
+    r = newyear.compute(calculate(BirthInput(1966, 11, 5, 12, 0, gender="male")), 2027)
+    assert [f["label"] for f in r["fields"]] == ["총운", "재물", "직장", "애정", "건강", "학업·계약"]
+    total = r["fields"][0]
+    assert total["key"] == f"yearly:정인:총운:{total['grade']}" and total["rel_key"] == "ny_frel:총운:육합"
+    assert r["fields"][-1] is r["study"] and r["study"]["key"].startswith("ny_study:정인:")
+    m = r["months"][0]
+    assert m["fields"][0]["key"].startswith(f"ny_mfield:재물:{m['ten_god']}:") and m["fields"][0]["tip_key"] == "ny_mtip:재물:천살"
+    assert 60 <= r["total"] <= 99
 
 
 def test_api(client, auth, engine):

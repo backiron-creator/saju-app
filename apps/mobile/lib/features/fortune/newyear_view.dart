@@ -34,7 +34,7 @@ class NewYearDeepView extends StatefulWidget {
 }
 
 class _NewYearDeepViewState extends State<NewYearDeepView> {
-  static const _toc = ['합·충', '신살·귀인', '학업·계약', '달별 점수', '달별 풀이'];
+  static const _toc = ['분야별 총평', '합·충', '신살·귀인', '달별 점수', '달별 풀이'];
   final _keys = List.generate(_toc.length, (_) => GlobalKey());
   late int _month = _firstMonth();
 
@@ -62,12 +62,16 @@ class _NewYearDeepViewState extends State<NewYearDeepView> {
       children: [
         const SizedBox(height: 8),
         _Toc(labels: _toc, onTap: _jump),
-        SectionTitle('올해와 내 사주의 합·충', key: _keys[0]),
+        SectionTitle('${d.year}년 분야별 총평', key: _keys[0]),
+        for (final f in d.fields.isEmpty ? [d.study] : d.fields)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _FieldCard(s: f),
+          ),
+        SectionTitle('올해와 내 사주의 합·충', key: _keys[1]),
         _RelationsCard(d: d),
-        SectionTitle('올해의 신살·12운성·귀인', key: _keys[1]),
+        SectionTitle('올해의 신살·12운성·귀인', key: _keys[2]),
         _SalCard(d: d),
-        SectionTitle('학업·계약', key: _keys[2]),
-        _StudyCard(s: d.study),
         SectionTitle('달별 점수', key: _keys[3]),
         _MonthChart(months: d.months, selected: _month, onPick: _pickMonth),
         SectionTitle('달별 풀이', key: _keys[4]),
@@ -208,27 +212,68 @@ class _SalCard extends StatelessWidget {
   }
 }
 
-class _StudyCard extends StatelessWidget {
-  const _StudyCard({required this.s});
+/// 한 해 분야 하나: 점수·머리말·기본 풀이·합충 영향·이렇게 해 보세요
+class _FieldCard extends StatelessWidget {
+  const _FieldCard({required this.s});
   final NyScore s;
 
   @override
   Widget build(BuildContext context) => SoftCard(
-    key: const Key('ny_study'),
-    child: Row(
+    key: Key('ny_field_${s.label}'),
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Column(
+        Row(
           children: [
-            Text(
-              '${s.score}',
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: gradeColor(s.grade)),
+            Expanded(
+              child: Text(
+                '${s.label}운'.replaceAll('운운', '운'),
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.accentDeep),
+              ),
             ),
+            Text(
+              '${s.score}점',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: gradeColor(s.grade)),
+            ),
+            const SizedBox(width: 6),
             GradeBadge(s.grade),
           ],
         ),
-        const SizedBox(width: 14),
-        Expanded(child: _para(s.text, fallback: fallbackLine(s.grade))),
+        if (s.headText != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            s.headText!,
+            style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
+          ),
+        ],
+        const SizedBox(height: 10),
+        _para(s.text, fallback: fallbackLine(s.grade)),
+        if (s.relText != null) ...[const SizedBox(height: 10), _para(s.relText)],
+        if (s.tipText != null) ...[const SizedBox(height: 12), _Tip(text: s.tipText!)],
+      ],
+    ),
+  );
+}
+
+/// 이렇게 해 보세요(연한 띠)
+class _Tip extends StatelessWidget {
+  const _Tip({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(12)),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          '이렇게 해 보세요',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.accentDeep),
+        ),
+        const SizedBox(height: 4),
+        Text(text, style: const TextStyle(height: 1.5, color: AppColors.ink)),
       ],
     ),
   );
@@ -461,30 +506,27 @@ class _MonthDetail extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         _para(m.text, fallback: fallbackLine(m.grade)),
-        const SizedBox(height: 14),
-        for (final f in m.fields)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 48,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(f.label, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      Text(
-                        '${f.score}',
-                        style: TextStyle(fontWeight: FontWeight.w800, color: gradeColor(f.grade)),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(child: _para(f.text, fallback: fallbackLine(f.grade))),
-              ],
-            ),
+        if (m.relText != null) ...[const SizedBox(height: 8), _para(m.relText)],
+        for (final f in m.fields) ...[
+          const Divider(height: 26, color: AppColors.line),
+          Row(
+            children: [
+              Expanded(
+                child: Text('${f.label}운', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+              ),
+              Text(
+                '${f.score}점',
+                style: TextStyle(fontWeight: FontWeight.w800, color: gradeColor(f.grade)),
+              ),
+            ],
           ),
+          const SizedBox(height: 4),
+          _para(f.text, fallback: fallbackLine(f.grade)),
+          if (f.tipText != null) ...[
+            const SizedBox(height: 6),
+            Text('· ${f.tipText}', style: const TextStyle(fontSize: 13, height: 1.5, color: AppColors.muted)),
+          ],
+        ],
         const Divider(height: 18, color: AppColors.line),
         Text(
           '이달의 신살 · ${m.sal12.name}',

@@ -18,7 +18,7 @@ def test_rules_known_pair():
     # 경·을 천간합, 진·유 육합, 오·미 육합, 지은에게 없는 화를 민수가 2개
     assert codes(r) == ["day_stem:합", "day_branch:육합", "year_branch:육합", "elements:fill:fire"]
     assert r["items"][1]["points"] == 13.0  # 육합 10 × 연인 일지 1.3
-    assert r["score"] == 86 and r["grade"] == "상"
+    assert r["score"] == 98 and r["grade"] == "상"  # 계산값 86 → 화면 82 + (86 - 55) x 0.5
     assert "민수님(말띠)과 지은님(양띠)" in r["items"][2]["text"]
     assert all(it["effect"] == "good" for it in r["items"])
 
@@ -67,7 +67,7 @@ def test_api_flow(client, auth, signup):
                       json={"profile_id": me, "partner_profile_id": her, "relation_type": "lover"})
     assert res.status_code == 200, res.text
     body = res.json()
-    assert body["score"] == 86 and body["relation_label"] == "연인" and body["disclaimer"]
+    assert body["score"] == 98 and body["relation_label"] == "연인" and body["disclaimer"]
     rid = body["id"]
 
     # 다시 보면 같은 결과 한 줄
