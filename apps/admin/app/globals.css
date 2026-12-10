@@ -88,3 +88,32 @@ label.check input { width: auto; }
 .bar { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; }
 .bar-fill { width: 100%; max-width: 28px; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 2px; }
 .bar-n { color: #444; }
+
+/* 문장 검수 */
+.progress { height: 6px; background: #ecebf3; border-radius: 3px; overflow: hidden; width: 140px; display: inline-block; vertical-align: middle; margin-right: 8px; }
+.progress > div { height: 100%; background: var(--accent); transition: width .3s; }
+.progress.big { width: 100%; height: 8px; display: block; margin: 6px 0 0; }
+.review-total { padding: 14px 18px; margin: 12px 0; }
+.review-groups tbody tr { cursor: pointer; }
+.review-groups td:first-child { width: 40%; }
+.review .head { align-items: flex-start; gap: 24px; }
+.review-count { min-width: 280px; font-size: 13px; }
+.review-card { max-width: 860px; padding: 18px 20px; margin-top: 12px; }
+.review-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.chips { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.chip { background: #f0eefc; color: #3d32a8; border-radius: 10px; padding: 1px 9px; font-size: 12.5px; }
+.live-box { background: #f3f8f5; border: 1px solid #d6e9de; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; font-size: 13.5px; }
+.review-text { font-size: 15.5px; line-height: 1.75; padding: 12px 14px; }
+.hints { background: #fff8e8; border: 1px solid #f0dfb5; border-radius: 8px; color: var(--warn); margin: 10px 0 0; padding: 8px 12px 8px 28px; font-size: 13px; }
+.review-actions { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+.kbd { font-size: 11px; opacity: .7; margin-left: 4px; }
+.review-end { max-width: 860px; margin-top: 12px; }
+.review-foot { max-width: 860px; margin-top: 14px; display: flex; gap: 12px; flex-wrap: wrap; }
+.review-list { width: 100%; margin: 6px 0 0; padding: 0; list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 8px; max-height: 420px; overflow: auto; }
+.review-list li { padding: 6px 10px; border-bottom: 1px solid var(--line); cursor: pointer; display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+.review-list li.sel { background: #f0eefc; }
+.clip1 { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: #ccc; }
+.dot.published { background: var(--ok); }
+.dot.reviewed { background: var(--accent); }
+.dot.skipped { background: #e0b44c; }
