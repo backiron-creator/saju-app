@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/api.dart';
 import '../../core/api_error.dart';
 import '../../core/config.dart';
 import '../../core/social_login.dart';
@@ -337,6 +338,19 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   bool get _allChecked => _terms && _privacy && _marketing && _ai;
 
   final _birthText = TextEditingController();
+  final _invite = TextEditingController();
+
+  /// 가입이 끝난 뒤 친구 초대 코드를 넣는다. 화면은 이미 넘어가므로 미리 잡아 둔 api·messenger 를 쓴다.
+  Future<void> _redeemAfterSignup(Api api, ScaffoldMessengerState messenger) async {
+    final code = _invite.text.trim();
+    if (code.isEmpty) return;
+    try {
+      final msg = await api.redeemInvite(code);
+      messenger.showSnackBar(SnackBar(content: Text(msg)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('초대 코드: ${errorText(e)} (마이 > 친구 초대에서 다시 넣을 수 있어요)')));
+    }
+  }
 
   /// 숫자 8자리를 다 넣었을 때만 날짜가 된다. 없는 날짜(2월 30일 등)는 null.
   DateTime? get _birth => parseBirthDigits(_birthText.text);
@@ -350,10 +364,13 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     if (!(_terms && _privacy)) return showSnack(context, '이용약관과 개인정보 처리방침에 동의해 주세요.');
     setState(() => _busy = true);
     final social = widget.social;
+    final api = ref.read(apiProvider);
+    final messenger = ScaffoldMessenger.of(context);
     try {
       if (social != null) {
         await ref.read(authProvider.notifier).socialLogin(social,
             birthDate: _birth!, terms: _terms, privacy: _privacy, marketing: _marketing, aiTransfer: _ai);
+        await _redeemAfterSignup(api, messenger);
         return;
       }
       await ref.read(authProvider.notifier).signup(
@@ -365,6 +382,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             marketing: _marketing,
             aiTransfer: _ai,
           );
+      await _redeemAfterSignup(api, messenger);
     } catch (e) {
       if (mounted) showSnack(context, e);
     } finally {
@@ -451,6 +469,13 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   if (d == null || d.isAfter(DateTime.now())) return '없는 날짜예요. 다시 확인해 주세요.';
                   return null;
                 },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('signup_invite'),
+                controller: _invite,
+                textCapitalization: TextCapitalization.characters,
+                decoration: const InputDecoration(labelText: '친구 초대 코드 (선택)', helperText: '있으면 넣어 주세요. 포인트를 더 드려요.'),
               ),
               const SizedBox(height: 20),
               const Text('약관 동의', style: TextStyle(fontWeight: FontWeight.w700)),

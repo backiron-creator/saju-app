@@ -143,6 +143,8 @@ class _Body extends ConsumerWidget {
         if ((c.bonus['attendance'] ?? 0) > 0) '출석하면 하루 ${c.bonus['attendance']}P를 드려요.',
         if ((c.bonus['streak_every'] ?? 0) > 0 && (c.bonus['streak_bonus'] ?? 0) > 0)
           '${c.bonus['streak_every']}일 연속 출석할 때마다 ${c.bonus['streak_bonus']}P를 더 드려요.',
+        if ((c.bonus['invite_inviter'] ?? 0) > 0)
+          '친구가 내 초대 코드로 시작하면 ${c.bonus['invite_inviter']}P를 드려요(마이 > 친구 초대).',
       ].join('\n')),
       if (w.unlocks.isNotEmpty) ...[
         const SectionTitle('열어 본 풀이'),

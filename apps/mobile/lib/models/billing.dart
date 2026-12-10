@@ -115,3 +115,36 @@ class PurchaseResult {
   factory PurchaseResult.fromJson(Map<String, dynamic> j) =>
       PurchaseResult((j['points'] as num).toInt(), (j['balance'] as num).toInt(), j['store'] as String);
 }
+
+/// 친구 초대(서버 /me/invite)
+class InviteInfo {
+  const InviteInfo({
+    required this.code,
+    required this.inviterPoints,
+    required this.inviteePoints,
+    required this.monthlyCap,
+    required this.days,
+    required this.invitedCount,
+    required this.earnedPoints,
+    required this.redeemed,
+    required this.canRedeem,
+    this.redeemUntil,
+  });
+  final String code;
+  final int inviterPoints, inviteePoints, monthlyCap, days, invitedCount, earnedPoints;
+  final bool redeemed, canRedeem;
+  final DateTime? redeemUntil;
+
+  factory InviteInfo.fromJson(Map<String, dynamic> j) => InviteInfo(
+        code: j['code'] as String,
+        inviterPoints: (j['inviter_points'] as num).toInt(),
+        inviteePoints: (j['invitee_points'] as num).toInt(),
+        monthlyCap: (j['monthly_cap'] as num).toInt(),
+        days: (j['days'] as num).toInt(),
+        invitedCount: (j['invited_count'] as num).toInt(),
+        earnedPoints: (j['earned_points'] as num).toInt(),
+        redeemed: j['redeemed'] as bool,
+        canRedeem: j['can_redeem'] as bool,
+        redeemUntil: j['redeem_until'] == null ? null : DateTime.parse(j['redeem_until'] as String).toLocal(),
+      );
+}

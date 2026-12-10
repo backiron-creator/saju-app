@@ -13,6 +13,7 @@
     "lifetime": {"label": "평생운세", "price": 50, "per": "사람마다 한 번"},
     "compat": {"label": "궁합 자세히 보기", "price": 30, "per": "두 사람마다 한 번"}
   },
-  "bonus": {"welcome": 30, "attendance": 1, "streak_every": 7, "streak_bonus": 5},
+  "bonus": {"welcome": 30, "attendance": 1, "streak_every": 7, "streak_bonus": 5,
+            "invite_inviter": 20, "invite_invitee": 10, "invite_monthly_cap": 10, "invite_days": 7},
   "paywall": "off"
 }

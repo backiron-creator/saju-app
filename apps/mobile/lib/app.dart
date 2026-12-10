@@ -19,6 +19,7 @@ import 'features/my/support_screens.dart';
 import 'features/points/points_screen.dart';
 import 'features/profile/profile_form_screen.dart';
 import 'features/saju/saju_screens.dart';
+import 'features/invite/invite_screen.dart';
 import 'features/start/server_screen.dart';
 import 'features/start/start_screens.dart';
 import 'features/tarot/tarot_screen.dart';
@@ -151,6 +152,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   builder: (_, s) => InquiryDetailScreen(id: int.parse(s.pathParameters['id']!)),
                 ),
                 GoRoute(path: 'points', parentNavigatorKey: _rootKey, builder: (_, _) => const PointsScreen()),
+                GoRoute(path: 'invite', parentNavigatorKey: _rootKey, builder: (_, _) => const InviteScreen()),
                 GoRoute(path: 'saved', parentNavigatorKey: _rootKey, builder: (_, _) => const SavedListScreen()),
                 GoRoute(
                   path: 'saved/:id',

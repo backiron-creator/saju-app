@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:saju_app/app.dart';
 import 'package:saju_app/core/social_login.dart';
 import 'package:saju_app/core/token_store.dart';
+import 'package:saju_app/features/invite/invite_screen.dart';
 import 'package:saju_app/features/share/share_card.dart';
 import 'package:saju_app/models/models.dart';
 import 'package:saju_app/state/providers.dart';
@@ -33,6 +34,7 @@ Future<FakeApi> pumpApp(WidgetTester tester,
       pushServiceProvider.overrideWithValue(push ?? FakePush()),
       purchaseServiceProvider.overrideWithValue(FakePurchase()),
       socialAuthProvider.overrideWithValue(social ?? SocialAuth()),
+      textSharerProvider.overrideWithValue((text) async => shared.add((0, text))),
       imageSharerProvider.overrideWithValue((png, text) async => shared.add((png.length, text))),
     ],
     child: const SajuApp(),
@@ -629,6 +631,28 @@ void main() {
     expect(find.textContaining('(INVALID_TOKEN)'), findsOneWidget);
   });
 
+  testWidgets('마이 > 친구 초대: 내 코드 보내기, 친구 코드 넣기', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.tap(find.text('마이').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('my_invite')));
+    await tester.pumpAndSettle();
+    expect(find.text('MOON42'), findsOneWidget);
+    expect(find.text('2명'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('invite_share')));
+    await tester.pumpAndSettle();
+    expect(shared.last.$2, contains('MOON42'));
+    await tester.enterText(find.byKey(const Key('invite_input')), 'NOPE11');
+    await tester.tap(find.byKey(const Key('invite_redeem')));
+    await tester.pumpAndSettle();
+    expect(find.text('없는 초대 코드예요. 다시 확인해 주세요.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('invite_input')), 'STAR77');
+    await tester.tap(find.byKey(const Key('invite_redeem')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('redeem:STAR77'));
+    expect(find.text('친구 초대 코드를 이미 넣었어요.'), findsOneWidget);
+  });
+
   testWidgets('키 없는 빌드에는 간편 로그인 버튼이 없다', (tester) async {
     await pumpApp(tester, signedIn: false);
     expect(find.byKey(const Key('social_kakao')), findsNothing);
@@ -645,11 +669,13 @@ void main() {
     expect(find.text('간편 가입'), findsOneWidget);
     expect(find.byKey(const Key('signup_email')), findsNothing);
     await tester.enterText(find.byKey(const Key('signup_birth')), '19900515');
+    await tester.enterText(find.byKey(const Key('signup_invite')), 'STAR77');
     await tester.tap(find.text('모두 동의'));
     await tester.ensureVisible(find.text('동의하고 시작하기'));
     await tester.tap(find.text('동의하고 시작하기'));
     await tester.pumpAndSettle();
     expect(api.calls, contains('social:kakao:kakao-token:1990-05-15:truetrue'));
+    expect(api.calls, contains('redeem:STAR77'));
     expect(find.text('내 출생정보'), findsOneWidget);
   });
 

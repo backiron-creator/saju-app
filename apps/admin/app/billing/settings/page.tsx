@@ -94,6 +94,10 @@ export default function BillingSettingsPage() {
               ["attendance", "출석 하루 포인트"],
               ["streak_every", "연속 출석 며칠마다"],
               ["streak_bonus", "연속 출석 보너스 포인트"],
+              ["invite_inviter", "친구 초대: 초대한 사람 포인트"],
+              ["invite_invitee", "친구 초대: 초대받은 사람 포인트"],
+              ["invite_monthly_cap", "친구 초대: 한 사람이 한 달에 받는 최대 인원"],
+              ["invite_days", "친구 초대: 가입 뒤 코드 넣을 수 있는 날 수"],
             ] as const
           ).map(([k, label]) => (
             <tr key={k}>

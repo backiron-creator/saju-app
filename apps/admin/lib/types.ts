@@ -171,7 +171,16 @@ export type BillingSummary = {
 export type BillingSettings = {
   products: { id: string; points: number; price_krw: number; label: string; badge?: string }[];
   items: Record<string, { label: string; price: number; per: string }>;
-  bonus: { welcome: number; attendance: number; streak_every: number; streak_bonus: number };
+  bonus: {
+    welcome: number;
+    attendance: number;
+    streak_every: number;
+    streak_bonus: number;
+    invite_inviter: number;
+    invite_invitee: number;
+    invite_monthly_cap: number;
+    invite_days: number;
+  };
   paywall: "off" | "admin" | "on";
 };
 

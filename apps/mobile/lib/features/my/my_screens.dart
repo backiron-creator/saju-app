@@ -38,6 +38,14 @@ class MyScreen extends ConsumerWidget {
             onTap: () => context.push('/my/points'),
           ),
           ListTile(
+            key: const Key('my_invite'),
+            leading: const Icon(Icons.card_giftcard_outlined),
+            title: const Text('친구 초대'),
+            subtitle: const Text('친구와 함께 포인트 받기'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/my/invite'),
+          ),
+          ListTile(
             key: const Key('my_saved'),
             leading: const Icon(Icons.bookmarks_outlined),
             title: const Text('보관함'),

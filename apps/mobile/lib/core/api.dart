@@ -153,6 +153,12 @@ class Api {
 
   Future<Catalog> catalog() async => Catalog.fromJson(((await _call('GET', '/billing/catalog')) as Map).cast());
 
+  Future<InviteInfo> invite() async => InviteInfo.fromJson(((await _call('GET', '/me/invite')) as Map).cast());
+
+  /// 친구 초대 코드 넣기. 서버가 준 안내 문장을 돌려준다.
+  Future<String> redeemInvite(String code) async =>
+      ((await _call('POST', '/me/invite/redeem', data: {'code': code})) as Map)['message'] as String;
+
   Future<Wallet> wallet() async => Wallet.fromJson(((await _call('GET', '/me/wallet')) as Map).cast());
 
   /// 잠긴 풀이를 포인트로 연다. 남은 포인트를 돌려준다.
