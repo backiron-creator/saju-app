@@ -130,3 +130,68 @@ export const CONSENT_LABEL: Record<string, string> = {
   marketing: "마케팅 수신",
   ai_transfer: "AI 상담 국외 이전",
 };
+
+// ---------- 유료화(포인트) ----------
+
+export type Purchase = {
+  id: string;
+  user_id: string | null;
+  email: string | null;
+  store: "google" | "test";
+  product_id: string;
+  order_id: string | null;
+  points: number;
+  price_krw: number;
+  status: "paid" | "refunded";
+  refund_reason: string | null;
+  refunded_at: string | null;
+  created_at: string;
+};
+
+export type DayRevenue = {
+  date: string;
+  count: number;
+  amount: number;
+  refund_count: number;
+  refund_amount: number;
+  net: number;
+};
+
+export type BillingSummary = {
+  today: DayRevenue;
+  month: { amount: number; refund_amount: number; net: number; count: number };
+  all_time: { gross: number; refunded: number; net: number };
+  unlocks: Record<string, number>;
+  daily: DayRevenue[];
+  store_ready: boolean;
+  store_problem: string | null;
+  note: string;
+};
+
+export type BillingSettings = {
+  products: { id: string; points: number; price_krw: number; label: string; badge?: string }[];
+  items: Record<string, { label: string; price: number; per: string }>;
+  bonus: { welcome: number; attendance: number; streak_every: number; streak_bonus: number };
+  paywall: "off" | "admin" | "on";
+};
+
+export type Ledger = { kind: string; points: number; memo: string; created_at: string };
+
+export type AdminWallet = {
+  balance: number;
+  paid: number;
+  bonus: number;
+  history: Ledger[];
+  unlocks: { item: string; label: string; price: number; created_at: string }[];
+  purchases: Purchase[];
+};
+
+export const ITEM_LABEL: Record<string, string> = {
+  newyear: "신년 깊게",
+  tojeong: "토정비결",
+  reading: "자세한 풀이",
+  lifetime: "평생운세",
+  compat: "궁합 자세히",
+};
+
+export const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
