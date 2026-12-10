@@ -210,7 +210,9 @@ def test_admin_refund_grant_and_settings(client, auth, admin, engine):
     assert client.put(f"{API}/admin/billing/settings", headers=auth, json={"paywall": "on"}).status_code == 403
 
 
-def test_attendance_points(client, auth, monkeypatch):
+def test_attendance_points(client, auth, admin, monkeypatch):
+    """오운완 이벤트를 끄면 예전 규칙(하루 1P, 7일마다 5P)"""
+    assert client.put(f"{API}/admin/ounwan", headers=admin, json={"enabled": False}).json()["active"] is False
     day = {"d": date(2027, 1, 1)}
     monkeypatch.setattr(attendance, "today_kst", lambda: day["d"])
     r = client.post(f"{API}/me/attendance", headers=auth).json()

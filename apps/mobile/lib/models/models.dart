@@ -739,13 +739,18 @@ class LifetimeDaeun {
 /// 출석하기: 그달 도장 찍은 날, 연속 출석
 class Attendance {
   const Attendance(this.month, this.days, this.today, this.checkedToday, this.streak, this.bestStreak, this.total,
-      this.message);
+      this.message,
+      {this.points = 0, this.ounwan});
   final String month;
   final Set<DateTime> days; // 날짜만(시각 없음)
   final DateTime today;
   final bool checkedToday;
   final int streak, bestStreak, total;
   final String? message;
+  final int points; // 방금 도장으로 받은 포인트
+  final Ounwan? ounwan; // 오운완 이벤트(없거나 active=false 면 예전 출석)
+
+  bool get ounwanOn => ounwan?.active ?? false;
 
   factory Attendance.fromJson(Map<String, dynamic> j) => Attendance(
         j['month'] as String,
@@ -756,5 +761,56 @@ class Attendance {
         (j['best_streak'] as num).toInt(),
         (j['total'] as num).toInt(),
         j['message'] as String?,
+        points: (j['points'] as num?)?.toInt() ?? 0,
+        ounwan: j['ounwan'] == null ? null : Ounwan.fromJson((j['ounwan'] as Map).cast()),
       );
+}
+
+/// 오운완(오늘의 운세 완료) 출석 이벤트: 오늘의 운세를 보면 도장, 연속 보상표, 이달 목표
+class Ounwan {
+  const Ounwan({
+    required this.active,
+    required this.title,
+    this.end,
+    required this.milestones,
+    required this.repeat,
+    this.next,
+    required this.monthDays,
+    required this.monthGoalDays,
+    required this.monthGoalPoints,
+    required this.monthGoalDone,
+    this.todayVia,
+    this.rewards = const [],
+  });
+  final bool active;
+  final String title;
+  final DateTime? end;
+  final List<({int days, int points})> milestones;
+  final bool repeat;
+  final ({int days, int points, int left})? next; // days = 그때의 연속 일수
+  final int monthDays, monthGoalDays, monthGoalPoints;
+  final bool monthGoalDone;
+  final String? todayVia; // fortune | button | null
+  final List<({String label, int points})> rewards;
+
+  int get cycle => milestones.isEmpty ? 0 : milestones.map((m) => m.days).reduce((a, b) => a > b ? a : b);
+
+  factory Ounwan.fromJson(Map<String, dynamic> j) {
+    final n = j['next'] as Map?;
+    int i(Object? v) => (v as num).toInt();
+    return Ounwan(
+      active: j['active'] as bool,
+      title: j['title'] as String,
+      end: j['end'] == null ? null : DateTime.parse(j['end'] as String),
+      milestones: [for (final m in j['milestones'] as List) (days: i(m['days']), points: i(m['points']))],
+      repeat: j['repeat'] as bool? ?? false,
+      next: n == null ? null : (days: i(n['days']), points: i(n['points']), left: i(n['left'])),
+      monthDays: i(j['month_days']),
+      monthGoalDays: i(j['month_goal_days']),
+      monthGoalPoints: i(j['month_goal_points']),
+      monthGoalDone: j['month_goal_done'] as bool? ?? false,
+      todayVia: j['today_via'] as String?,
+      rewards: [for (final r in (j['rewards'] as List?) ?? const []) (label: r['label'] as String, points: i(r['points']))],
+    );
+  }
 }

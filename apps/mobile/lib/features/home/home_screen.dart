@@ -8,6 +8,7 @@ import '../../models/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
 import '../../widgets/saju_widgets.dart';
+import '../attendance/ounwan_widgets.dart' show ounwanNextText;
 import '../saju/saju_screens.dart' show NoProfile;
 import 'profile_chips.dart';
 
@@ -454,6 +455,17 @@ class _AttendanceCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final a = ref.watch(attendanceProvider(null)).value;
     final done = a?.checkedToday ?? false;
+    final o = a?.ounwan;
+    if (a != null && o != null && o.active) {
+      // 오운완: 아직이면 오늘의 운세로 보내 도장을 받게
+      return _WideCard(
+        key: const Key('home_attendance'),
+        icon: done ? Icons.verified : Icons.approval,
+        title: done ? '오운완 완료! ${a.streak}일 연속' : '오늘의 운세 보고 오운완 도장 받기',
+        subtitle: ounwanNextText(o),
+        onTap: () => done ? context.push('/attendance') : context.go('/fortune'),
+      );
+    }
     return _WideCard(
       key: const Key('home_attendance'),
       icon: done ? Icons.verified : Icons.approval,

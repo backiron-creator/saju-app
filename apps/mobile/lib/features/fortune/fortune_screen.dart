@@ -7,6 +7,7 @@ import '../../models/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
 import '../../widgets/saju_widgets.dart';
+import '../attendance/ounwan_widgets.dart';
 import '../home/profile_chips.dart';
 import '../saju/saju_screens.dart' show NoProfile;
 import '../share/share_card.dart';
@@ -125,11 +126,16 @@ class _FortuneBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(fortuneProvider(q))) {
-        AsyncData(:final value) => FortuneView(
-            f: value,
-            highlight: highlight,
-            yearDeep: q.period == Period.year ? NewYearDeepSection(profileId: q.profileId, year: q.date.year) : null,
-          ),
+        AsyncData(:final value) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // 오늘의 운세를 다 불러왔으면 오운완 도장
+            if (q.period == Period.day && isCurrentPeriod(Period.day, q.date, todayKst()))
+              OunwanStampCard(today: todayKst()),
+            FortuneView(
+              f: value,
+              highlight: highlight,
+              yearDeep: q.period == Period.year ? NewYearDeepSection(profileId: q.profileId, year: q.date.year) : null,
+            ),
+          ]),
         AsyncError(:final error) => ErrorView(error, onRetry: () => ref.invalidate(fortuneProvider(q))),
         _ => const Loading(),
       };

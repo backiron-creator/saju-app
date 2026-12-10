@@ -235,3 +235,22 @@ export interface AiUsage extends AiSettings {
   days: AiUsageDay[];
   total: { questions: number; points: number; cost_usd: number; chats: number };
 }
+
+export type OunwanMilestone = { days: number; points: number };
+export type OunwanSettings = {
+  enabled: boolean;
+  title: string;
+  start: string | null;
+  end: string | null;
+  milestones: OunwanMilestone[];
+  repeat: boolean;
+  month_goal_days: number;
+  month_goal_points: number;
+};
+export type OunwanAdmin = {
+  settings: OunwanSettings;
+  active: boolean;
+  today: string;
+  daily: { date: string; total: number; fortune: number }[];
+  month_points: Record<string, { points: number; count: number }>;
+};
