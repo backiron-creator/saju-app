@@ -38,6 +38,14 @@ class MyScreen extends ConsumerWidget {
             onTap: () => context.push('/my/points'),
           ),
           ListTile(
+            key: const Key('my_invite'),
+            leading: const Icon(Icons.card_giftcard_outlined),
+            title: const Text('친구 초대'),
+            subtitle: const Text('친구와 함께 포인트 받기'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/my/invite'),
+          ),
+          ListTile(
             key: const Key('my_saved'),
             leading: const Icon(Icons.bookmarks_outlined),
             title: const Text('보관함'),
@@ -170,7 +178,8 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('사업자 정보'),
             onTap: () => context.push('/terms/business'),
           ),
-          ListTile(
+          if (AppConfig.showServerSetting)
+            ListTile(
             leading: const Icon(Icons.dns_outlined),
             title: const Text('서버 주소 (시험용)'),
             subtitle: Text(ref.watch(apiBaseUrlProvider)),

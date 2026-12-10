@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -27,6 +28,37 @@ class FakeApi extends Api {
   List<Profile> _profiles;
   final calls = <String>[];
   NotificationSettings _notif = const NotificationSettings(morningPush: false, pushHour: 8);
+
+  bool inviteRedeemed = false;
+
+  @override
+  Future<InviteInfo> invite() async => InviteInfo(
+      code: 'MOON42',
+      inviterPoints: 20,
+      inviteePoints: 10,
+      monthlyCap: 10,
+      days: 7,
+      invitedCount: 2,
+      earnedPoints: 40,
+      redeemed: inviteRedeemed,
+      canRedeem: !inviteRedeemed,
+      redeemUntil: DateTime(2026, 12, 17));
+
+  @override
+  Future<String> redeemInvite(String code) async {
+    calls.add('redeem:$code');
+    if (code != 'STAR77') throw ApiException(404, 'INVITE_NOT_FOUND', '없는 초대 코드예요. 다시 확인해 주세요.');
+    inviteRedeemed = true;
+    return '초대 코드를 넣었어요. 10포인트를 드렸어요.';
+  }
+
+  /// 간편 로그인: 처음엔 SIGNUP_REQUIRED, 생년월일·동의가 오면 가입
+  @override
+  Future<void> socialLogin(String provider, String token,
+      {DateTime? birthDate, bool terms = false, bool privacy = false, bool marketing = false, bool aiTransfer = false}) async {
+    calls.add('social:$provider:$token:${birthDate == null ? '-' : ymd(birthDate)}:$terms$privacy');
+    if (birthDate == null) throw ApiException(404, 'SIGNUP_REQUIRED', '처음 오셨네요.');
+  }
 
   @override
   Future<void> registerDevice(String token) async => calls.add('device+:$token');
@@ -360,4 +392,8 @@ class FakePush implements PushService {
   Stream<String> get onOpenRoute => const Stream.empty();
   @override
   Future<String?> initialRoute() async => null;
+
+  final foreground = StreamController<ForegroundPush>.broadcast();
+  @override
+  Stream<ForegroundPush> get onForeground => foreground.stream;
 }

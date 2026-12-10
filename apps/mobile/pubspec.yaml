@@ -1,7 +1,7 @@
 name: saju_app
 description: "사주 앱 1차 (내부 알파)"
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: ^3.14.0
@@ -18,9 +18,11 @@ dependencies:
   flutter_riverpod: ^3.5.0
   flutter_secure_storage: ^11.2.0
   go_router: ^18.1.5
+  google_sign_in: ^7.2.0
   in_app_purchase: ^3.3.1
   in_app_purchase_android: ^0.5.5
   intl: ^0.20.3
+  kakao_flutter_sdk_user: ^2.1.0
   material_ui: ^1.1.0
   share_plus: ^13.3.1
   shared_preferences: ^2.5.6
@@ -32,6 +34,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/logo.png
   # 한글 글꼴 Pretendard (SIL OFL 1.1, assets/fonts/Pretendard-LICENSE.txt). 한글·영문만 남겨 크기를 줄였다.
   fonts:
     - family: Pretendard

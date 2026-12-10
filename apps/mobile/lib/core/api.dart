@@ -112,6 +112,27 @@ class Api {
     await _save(body);
   }
 
+  /// 카카오·구글 간편 로그인. 처음이면 서버가 SIGNUP_REQUIRED 로 답하고,
+  /// 앱은 약관 동의·생년월일을 받아 [birthDate]·consents 와 함께 다시 부른다.
+  Future<void> socialLogin(
+    String provider,
+    String token, {
+    DateTime? birthDate,
+    bool terms = false,
+    bool privacy = false,
+    bool marketing = false,
+    bool aiTransfer = false,
+  }) async {
+    await _save(await _call('POST', '/auth/social', auth: false, data: {
+      'provider': provider,
+      'token': token,
+      if (birthDate != null) ...{
+        'birth_date': ymd(birthDate),
+        'consents': {'terms': terms, 'privacy': privacy, 'marketing': marketing, 'ai_transfer': aiTransfer},
+      },
+    }));
+  }
+
   Future<void> login(String email, String password) async {
     await _save(await _call('POST', '/auth/login', auth: false, data: {'email': email, 'password': password}));
   }
@@ -131,6 +152,12 @@ class Api {
   // ---- 포인트·유료 풀이 ----
 
   Future<Catalog> catalog() async => Catalog.fromJson(((await _call('GET', '/billing/catalog')) as Map).cast());
+
+  Future<InviteInfo> invite() async => InviteInfo.fromJson(((await _call('GET', '/me/invite')) as Map).cast());
+
+  /// 친구 초대 코드 넣기. 서버가 준 안내 문장을 돌려준다.
+  Future<String> redeemInvite(String code) async =>
+      ((await _call('POST', '/me/invite/redeem', data: {'code': code})) as Map)['message'] as String;
 
   Future<Wallet> wallet() async => Wallet.fromJson(((await _call('GET', '/me/wallet')) as Map).cast());
 

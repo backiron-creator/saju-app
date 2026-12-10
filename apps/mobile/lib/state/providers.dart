@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/api.dart';
 import '../core/config.dart';
 import '../core/push.dart';
+import '../core/social_login.dart';
 import '../core/token_store.dart';
 import '../models/ai.dart';
 import '../models/models.dart';
@@ -24,7 +25,11 @@ class ApiBaseUrlController extends Notifier<String> {
   static const _key = 'api_base_url';
 
   @override
-  String build() => ref.read(sharedPrefsProvider).getString(_key) ?? AppConfig.apiBaseUrl;
+  String build() {
+    // 출시용 앱은 서버 주소 화면이 없으니, 예전 시험판에서 저장한 주소가 남아 있어도 쓰지 않는다
+    if (!AppConfig.showServerSetting) return AppConfig.apiBaseUrl;
+    return ref.read(sharedPrefsProvider).getString(_key) ?? AppConfig.apiBaseUrl;
+  }
 
   /// 빈 값이면 기본 주소로 되돌린다. 주소가 바뀌면 이전 서버의 로그인은 지운다.
   Future<void> set(String url) async {
@@ -112,10 +117,30 @@ class AuthController extends Notifier<AuthStatus> {
     unawaited(ref.read(billingControllerProvider).start());
   }
 
+  /// 간편 로그인. 처음인 사람이면 ApiException(code: SIGNUP_REQUIRED)을 던진다 → 화면이 동의를 받아
+  /// [birthDate] 등과 함께 다시 부른다.
+  Future<void> socialLogin(
+    SocialPending p, {
+    DateTime? birthDate,
+    bool terms = false,
+    bool privacy = false,
+    bool marketing = false,
+    bool aiTransfer = false,
+  }) async {
+    await ref.read(apiProvider).socialLogin(p.provider.name, p.token,
+        birthDate: birthDate, terms: terms, privacy: privacy, marketing: marketing, aiTransfer: aiTransfer);
+    ref.read(signOutNoticeProvider.notifier).set(null);
+    _reset();
+    state = AuthStatus.signedIn;
+    unawaited(ref.read(pushControllerProvider).syncDevice());
+    unawaited(ref.read(billingControllerProvider).start());
+  }
+
   /// 서버에 로그아웃 API 가 아직 없어 기기의 토큰만 지운다(가정: 1차는 이것으로 충분).
   Future<void> logout() async {
     await ref.read(pushControllerProvider).forgetDevice(); // 이 휴대폰으로 더는 알림이 오지 않게
     await ref.read(tokenStoreProvider).clear();
+    await ref.read(socialAuthProvider).signOut(); // 다음에 다른 카카오·구글 계정을 고를 수 있게
     markSignedOut();
   }
 

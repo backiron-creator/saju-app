@@ -64,3 +64,11 @@
   (purchaseState, 계정 표시 obfuscatedAccountId 대조) → 포인트 넣고 acknowledge → 앱이 consume.
   같은 토큰은 한 번만 포인트를 넣고, 앱이 중간에 꺼져도 다음에 열 때 못 끝낸 결제를 다시 확인합니다.
 - 유료 API 는 잠겨 있으면 `402 LOCKED`(error.lock 에 항목·가격·잔액·target). 궁합은 점수·요약만 주고 `lock` 을 채웁니다.
+
+## 친구 초대 포인트
+
+- 마이 > 친구 초대: 내 초대 코드(6자리) 복사·보내기, 친구 코드 넣기. 가입 화면에도 "친구 초대 코드 (선택)" 칸이 있어요.
+- 새로 가입한 사람이 가입 뒤 7일 안에 친구 코드를 한 번 넣으면 초대한 사람 20P, 초대받은 사람 10P(무료 포인트).
+- 초대한 사람의 보상은 한 달에 10명까지(넘으면 초대받은 사람만 받음). 내 코드, 내가 초대한 사람의 코드는 못 넣음.
+- 숫자는 운영자 웹 > 결제 설정 > 공짜 포인트에서 바꿔요(invite_inviter, invite_invitee, invite_monthly_cap, invite_days).
+- 서버: `app/services/invite.py`, 표 `invite_codes`·`referrals`(0011), 포인트 내역 kind `invite`.

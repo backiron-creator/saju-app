@@ -2,7 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saju_app/app.dart';
+import 'package:saju_app/core/push.dart';
+import 'package:saju_app/core/social_login.dart';
 import 'package:saju_app/core/token_store.dart';
+import 'package:saju_app/features/invite/invite_screen.dart';
 import 'package:saju_app/features/share/share_card.dart';
 import 'package:saju_app/models/models.dart';
 import 'package:saju_app/state/providers.dart';
@@ -13,7 +16,8 @@ import 'helpers.dart';
 /// 공유 시트 대신 보낸 내용을 모아 둔다
 final shared = <(int, String)>[];
 
-Future<FakeApi> pumpApp(WidgetTester tester, {FakeApi? api, bool signedIn = true, FakePush? push}) async {
+Future<FakeApi> pumpApp(WidgetTester tester,
+    {FakeApi? api, bool signedIn = true, FakePush? push, SocialAuth? social}) async {
   shared.clear();
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
@@ -30,6 +34,8 @@ Future<FakeApi> pumpApp(WidgetTester tester, {FakeApi? api, bool signedIn = true
       apiProvider.overrideWithValue(fake),
       pushServiceProvider.overrideWithValue(push ?? FakePush()),
       purchaseServiceProvider.overrideWithValue(FakePurchase()),
+      socialAuthProvider.overrideWithValue(social ?? SocialAuth()),
+      textSharerProvider.overrideWithValue((text) async => shared.add((0, text))),
       imageSharerProvider.overrideWithValue((png, text) async => shared.add((png.length, text))),
     ],
     child: const SajuApp(),
@@ -626,6 +632,84 @@ void main() {
     expect(find.textContaining('(INVALID_TOKEN)'), findsOneWidget);
   });
 
+  testWidgets('마이 > 친구 초대: 내 코드 보내기, 친구 코드 넣기', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.tap(find.text('마이').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('my_invite')));
+    await tester.pumpAndSettle();
+    expect(find.text('MOON42'), findsOneWidget);
+    expect(find.text('2명'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('invite_share')));
+    await tester.pumpAndSettle();
+    expect(shared.last.$2, contains('MOON42'));
+    await tester.enterText(find.byKey(const Key('invite_input')), 'NOPE11');
+    await tester.tap(find.byKey(const Key('invite_redeem')));
+    await tester.pumpAndSettle();
+    expect(find.text('없는 초대 코드예요. 다시 확인해 주세요.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('invite_input')), 'STAR77');
+    await tester.tap(find.byKey(const Key('invite_redeem')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('redeem:STAR77'));
+    expect(find.text('친구 초대 코드를 이미 넣었어요.'), findsOneWidget);
+  });
+
+  testWidgets('앱을 켜 둔 채 알림이 오면 위에 배너, 보기를 누르면 그 화면으로', (tester) async {
+    final push = FakePush();
+    await pumpApp(tester, push: push);
+    push.foreground.add(const ForegroundPush('새벽님의 오늘 운세', '83점, 차근차근 해 나가기 좋은 날', '/fortune'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('push_banner')), findsOneWidget);
+    expect(find.text('새벽님의 오늘 운세'), findsOneWidget);
+    await tester.tap(find.text('보기'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('push_banner')), findsNothing);
+    expect(find.text('총운'), findsWidgets); // 운세 탭
+
+    // 아무것도 안 누르면 8초 뒤 저절로 닫힌다
+    push.foreground.add(const ForegroundPush('알림', '내용', null));
+    await tester.pumpAndSettle();
+    expect(find.text('보기'), findsNothing); // 갈 화면이 없으면 '보기' 없음
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('push_banner')), findsNothing);
+  });
+
+  testWidgets('키 없는 빌드에는 간편 로그인 버튼이 없다', (tester) async {
+    await pumpApp(tester, signedIn: false);
+    expect(find.byKey(const Key('social_kakao')), findsNothing);
+    expect(find.text('또는 이메일로'), findsNothing);
+  });
+
+  testWidgets('카카오로 처음 시작: 생년월일·약관 동의만 받고 가입 → 첫 프로필 입력', (tester) async {
+    final api = FakeApi(profiles: []);
+    await pumpApp(tester, api: api, signedIn: false, social: _FakeSocial());
+    expect(find.byKey(const Key('social_google')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('social_kakao')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('social:kakao:kakao-token:-:falsefalse'));
+    expect(find.text('간편 가입'), findsOneWidget);
+    expect(find.byKey(const Key('signup_email')), findsNothing);
+    await tester.enterText(find.byKey(const Key('signup_birth')), '19900515');
+    await tester.enterText(find.byKey(const Key('signup_invite')), 'STAR77');
+    await tester.tap(find.text('모두 동의'));
+    await tester.ensureVisible(find.text('동의하고 시작하기'));
+    await tester.tap(find.text('동의하고 시작하기'));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('social:kakao:kakao-token:1990-05-15:truetrue'));
+    expect(api.calls, contains('redeem:STAR77'));
+    expect(find.text('내 출생정보'), findsOneWidget);
+  });
+
+  testWidgets('간편 로그인을 취소하면 아무 일도 없다', (tester) async {
+    final api = FakeApi();
+    await pumpApp(tester, api: api, signedIn: false, social: _FakeSocial(cancel: true));
+    await tester.tap(find.byKey(const Key('social_google')));
+    await tester.pumpAndSettle();
+    expect(api.calls.where((c) => c.startsWith('social:')), isEmpty);
+    expect(find.text('로그인'), findsWidgets);
+  });
+
   testWidgets('회원가입: 생년월일은 숫자 8자리만 넣으면 된다', (tester) async {
     await pumpApp(tester, signedIn: false);
     await tester.tap(find.textContaining('회원가입').first);
@@ -667,4 +751,17 @@ void main() {
     expect(api.calls.last, endsWith(':chat-1:그럼 내년은요?'));
     expect(find.textContaining('정재 운이 들어와'), findsNWidgets(2));
   });
+}
+
+class _FakeSocial extends SocialAuth {
+  _FakeSocial({this.cancel = false});
+  final bool cancel;
+  @override
+  bool get kakaoEnabled => true;
+  @override
+  bool get googleEnabled => true;
+  @override
+  Future<String?> token(SocialProvider p) async => cancel ? null : '${p.name}-token';
+  @override
+  Future<void> signOut() async {}
 }

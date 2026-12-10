@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/config.dart';
+import 'core/push.dart';
+import 'core/social_login.dart';
 import 'core/theme.dart';
 import 'features/ai/ai_chat_screen.dart';
 import 'features/attendance/attendance_screen.dart';
@@ -18,6 +22,7 @@ import 'features/my/support_screens.dart';
 import 'features/points/points_screen.dart';
 import 'features/profile/profile_form_screen.dart';
 import 'features/saju/saju_screens.dart';
+import 'features/invite/invite_screen.dart';
 import 'features/start/server_screen.dart';
 import 'features/start/start_screens.dart';
 import 'features/tarot/tarot_screen.dart';
@@ -27,6 +32,9 @@ import 'models/models.dart' show Period;
 import 'state/providers.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
+
+/// 앱 어디서든 배너·스낵바를 띄우는 열쇠(앱을 켜 둔 채 받은 알림 배너)
+final rootMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
 const _publicPaths = {'/welcome', '/login', '/signup'};
 
@@ -62,8 +70,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/gate', builder: (_, _) => const GateScreen()),
       GoRoute(path: '/welcome', builder: (_, _) => const OnboardingScreen()),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
-      GoRoute(path: '/signup', builder: (_, _) => const SignupScreen()),
-      GoRoute(path: '/server', builder: (_, _) => const ServerAddressScreen()),
+      GoRoute(path: '/signup', builder: (_, s) => SignupScreen(social: s.extra as SocialPending?)),
+      if (AppConfig.showServerSetting) GoRoute(path: '/server', builder: (_, _) => const ServerAddressScreen()),
       GoRoute(path: '/terms/:kind', builder: (_, s) => TermsScreen(kind: s.pathParameters['kind']!)),
       GoRoute(
         path: '/profile/new',
@@ -150,6 +158,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   builder: (_, s) => InquiryDetailScreen(id: int.parse(s.pathParameters['id']!)),
                 ),
                 GoRoute(path: 'points', parentNavigatorKey: _rootKey, builder: (_, _) => const PointsScreen()),
+                GoRoute(path: 'invite', parentNavigatorKey: _rootKey, builder: (_, _) => const InviteScreen()),
                 GoRoute(path: 'saved', parentNavigatorKey: _rootKey, builder: (_, _) => const SavedListScreen()),
                 GoRoute(
                   path: 'saved/:id',
@@ -168,8 +177,44 @@ final routerProvider = Provider<GoRouter>((ref) {
     if (ref.read(authProvider) == AuthStatus.signedIn) router.go(route);
   });
   ref.onDispose(sub.cancel);
+  // 앱을 켜 둔 채 알림이 오면 화면 위에 배너로 보여 준다(안드로이드는 이때 알림창에 띄우지 않는다)
+  final fg = ref.read(pushServiceProvider).onForeground.listen((p) {
+    if (ref.read(authProvider) == AuthStatus.signedIn) showPushBanner(p, onOpen: router.go);
+  });
+  ref.onDispose(fg.cancel);
   return router;
 });
+
+Timer? _bannerTimer;
+
+/// 알림 배너. 8초 뒤 저절로 닫힌다. '보기'를 누르면 알림이 가리키는 화면으로.
+void showPushBanner(ForegroundPush p, {required void Function(String) onOpen}) {
+  final m = rootMessengerKey.currentState;
+  if (m == null) return;
+  _bannerTimer?.cancel();
+  m.hideCurrentMaterialBanner();
+  m.showMaterialBanner(MaterialBanner(
+    key: const Key('push_banner'),
+    backgroundColor: AppColors.accentSoft,
+    leading: const Icon(Icons.notifications_active_rounded, color: AppColors.accentDeep),
+    content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (p.title.isNotEmpty) Text(p.title, style: const TextStyle(fontWeight: FontWeight.w800)),
+      if (p.body.isNotEmpty) Text(p.body, maxLines: 3, overflow: TextOverflow.ellipsis),
+    ]),
+    actions: [
+      TextButton(onPressed: m.hideCurrentMaterialBanner, child: const Text('닫기')),
+      if (p.route != null)
+        TextButton(
+          onPressed: () {
+            m.hideCurrentMaterialBanner();
+            onOpen(p.route!);
+          },
+          child: const Text('보기'),
+        ),
+    ],
+  ));
+  _bannerTimer = Timer(const Duration(seconds: 8), () => rootMessengerKey.currentState?.hideCurrentMaterialBanner());
+}
 
 class _TabShell extends StatelessWidget {
   const _TabShell({required this.shell});
@@ -198,6 +243,7 @@ class SajuApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
         title: AppConfig.appName,
+        scaffoldMessengerKey: rootMessengerKey,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
         routerConfig: ref.watch(routerProvider),

@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/api.dart';
+import '../../core/api_error.dart';
 import '../../core/config.dart';
+import '../../core/social_login.dart';
 import '../../core/theme.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
@@ -192,6 +195,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   decoration: BoxDecoration(color: AppColors.peach, borderRadius: BorderRadius.circular(10)),
                   child: Text(notice),
                 ),
+              const SocialLoginButtons(),
               TextFormField(
                 key: const Key('login_email'),
                 controller: _email,
@@ -216,7 +220,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
               const SizedBox(height: 8),
               TextButton(onPressed: () => context.go('/signup'), child: const Text('처음이에요 · 회원가입')),
-              TextButton(
+              if (AppConfig.showServerSetting)
+                TextButton(
                 onPressed: () => context.push('/server'),
                 child: const Text('서버 주소 바꾸기 (시험용)', style: TextStyle(fontSize: 12)),
               ),
@@ -224,6 +229,83 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
         ),
       );
+}
+
+/// 카카오·구글로 시작하기 버튼. 키가 없는 빌드에서는 아무것도 보이지 않는다.
+/// 처음 온 사람은 서버가 SIGNUP_REQUIRED 로 답하므로, 약관 동의를 받는 간편 가입 화면으로 보낸다.
+class SocialLoginButtons extends ConsumerStatefulWidget {
+  const SocialLoginButtons({super.key});
+  @override
+  ConsumerState<SocialLoginButtons> createState() => _SocialLoginButtonsState();
+}
+
+class _SocialLoginButtonsState extends ConsumerState<SocialLoginButtons> {
+  SocialProvider? _busy;
+
+  Future<void> _go(SocialProvider p) async {
+    setState(() => _busy = p);
+    try {
+      final token = await ref.read(socialAuthProvider).token(p);
+      if (token == null || !mounted) return; // 취소
+      final pending = SocialPending(p, token);
+      try {
+        await ref.read(authProvider.notifier).socialLogin(pending);
+      } on ApiException catch (e) {
+        if (e.code != 'SIGNUP_REQUIRED') rethrow;
+        if (mounted) context.push('/signup', extra: pending);
+      }
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e);
+    } catch (_) {
+      if (mounted) showSnack(context, '${p == SocialProvider.kakao ? '카카오' : '구글'} 로그인을 하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final social = ref.watch(socialAuthProvider);
+    if (!social.anyEnabled) return const SizedBox.shrink();
+    Widget button(SocialProvider p, String label, IconData icon, Color bg, Color fg, {BorderSide? border}) =>
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: FilledButton.icon(
+            key: Key('social_${p.name}'),
+            style: FilledButton.styleFrom(
+              backgroundColor: bg,
+              foregroundColor: fg,
+              minimumSize: const Size.fromHeight(52),
+              side: border,
+            ),
+            onPressed: _busy == null ? () => _go(p) : null,
+            icon: _busy == p
+                ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
+                : Icon(icon, size: 20),
+            label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (social.kakaoEnabled)
+        // 카카오 로그인 버튼 색(카카오 디자인 가이드): 노랑 #FEE500, 글자 검정 85%
+        button(SocialProvider.kakao, '카카오로 시작하기', Icons.chat_bubble, const Color(0xFFFEE500),
+            const Color(0xD9000000)),
+      if (social.googleEnabled)
+        button(SocialProvider.google, 'Google로 시작하기', Icons.account_circle_outlined, Colors.white, AppColors.ink,
+            border: const BorderSide(color: AppColors.line)),
+      const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: Row(children: [
+          Expanded(child: Divider()),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12),
+            child: Text('또는 이메일로', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+          ),
+          Expanded(child: Divider()),
+        ]),
+      ),
+    ]);
+  }
 }
 
 class _Spinner extends StatelessWidget {
@@ -238,7 +320,10 @@ int ageOn(DateTime birth, DateTime today) =>
     today.year - birth.year - ((today.month < birth.month || (today.month == birth.month && today.day < birth.day)) ? 1 : 0);
 
 class SignupScreen extends ConsumerStatefulWidget {
-  const SignupScreen({super.key});
+  const SignupScreen({super.key, this.social});
+
+  /// 카카오·구글로 처음 온 사람: 이메일·비밀번호 없이 생년월일·약관 동의만 받는다
+  final SocialPending? social;
   @override
   ConsumerState<SignupScreen> createState() => _SignupScreenState();
 }
@@ -253,6 +338,19 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   bool get _allChecked => _terms && _privacy && _marketing && _ai;
 
   final _birthText = TextEditingController();
+  final _invite = TextEditingController();
+
+  /// 가입이 끝난 뒤 친구 초대 코드를 넣는다. 화면은 이미 넘어가므로 미리 잡아 둔 api·messenger 를 쓴다.
+  Future<void> _redeemAfterSignup(Api api, ScaffoldMessengerState messenger) async {
+    final code = _invite.text.trim();
+    if (code.isEmpty) return;
+    try {
+      final msg = await api.redeemInvite(code);
+      messenger.showSnackBar(SnackBar(content: Text(msg)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('초대 코드: ${errorText(e)} (마이 > 친구 초대에서 다시 넣을 수 있어요)')));
+    }
+  }
 
   /// 숫자 8자리를 다 넣었을 때만 날짜가 된다. 없는 날짜(2월 30일 등)는 null.
   DateTime? get _birth => parseBirthDigits(_birthText.text);
@@ -265,7 +363,16 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     }
     if (!(_terms && _privacy)) return showSnack(context, '이용약관과 개인정보 처리방침에 동의해 주세요.');
     setState(() => _busy = true);
+    final social = widget.social;
+    final api = ref.read(apiProvider);
+    final messenger = ScaffoldMessenger.of(context);
     try {
+      if (social != null) {
+        await ref.read(authProvider.notifier).socialLogin(social,
+            birthDate: _birth!, terms: _terms, privacy: _privacy, marketing: _marketing, aiTransfer: _ai);
+        await _redeemAfterSignup(api, messenger);
+        return;
+      }
       await ref.read(authProvider.notifier).signup(
             email: _email.text.trim(),
             password: _pw.text,
@@ -275,6 +382,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             marketing: _marketing,
             aiTransfer: _ai,
           );
+      await _redeemAfterSignup(api, messenger);
     } catch (e) {
       if (mounted) showSnack(context, e);
     } finally {
@@ -302,11 +410,22 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('회원가입')),
+        appBar: AppBar(title: Text(widget.social == null ? '회원가입' : '간편 가입')),
         body: SafeArea(
           child: Form(
             key: _form,
             child: ListView(padding: const EdgeInsets.all(24), children: [
+              if (widget.social case final social?)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Text(
+                    '${social.provider == SocialProvider.kakao ? '카카오' : '구글'} 계정으로 처음 오셨네요. '
+                    '생년월일과 약관 동의만 확인하면 바로 시작할 수 있어요.',
+                    style: const TextStyle(height: 1.5),
+                  ),
+                )
+              else ...[
+              const SocialLoginButtons(),
               TextFormField(
                 key: const Key('signup_email'),
                 controller: _email,
@@ -331,6 +450,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 validator: (v) => v != _pw.text ? '비밀번호가 서로 달라요.' : null,
               ),
               const SizedBox(height: 12),
+              ],
               TextFormField(
                 key: const Key('signup_birth'),
                 controller: _birthText,
@@ -349,6 +469,13 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   if (d == null || d.isAfter(DateTime.now())) return '없는 날짜예요. 다시 확인해 주세요.';
                   return null;
                 },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('signup_invite'),
+                controller: _invite,
+                textCapitalization: TextCapitalization.characters,
+                decoration: const InputDecoration(labelText: '친구 초대 코드 (선택)', helperText: '있으면 넣어 주세요. 포인트를 더 드려요.'),
               ),
               const SizedBox(height: 20),
               const Text('약관 동의', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -369,7 +496,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               FilledButton(
                 key: const Key('signup_submit'),
                 onPressed: _busy ? null : _submit,
-                child: _busy ? const _Spinner() : const Text('가입하기'),
+                child: _busy
+                    ? const _Spinner()
+                    : Text(widget.social == null ? '가입하기' : '동의하고 시작하기'),
               ),
               TextButton(onPressed: () => context.go('/login'), child: const Text('이미 계정이 있어요 · 로그인')),
             ]),

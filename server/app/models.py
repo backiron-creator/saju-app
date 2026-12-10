@@ -55,6 +55,36 @@ class Consent(Base):
     agreed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class SocialAccount(Base):
+    """카카오·구글 간편 로그인 연결(0010). 한 사람(provider, subject)은 회원 한 명에만 붙는다.
+    탈퇴하면 연결을 지워서, 같은 카카오·구글 계정으로 새로 가입할 수 있다."""
+    __tablename__ = "social_accounts"
+    __table_args__ = (UniqueConstraint("provider", "subject"),)
+    id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    provider: Mapped[str] = mapped_column(String(20))  # kakao | google
+    subject: Mapped[str] = mapped_column(String(255))  # 카카오 회원번호, 구글 sub
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class InviteCode(Base):
+    """친구 초대 코드(0011). 회원마다 하나, 처음 초대 화면을 열 때 만든다."""
+    __tablename__ = "invite_codes"
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    code: Mapped[str] = mapped_column(String(12), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Referral(Base):
+    """누가 누구를 초대했나(0011). 초대받은 사람은 한 번만 코드를 넣을 수 있다."""
+    __tablename__ = "referrals"
+    invitee_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    inviter_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    inviter_points: Mapped[int] = mapped_column(Integer, default=0)  # 월 한도를 넘으면 0
+    invitee_points: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class RefreshToken(Base):
     """refresh 토큰 회전·재사용 감지용. (계획서 7개 테이블에 추가)"""
     __tablename__ = "refresh_tokens"
@@ -254,7 +284,7 @@ class Purchase(Base):
 class PointLedger(Base):
     """포인트가 들고 난 기록. 잔액은 합계로 구한다. 결제로 산 포인트(paid)와 공짜 포인트(bonus)를 나눠 적는다.
 
-    kind: purchase | welcome | attendance | streak | spend | refund | admin
+    kind: purchase | welcome | attendance | streak | invite | spend | refund | admin
     """
     __tablename__ = "point_ledger"
     id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
