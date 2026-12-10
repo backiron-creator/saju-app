@@ -163,20 +163,21 @@ def is_unlocked(db: Session, user: User, item: str, scope: str) -> bool:
                                              Unlock.scope == scope)) is not None
 
 
-def lock_info(db: Session, user: User, item: str, label: str) -> dict:
+def lock_info(db: Session, user: User, item: str, label: str, target: dict | None = None) -> dict:
+    """앱이 잠금 카드를 그리고, 그대로 POST /me/unlocks 에 돌려보낼 값(target: profile_id·partner_profile_id·year)."""
     c = config(db)
     it = c["items"][item]
     paid, bonus = balance(db, user.id)
     return {"item": item, "title": it["label"], "label": label, "price": it["price"], "per": it["per"],
-            "balance": paid + bonus}
+            "balance": paid + bonus, "target": {"item": item, **(target or {})}}
 
 
-def require(db: Session, user: User, item: str, scope: str, label: str) -> None:
+def require(db: Session, user: User, item: str, scope: str, label: str, target: dict | None = None) -> None:
     """잠겨 있으면 402 LOCKED(항목·가격·잔액을 함께). 잠금이 꺼져 있거나 이미 열었으면 그냥 지나간다."""
     if not paywall_on(db, user) or is_unlocked(db, user, item, scope):
         return
     ensure_welcome(db, user)
-    info = lock_info(db, user, item, label)
+    info = lock_info(db, user, item, label, target)
     raise AppError(402, "LOCKED", f"{info['title']}는 {info['price']}포인트로 열 수 있어요.", extra={"lock": info})
 
 

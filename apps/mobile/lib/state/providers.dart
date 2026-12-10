@@ -10,6 +10,9 @@ import '../core/token_store.dart';
 import '../models/models.dart';
 import '../models/newyear.dart';
 import '../models/reading.dart';
+import 'billing.dart';
+
+export 'billing.dart';
 
 /// 테스트에서는 MemoryTokenStore 로 바꿔 끼운다.
 final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore());
@@ -70,7 +73,10 @@ class AuthController extends Notifier<AuthStatus> {
   Future<void> _load() async {
     final t = await ref.read(tokenStoreProvider).read();
     state = t == null ? AuthStatus.signedOut : AuthStatus.signedIn;
-    if (t != null) unawaited(ref.read(pushControllerProvider).syncDevice());
+    if (t != null) {
+      unawaited(ref.read(pushControllerProvider).syncDevice());
+      unawaited(ref.read(billingControllerProvider).start()); // 못 끝낸 결제가 있으면 포인트 받기
+    }
   }
 
   Future<void> login(String email, String password) async {
@@ -79,6 +85,7 @@ class AuthController extends Notifier<AuthStatus> {
     _reset();
     state = AuthStatus.signedIn;
     unawaited(ref.read(pushControllerProvider).syncDevice());
+    unawaited(ref.read(billingControllerProvider).start());
   }
 
   Future<void> signup({
@@ -101,6 +108,7 @@ class AuthController extends Notifier<AuthStatus> {
     _reset();
     state = AuthStatus.signedIn;
     unawaited(ref.read(pushControllerProvider).syncDevice());
+    unawaited(ref.read(billingControllerProvider).start());
   }
 
   /// 서버에 로그아웃 API 가 아직 없어 기기의 토큰만 지운다(가정: 1차는 이것으로 충분).
@@ -129,6 +137,9 @@ class AuthController extends Notifier<AuthStatus> {
     ref.invalidate(savedListProvider);
     ref.invalidate(inquiriesProvider);
     ref.invalidate(attendanceProvider);
+    ref.invalidate(walletProvider);
+    ref.invalidate(catalogProvider);
+    unawaited(ref.read(billingControllerProvider).stop());
   }
 }
 

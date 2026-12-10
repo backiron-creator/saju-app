@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:saju_app/core/api.dart';
+import 'package:saju_app/core/api_error.dart';
+import 'package:saju_app/core/purchase.dart';
 import 'package:saju_app/core/push.dart';
 import 'package:saju_app/core/token_store.dart';
 import 'package:saju_app/models/models.dart';
@@ -105,7 +107,60 @@ class FakeApi extends Api {
   @override
   Future<Lifetime> lifetime(String profileId) async {
     calls.add('lifetime:$profileId');
+    if (lifetimeLocked) {
+      throw ApiException(402, 'LOCKED', '평생운세는 50포인트로 열 수 있어요.',
+          lock: LockInfo(
+              item: 'lifetime', title: '평생운세', label: '나 · 평생운세', price: 50, per: '사람마다 한 번',
+              balance: points, target: {'item': 'lifetime', 'profile_id': profileId}));
+    }
     return Lifetime.fromJson(fixture('lifetime'));
+  }
+
+  // ---- 포인트 ----
+  bool lifetimeLocked = false;
+  int points = 30;
+  bool canTest = false;
+
+  @override
+  Future<Catalog> catalog() async => Catalog.fromJson({
+        'products': [
+          {'id': 'points_30', 'points': 30, 'price_krw': 3300, 'label': '30 포인트'},
+          {'id': 'points_220', 'points': 220, 'price_krw': 19800, 'label': '220 포인트', 'badge': '10% 더'},
+        ],
+        'items': [
+          {'item': 'lifetime', 'label': '평생운세', 'price': 50, 'per': '사람마다 한 번'},
+        ],
+        'paywall': lifetimeLocked,
+        'store': 'none',
+        'can_test': canTest,
+        'account_tag': 'tag',
+        'bonus': {'welcome': 30, 'attendance': 1, 'streak_every': 7, 'streak_bonus': 5},
+      });
+
+  @override
+  Future<Wallet> wallet() async => Wallet.fromJson({
+        'balance': points, 'paid': points - 30, 'bonus': 30,
+        'history': [
+          {'kind': 'welcome', 'points': 30, 'memo': '가입 축하 포인트', 'created_at': '2026-12-10T01:00:00Z'},
+        ],
+        'unlocks': <Object>[],
+      });
+
+  @override
+  Future<int> unlock(LockInfo lock) async {
+    calls.add('unlock:${lock.target['item']}');
+    if (points < lock.price) throw ApiException(402, 'NOT_ENOUGH_POINTS', '포인트가 모자라요.');
+    points -= lock.price;
+    lifetimeLocked = false;
+    return points;
+  }
+
+  @override
+  Future<PurchaseResult> testPurchase(String productId) async {
+    calls.add('test_purchase:$productId');
+    final n = int.parse(productId.split('_').last);
+    points += n;
+    return PurchaseResult(n, points, 'test');
   }
 
   @override
@@ -230,6 +285,22 @@ class FakeApi extends Api {
   Future<List<Notice>> notices() async => const [];
 }
 
+
+/// 구글 결제 가짜. 테스트에서는 결제창을 띄우지 않는다.
+class FakePurchase implements PurchaseService {
+  @override
+  Future<bool> available() async => false;
+  @override
+  Stream<List<StorePurchase>> get updates => const Stream.empty();
+  @override
+  Future<Map<String, String>> prices(Set<String> productIds) async => const {};
+  @override
+  Future<bool> buy(String productId, String accountTag) async => false;
+  @override
+  Future<void> restore(String accountTag) async {}
+  @override
+  Future<void> finish(StorePurchase p) async {}
+}
 
 /// 알림 가짜. Firebase 없이 토큰과 권한 응답만 흉내 낸다.
 class FakePush implements PushService {

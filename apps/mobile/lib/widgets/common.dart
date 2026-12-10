@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/api_error.dart';
 import '../core/theme.dart';
+import 'lock_card.dart';
 
 const disclaimerText = '운세는 참고용이며 전문 상담을 대신하지 않습니다.';
 
@@ -36,7 +37,16 @@ class ErrorView extends StatelessWidget {
   final VoidCallback? onRetry;
 
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context) {
+    // 유료 풀이가 잠겨 있으면 오류 대신 잠금 카드(포인트로 열기)를 보여 준다
+    final e = error;
+    if (e is ApiException && e.code == 'LOCKED' && e.lock != null) {
+      return LockCard(lock: e.lock!, onUnlocked: onRetry);
+    }
+    return _errorBody();
+  }
+
+  Widget _errorBody() => Center(
     child: Padding(
       padding: const EdgeInsets.all(24),
       child: Column(

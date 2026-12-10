@@ -127,6 +127,24 @@ class Api {
 
   Future<Attendance> checkIn() async => Attendance.fromJson(((await _call('POST', '/me/attendance')) as Map).cast());
 
+  // ---- 포인트·유료 풀이 ----
+
+  Future<Catalog> catalog() async => Catalog.fromJson(((await _call('GET', '/billing/catalog')) as Map).cast());
+
+  Future<Wallet> wallet() async => Wallet.fromJson(((await _call('GET', '/me/wallet')) as Map).cast());
+
+  /// 잠긴 풀이를 포인트로 연다. 남은 포인트를 돌려준다.
+  Future<int> unlock(LockInfo lock) async =>
+      ((((await _call('POST', '/me/unlocks', data: lock.target)) as Map)['balance']) as num).toInt();
+
+  Future<PurchaseResult> googlePurchase(String productId, String token) async => PurchaseResult.fromJson(
+      ((await _call('POST', '/billing/google', data: {'product_id': productId, 'purchase_token': token})) as Map)
+          .cast());
+
+  /// 운영자 시험 충전(돈이 오가지 않음)
+  Future<PurchaseResult> testPurchase(String productId) async => PurchaseResult.fromJson(
+      ((await _call('POST', '/billing/test-purchase', data: {'product_id': productId})) as Map).cast());
+
   // ---- 아침 운세 알림 ----
 
   Future<void> registerDevice(String token) =>

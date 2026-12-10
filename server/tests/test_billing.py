@@ -63,13 +63,15 @@ def test_admin_mode_locks_only_admins(client, auth, admin):
     e = r.json()["error"]
     assert e["code"] == "LOCKED" and e["lock"]["item"] == "lifetime" and e["lock"]["price"] == 50
     assert e["lock"]["balance"] == 30 and e["lock"]["label"] == "나 · 평생운세"
+    assert e["lock"]["target"] == {"item": "lifetime", "profile_id": apid}
 
 
 def test_unlock_spends_bonus_first_and_is_idempotent(client, auth, admin):
     paywall(client, admin, "on")
     pid = profile(client, auth)
     url = f"{API}/profiles/{pid}/tojeong?year=2027"
-    assert client.get(url, headers=auth).status_code == 402
+    locked = client.get(url, headers=auth).json()["error"]["lock"]
+    assert locked["target"] == {"item": "tojeong", "profile_id": pid, "year": 2027}
     # 가입 30P 로 30P 토정비결 열기
     r = client.post(f"{API}/me/unlocks", headers=auth, json={"item": "tojeong", "profile_id": pid, "year": 2027})
     assert r.status_code == 200 and r.json()["balance"] == 0 and r.json()["label"] == "나 · 2027년 토정비결"
@@ -102,6 +104,7 @@ def test_compat_details_locked_but_score_free(client, auth, admin):
     r = client.post(f"{API}/compatibility", headers=auth,
                     json={"profile_id": a, "partner_profile_id": b, "relation_type": "lover"}).json()
     assert r["score"] > 0 and r["summary"] and r["items"] == [] and r["lock"]["item"] == "compat"
+    assert r["lock"]["target"] == {"item": "compat", "profile_id": a, "partner_profile_id": b}
     u = client.post(f"{API}/me/unlocks", headers=auth, json={"item": "compat", "profile_id": b,
                                                              "partner_profile_id": a})
     assert u.status_code == 200

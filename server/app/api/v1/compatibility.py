@@ -39,7 +39,8 @@ def lock_for(db: Session, user: User, row: CompatibilityReport) -> dict | None:
     if billing.is_unlocked(db, user, "compat", scope):
         return None
     label = f"{a.nickname}·{b.nickname} {billing.config(db)['items']['compat']['label']}"
-    return billing.lock_info(db, user, "compat", label)
+    return billing.lock_info(db, user, "compat", label,
+                             {"profile_id": str(a.id), "partner_profile_id": str(b.id)})
 
 
 def out(row: CompatibilityReport, lock: dict | None = None) -> CompatibilityOut:

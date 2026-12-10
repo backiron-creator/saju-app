@@ -52,7 +52,12 @@ def guard(db: Session, user: User, item: str, p: Profile, partner: Profile | Non
     if not billing.paywall_on(db, user):
         return
     scope, label = target(db, item, p, partner, year)
-    billing.require(db, user, item, scope, label)
+    t = {"profile_id": str(p.id)}
+    if partner is not None:
+        t["partner_profile_id"] = str(partner.id)
+    if item in ("newyear", "tojeong"):
+        t["year"] = year or fortune.today_kst().year
+    billing.require(db, user, item, scope, label, t)
 
 
 def _total(db: Session, user: User) -> int:

@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
+import '../../widgets/lock_card.dart';
 import '../saju/saju_screens.dart' show NoProfile;
 import '../share/share_card.dart';
 
@@ -208,7 +209,7 @@ class CompatResultScreen extends ConsumerWidget {
         IconButton(tooltip: '삭제', icon: const Icon(Icons.delete_outline), onPressed: () => _delete(context, ref)),
       ]),
       body: switch (c) {
-        AsyncData(:final value) => CompatView(c: value),
+        AsyncData(:final value) => CompatView(c: value, onUnlocked: () => ref.invalidate(compatProvider(id))),
         AsyncError(:final error) => ErrorView(error, onRetry: () => ref.invalidate(compatProvider(id))),
         _ => const Loading(),
       },
@@ -218,8 +219,9 @@ class CompatResultScreen extends ConsumerWidget {
 
 /// 궁합 결과 본문. 보관함에서도 그대로 쓴다.
 class CompatView extends StatelessWidget {
-  const CompatView({super.key, required this.c});
+  const CompatView({super.key, required this.c, this.onUnlocked});
   final Compatibility c;
+  final VoidCallback? onUnlocked;
 
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: [
@@ -231,26 +233,31 @@ class CompatView extends StatelessWidget {
             Expanded(child: _PersonCard(p: p)),
           ],
         ]),
-        const SectionTitle('잘 맞는 점'),
-        if (c.strengths.isEmpty)
-          const Text('눈에 띄게 끌어 주는 부분은 적지만, 서로 노력하면 충분히 채울 수 있어요.',
-              style: TextStyle(color: AppColors.muted))
-        else
-          for (final it in c.strengths) _ItemCard(it: it),
-        const SectionTitle('맞춰 가면 좋은 점'),
-        if (c.cautions.isEmpty)
-          const Text('크게 부딪치는 부분이 보이지 않아요.', style: TextStyle(color: AppColors.muted))
-        else
-          for (final it in c.cautions) _ItemCard(it: it),
-        if (c.notes.isNotEmpty) ...[
+        if (c.lock != null) ...[
           const SizedBox(height: 12),
-          for (final n in c.notes)
-            Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: AppColors.goldSoft, borderRadius: BorderRadius.circular(10)),
-              child: Text(n),
-            ),
+          LockCard(lock: c.lock!, onUnlocked: onUnlocked),
+        ] else ...[
+          const SectionTitle('잘 맞는 점'),
+          if (c.strengths.isEmpty)
+            const Text('눈에 띄게 끌어 주는 부분은 적지만, 서로 노력하면 충분히 채울 수 있어요.',
+                style: TextStyle(color: AppColors.muted))
+          else
+            for (final it in c.strengths) _ItemCard(it: it),
+          const SectionTitle('맞춰 가면 좋은 점'),
+          if (c.cautions.isEmpty)
+            const Text('크게 부딪치는 부분이 보이지 않아요.', style: TextStyle(color: AppColors.muted))
+          else
+            for (final it in c.cautions) _ItemCard(it: it),
+          if (c.notes.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            for (final n in c.notes)
+              Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: AppColors.goldSoft, borderRadius: BorderRadius.circular(10)),
+                child: Text(n),
+              ),
+          ],
         ],
         const SectionTitle('이렇게 봤어요'),
         Text(c.basis, style: const TextStyle(color: AppColors.ink, height: 1.5)),
