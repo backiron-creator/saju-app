@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/config.dart';
 import '../core/api_error.dart';
 import '../core/theme.dart';
 import 'lock_card.dart';
@@ -246,16 +247,8 @@ class AppLogoHeader extends StatelessWidget {
     padding: const EdgeInsets.only(top: 8, bottom: 28),
     child: Column(
       children: [
-        Container(
-          width: 88,
-          height: 88,
-          decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.heroGradient),
-          alignment: Alignment.center,
-          child: const Text(
-            '四柱',
-            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: AppColors.accentDeep),
-          ),
-        ),
+        // 앱 아이콘과 같은 그림(tool/app_icon/make_icons.py 가 만듦)
+        Image.asset('assets/images/logo.png', width: 88, height: 88, semanticLabel: AppConfig.appName),
         if (subtitle != null) ...[
           const SizedBox(height: 14),
           Text(subtitle!, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
