@@ -14,6 +14,7 @@ from ...models import User
 from ...schemas import LifetimeOut
 from ...services import fortune, lifetime, saju
 from ..deps import current_user
+from .billing import guard
 from .profiles import _own
 
 router = APIRouter(tags=["lifetime"])
@@ -27,6 +28,7 @@ NOTICE = ("평생운세는 태어난 때의 여덟 글자(원국)와 10년마다
 @router.get("/profiles/{profile_id}/lifetime", response_model=LifetimeOut)
 def get_lifetime(profile_id: uuid.UUID, user: User = Depends(current_user), db: Session = Depends(get_db)):
     p = _own(db, user, profile_id)
+    guard(db, user, "lifetime", p)
     birth = decrypt_birth(p.birth_enc, p.id)
     natal = saju.current(db, p, birth)
     today = fortune.today_kst()

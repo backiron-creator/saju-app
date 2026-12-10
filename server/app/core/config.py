@@ -39,6 +39,11 @@ class Settings(BaseSettings):
     # 키는 저장소에 올리지 않고 서버의 infra/firebase-key.json 에 두면 컨테이너가 이 경로로 읽는다.
     fcm_key_path: str = "/run/secrets/firebase-key.json"
 
+    # 구글 플레이 결제 확인용 서비스 계정 키(플레이 콘솔에서 권한을 준 계정). 없으면 운영자 시험 결제만 된다.
+    # 키는 저장소에 올리지 않고 서버의 infra/google-play-key.json 에 둔다.
+    google_play_key_path: str = "/run/secrets/google-play-key.json"
+    android_package: str = "app.saju.saju_app"
+
     @field_validator("database_url")
     @classmethod
     def _use_psycopg_driver(cls, v: str) -> str:

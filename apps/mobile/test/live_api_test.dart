@@ -88,6 +88,13 @@ void main() {
     await api.deleteInquiry(iq.id);
     expect(await api.inquiries(), isEmpty);
     await api.notices();
+    // 포인트(유료 잠금은 기본 꺼짐)
+    final cat = await api.catalog();
+    expect(cat.paywall, isFalse);
+    expect(cat.products, isNotEmpty);
+    final w = await api.wallet();
+    expect(w.balance, cat.bonus['welcome']);
+    expect(w.history.first.kind, 'welcome');
     await api.withdraw();
     expect(await store.read(), isNull);
   }, skip: base == null ? 'LIVE_API 없음' : false);

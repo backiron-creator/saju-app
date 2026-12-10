@@ -15,6 +15,7 @@ from ...models import User
 from ...schemas import TojeongOut
 from ...services import fortune, tojeong
 from ..deps import current_user
+from .billing import guard
 from .profiles import _own
 
 router = APIRouter(tags=["tojeong"])
@@ -46,6 +47,7 @@ def get_tojeong(
     y = year or fortune.today_kst().year
     if not (tojeong.MIN_YEAR <= y <= tojeong.MAX_YEAR):
         raise AppError(422, "YEAR_OUT_OF_RANGE", f"{tojeong.MIN_YEAR}년부터 {tojeong.MAX_YEAR}년까지 볼 수 있어요.")
+    guard(db, user, "tojeong", p, year=y)
     birth = decrypt_birth(p.birth_enc, p.id)
     lunar = tojeong.lunar_birth(date.fromisoformat(birth["date"]), p.calendar_type, p.is_leap_month)
     if y < lunar[0]:

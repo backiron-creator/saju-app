@@ -13,6 +13,7 @@ from ...models import User
 from ...schemas import NewYearOut
 from ...services import fortune, newyear, saju
 from ..deps import current_user
+from .billing import guard
 from .profiles import _own
 from .reading import attach
 
@@ -26,6 +27,7 @@ NOTICE = ("올해 기운(세운)과 내 사주의 합·충, 12신살·12운성·
 def get_newyear(profile_id: uuid.UUID, year: int | None = Query(default=None, ge=1901, le=2099),
                 user: User = Depends(current_user), db: Session = Depends(get_db)):
     p = _own(db, user, profile_id)
+    guard(db, user, "newyear", p, year=year)
     natal = saju.current(db, p, decrypt_birth(p.birth_enc, p.id))
     y = year or fortune.today_kst().year
     r = newyear.compute(natal.result, y)

@@ -74,7 +74,7 @@ def save(body: SavedIn, user: User = Depends(current_user), db: Session = Depend
         rep = compat_api.own_report(db, user, body.compatibility_id)
         a, b = db.get(Profile, rep.profile_id), db.get(Profile, rep.partner_profile_id)
         compat_api.refresh(db, rep, a, b)
-        c = compat_api.out(rep)
+        c = compat_api.out(rep, compat_api.lock_for(db, user, rep))  # 잠긴 자세한 항목은 보관하지 않는다
         row = SavedItem(user_id=user.id, kind="compat", profile_id=a.id, partner_profile_id=b.id,
                         title=f"{a.nickname} · {b.nickname} 궁합",
                         subtitle=f"{c.relation_label} · {c.score}점 {c.grade}",

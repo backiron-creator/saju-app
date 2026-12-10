@@ -1,0 +1,18 @@
+{
+  "_doc": "유료화 기본값. 운영자 웹(결제 설정)에서 바꾼 값이 있으면 그것이 이긴다(app_settings.billing). 상품 가격(원)은 구글 플레이 콘솔에 등록한 가격과 같아야 한다.",
+  "products": [
+    {"id": "points_30", "points": 30, "price_krw": 3300, "label": "30 포인트"},
+    {"id": "points_100", "points": 100, "price_krw": 9900, "label": "100 포인트"},
+    {"id": "points_220", "points": 220, "price_krw": 19800, "label": "220 포인트", "badge": "10% 더"},
+    {"id": "points_600", "points": 600, "price_krw": 49000, "label": "600 포인트", "badge": "20% 더"}
+  ],
+  "items": {
+    "newyear": {"label": "신년운세 깊게 보기", "price": 30, "per": "사람마다, 해마다"},
+    "tojeong": {"label": "토정비결", "price": 30, "per": "사람마다, 해마다"},
+    "reading": {"label": "사주 자세한 풀이", "price": 50, "per": "사람마다 한 번"},
+    "lifetime": {"label": "평생운세", "price": 50, "per": "사람마다 한 번"},
+    "compat": {"label": "궁합 자세히 보기", "price": 30, "per": "두 사람마다 한 번"}
+  },
+  "bonus": {"welcome": 30, "attendance": 1, "streak_every": 7, "streak_bonus": 5},
+  "paywall": "off"
+}

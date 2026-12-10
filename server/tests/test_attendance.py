@@ -9,7 +9,7 @@ def test_check_in_streak_and_calendar(client, auth, monkeypatch):
 
     r = client.get("/api/v1/me/attendance", headers=auth).json()
     assert r == {"month": "2026-12", "days": [], "today": "2026-12-29", "checked_today": False, "streak": 0,
-                 "best_streak": 0, "total": 0, "message": None}
+                 "best_streak": 0, "total": 0, "message": None, "points": 0}
     r = client.post("/api/v1/me/attendance", headers=auth).json()
     assert r["checked_today"] and r["streak"] == 1 and r["message"].startswith("출석 완료")
     assert client.post("/api/v1/me/attendance", headers=auth).json()["message"].startswith("오늘은 이미")

@@ -11,8 +11,9 @@ from ...core.security import decrypt_birth
 from ...db import get_db
 from ...models import CompatibilityReport, Profile, User
 from ...schemas import CompatibilityBrief, CompatibilityIn, CompatibilityOut
-from ...services import compatibility, fortune, saju
+from ...services import billing, compatibility, fortune, saju
 from ..deps import current_user
+from .billing import person
 from .profiles import _own
 
 router = APIRouter(tags=["compatibility"])
@@ -29,13 +30,27 @@ def refresh(db: Session, row: CompatibilityReport, a: Profile, b: Profile) -> No
         row.result, row.score = r, r["score"]
 
 
-def out(row: CompatibilityReport) -> CompatibilityOut:
+def lock_for(db: Session, user: User, row: CompatibilityReport) -> dict | None:
+    """궁합 자세히 보기가 잠겨 있으면 잠금 정보, 아니면 None. 점수·요약은 무료로 보여 준다."""
+    if not billing.paywall_on(db, user):
+        return None
+    a, b = db.get(Profile, row.profile_id), db.get(Profile, row.partner_profile_id)
+    scope = billing.pair_scope(person(a), person(b))
+    if billing.is_unlocked(db, user, "compat", scope):
+        return None
+    label = f"{a.nickname}·{b.nickname} {billing.config(db)['items']['compat']['label']}"
+    return billing.lock_info(db, user, "compat", label,
+                             {"profile_id": str(a.id), "partner_profile_id": str(b.id)})
+
+
+def out(row: CompatibilityReport, lock: dict | None = None) -> CompatibilityOut:
     r = row.result
     return CompatibilityOut(
         id=row.id, profile_id=row.profile_id, partner_profile_id=row.partner_profile_id,
         relation_type=row.relation_type, relation_label=r["relation_label"], score=row.score, grade=r["grade"],
-        summary=r["summary"], people=r["people"], items=r["items"], notes=r["notes"], basis=r["basis"],
-        disclaimer=fortune.DISCLAIMER, rules_version=r["rules_version"], updated_at=row.updated_at,
+        summary=r["summary"], people=r["people"], items=[] if lock else r["items"], notes=[] if lock else r["notes"],
+        basis=r["basis"], disclaimer=fortune.DISCLAIMER, rules_version=r["rules_version"], updated_at=row.updated_at,
+        lock=lock,
     )
 
 
@@ -61,7 +76,7 @@ def create_compatibility(body: CompatibilityIn, user: User = Depends(current_use
         db.add(row)
     refresh(db, row, a, b)
     db.commit()
-    return out(row)
+    return out(row, lock_for(db, user, row))
 
 
 @router.get("/compatibility", response_model=list[CompatibilityBrief])
@@ -82,7 +97,7 @@ def get_compatibility(report_id: uuid.UUID, user: User = Depends(current_user), 
     row = own_report(db, user, report_id)
     refresh(db, row, db.get(Profile, row.profile_id), db.get(Profile, row.partner_profile_id))
     db.commit()
-    return out(row)
+    return out(row, lock_for(db, user, row))
 
 
 @router.delete("/compatibility/{report_id}", status_code=204)

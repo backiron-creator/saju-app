@@ -27,6 +27,17 @@ class MyScreen extends ConsumerWidget {
             onTap: () => context.push('/my/profiles'),
           ),
           ListTile(
+            key: const Key('my_points'),
+            leading: const Icon(Icons.toll_outlined),
+            title: const Text('포인트'),
+            subtitle: Text(switch (ref.watch(walletProvider)) {
+              AsyncData(:final value) => '${value.balance}P · 충전하기, 내역',
+              _ => '충전하기, 내역',
+            }),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/my/points'),
+          ),
+          ListTile(
             key: const Key('my_saved'),
             leading: const Icon(Icons.bookmarks_outlined),
             title: const Text('보관함'),

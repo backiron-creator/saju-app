@@ -1,6 +1,10 @@
 // 서버 응답 모델. 서버 스키마(server/app/schemas.py)와 엔진 결과 JSON 을 그대로 옮긴다.
 // 앱은 계산하지 않고 서버가 준 값만 보여 준다.
 
+import 'billing.dart';
+
+export 'billing.dart';
+
 Map<String, dynamic> _m(Object? v) => (v as Map).cast<String, dynamic>();
 List<Map<String, dynamic>> _l(Object? v) =>
     v == null ? const [] : (v as List).map(_m).toList();
@@ -369,9 +373,13 @@ class Compatibility {
     required this.notes,
     required this.basis,
     required this.disclaimer,
+    this.lock,
   });
 
   final String id, relationType, relationLabel, grade, summary, basis, disclaimer;
+
+  /// 유료 잠금이면 자세한 항목(items·notes)이 비어 오고 잠금 정보가 온다
+  final LockInfo? lock;
   final int score;
   final List<CompatPerson> people;
   final List<CompatItem> items;
@@ -397,6 +405,7 @@ class Compatibility {
             .toList(),
         notes: ((j['notes'] as List?) ?? const []).cast<String>(),
         basis: j['basis'] as String? ?? '',
+        lock: LockInfo.tryParse(j['lock']),
         disclaimer: j['disclaimer'] as String? ?? '운세는 참고용이며 전문 상담을 대신하지 않습니다.',
       );
 }

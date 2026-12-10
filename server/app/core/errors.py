@@ -14,8 +14,9 @@ log = logging.getLogger("saju.error")
 
 
 class AppError(Exception):
-    def __init__(self, status: int, code: str, message: str):
+    def __init__(self, status: int, code: str, message: str, extra: dict | None = None):
         self.status, self.code, self.message = status, code, message
+        self.extra = extra  # 앱이 화면을 그리는 데 필요한 값(예: 유료 잠금의 항목·가격). error 안에 함께 넣는다
 
 
 def _body(request: Request, code: str, message: str) -> dict:
@@ -26,7 +27,10 @@ def _body(request: Request, code: str, message: str) -> dict:
 def install(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(request: Request, exc: AppError):
-        return JSONResponse(_body(request, exc.code, exc.message), status_code=exc.status)
+        body = _body(request, exc.code, exc.message)
+        if exc.extra:
+            body["error"].update(exc.extra)
+        return JSONResponse(body, status_code=exc.status)
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError):

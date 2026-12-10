@@ -13,6 +13,7 @@ import 'features/lifetime/lifetime_screen.dart';
 import 'features/my/my_screens.dart';
 import 'features/my/saved_screens.dart';
 import 'features/my/support_screens.dart';
+import 'features/points/points_screen.dart';
 import 'features/profile/profile_form_screen.dart';
 import 'features/saju/saju_screens.dart';
 import 'features/start/server_screen.dart';
@@ -145,6 +146,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   parentNavigatorKey: _rootKey,
                   builder: (_, s) => InquiryDetailScreen(id: int.parse(s.pathParameters['id']!)),
                 ),
+                GoRoute(path: 'points', parentNavigatorKey: _rootKey, builder: (_, _) => const PointsScreen()),
                 GoRoute(path: 'saved', parentNavigatorKey: _rootKey, builder: (_, _) => const SavedListScreen()),
                 GoRoute(
                   path: 'saved/:id',

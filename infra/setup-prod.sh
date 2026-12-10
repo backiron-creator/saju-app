@@ -102,6 +102,8 @@ echo "  주소: https://$site  (API 는 서버 안 127.0.0.1:$port)"
 say "5/6 서버 켜기 (처음에는 5~10분 걸릴 수 있어요)"
 [ -e infra/firebase-key.json ] || touch infra/firebase-key.json  # 아침 알림 키(없으면 빈 파일, update-prod.sh 참고)
 chown 10001 infra/firebase-key.json 2>/dev/null || true; chmod 600 infra/firebase-key.json
+[ -e infra/google-play-key.json ] || touch infra/google-play-key.json  # 구글 결제 확인 키(docs/billing.md)
+chown 10001 infra/google-play-key.json 2>/dev/null || true; chmod 600 infra/google-play-key.json
 "${COMPOSE[@]}" up -d --build
 for i in $(seq 1 30); do
   curl -fsS --noproxy '*' --max-time 3 "http://127.0.0.1:$port/healthz" >/dev/null 2>&1 && break

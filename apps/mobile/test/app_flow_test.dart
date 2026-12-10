@@ -29,6 +29,7 @@ Future<FakeApi> pumpApp(WidgetTester tester, {FakeApi? api, bool signedIn = true
       tokenStoreProvider.overrideWithValue(store),
       apiProvider.overrideWithValue(fake),
       pushServiceProvider.overrideWithValue(push ?? FakePush()),
+      purchaseServiceProvider.overrideWithValue(FakePurchase()),
       imageSharerProvider.overrideWithValue((png, text) async => shared.add((png.length, text))),
     ],
     child: const SajuApp(),
@@ -350,6 +351,56 @@ void main() {
     await tester.dragUntilVisible(find.byKey(const Key('daeun_current')), find.byType(ListView).first, const Offset(0, -200));
     expect(find.text('27~36세'), findsOneWidget);
     expect(find.text('가장 힘이 실리는 때: 37세부터 10년'), findsOneWidget);
+  });
+
+  testWidgets('유료 잠금: 평생운세 잠금 카드 → 포인트로 열기 → 풀이', (tester) async {
+    final api = FakeApi()..lifetimeLocked = true;
+    await pumpApp(tester, api: api);
+    await tester.dragUntilVisible(find.byKey(const Key('home_lifetime')), find.byType(ListView).first, const Offset(0, -200));
+    await tester.drag(find.byType(ListView).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home_lifetime')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('lock_lifetime')), findsOneWidget);
+    // 30P 로는 모자라 충전 버튼
+    expect(find.byKey(const Key('lock_charge')), findsOneWidget);
+    expect(find.text('포인트 충전하기 (20P 모자라요)'), findsOneWidget);
+
+    // 운영자 시험 충전 → 돌아오면 열기 버튼
+    api.canTest = true;
+    await tester.tap(find.byKey(const Key('lock_charge')));
+    await tester.pumpAndSettle();
+    expect(find.text('30P'), findsWidgets);
+    await tester.tap(find.byKey(const Key('test_points_220')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('test_purchase:points_220'));
+    expect(find.textContaining('시험 충전 220P 완료'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('lock_open')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lock_open')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('50P로 열기'));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('unlock:lifetime'));
+    expect(find.text('경(庚) 일간으로 태어난 사람'), findsOneWidget);
+    expect(find.byKey(const Key('lock_lifetime')), findsNothing);
+  });
+
+  testWidgets('마이 > 포인트: 잔액·상품·가격표·내역, 결제 준비 중 안내', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('마이').last);
+    await tester.pumpAndSettle();
+    expect(find.text('30P · 충전하기, 내역'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('my_points')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('points_balance')), findsOneWidget);
+    expect(find.textContaining('지금은 모든 풀이를 포인트 없이'), findsOneWidget);
+    expect(find.textContaining('결제 준비 중이에요'), findsOneWidget);
+    expect(find.text('3,300원'), findsOneWidget);
+    expect(find.byKey(const Key('test_points_30')), findsNothing); // 운영자가 아니면 시험 충전 없음
+    await tester.scrollUntilVisible(find.text('가입 축하 포인트'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('+30P'), findsOneWidget);
   });
 
   testWidgets('홈 출석 카드 → 도장 찍기 → 달력에 도장, 연속 출석', (tester) async {
