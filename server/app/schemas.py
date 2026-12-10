@@ -178,8 +178,9 @@ class NewYearOut(BaseModel):
     sal12: dict  # {name, text}
     stage12: dict  # {name, text}
     guin: list[dict]  # {name, text}
-    study: dict  # 학업·계약 {label, score, grade, text}
-    months: list[dict]  # {month, ganzhi, ten_god, total, grade, text, sal12, sal12_text, guin[], fields[]}
+    study: dict  # 학업·계약 {label, score, grade, head_text, text, rel_text, tip_text}
+    fields: list[dict] = []  # 분야별 총평(총운·재물·직장·애정·건강·학업·계약), study 와 같은 모양
+    months: list[dict]  # {month, ganzhi, ten_god, total, grade, text, rel_text, sal12, sal12_text, guin[], fields[{.., text, tip_text}]}
     notice: str
     disclaimer: str
 

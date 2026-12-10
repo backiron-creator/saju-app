@@ -209,16 +209,23 @@ void main() {
     expect(find.byKey(const Key('year_theme')), findsOneWidget);
     expect(find.text('2026년, 편관의 해'), findsOneWidget);
     expect(find.textContaining('단련되는 해예요'), findsOneWidget);
-    // 깊게 보기: 목차, 합·충, 신살·귀인, 학업·계약, 달별 그래프·풀이
+    // 깊게 보기: 목차, 분야별 총평, 합·충, 신살·귀인, 달별 그래프·풀이
     expect(api.calls, contains('newyear:2027'));
     await tester.dragUntilVisible(find.byKey(const Key('ny_toc')), find.byType(ListView).first, const Offset(0, -300));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('ny_toc_1')));
+    await tester.ensureVisible(find.byKey(const Key('ny_field_재물')));
+    await tester.pumpAndSettle();
+    expect(find.text('살림이 차분하게 굴러가는 한 해예요'), findsOneWidget);
+    expect(find.text('이렇게 해 보세요'), findsWidgets);
+    await tester.ensureVisible(find.byKey(const Key('ny_toc')));
+    await tester.drag(find.byType(ListView).first, const Offset(0, 250)); // 위 기간 탭에 가리지 않게
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ny_toc_2')));
     await tester.pumpAndSettle();
     expect(find.text('12신살 · 장성살'), findsOneWidget);
     expect(find.text('12운성 · 목욕'), findsOneWidget);
     expect(find.text('천간합'), findsOneWidget);
-    expect(find.textContaining('학업·계약'), findsWidgets);
+    expect(find.byKey(const Key('ny_field_학업·계약')), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('ny_m_10')));
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView).first, const Offset(0, 250)); // 위 기간 탭에 가리지 않게
@@ -228,7 +235,7 @@ void main() {
     expect(find.byKey(const Key('ny_detail_10')), findsOneWidget);
     expect(find.text('이달의 신살 · 화개살'), findsOneWidget);
     for (final f in ['재물', '직장', '애정', '건강']) {
-      expect(find.descendant(of: find.byKey(const Key('ny_detail_10')), matching: find.text(f)), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('ny_detail_10')), matching: find.text('$f운')), findsOneWidget);
     }
     expect(find.byKey(const Key('ny_chart')), findsOneWidget);
   });

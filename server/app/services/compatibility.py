@@ -149,7 +149,9 @@ def compute(nick_a: str, result_a: dict, nick_b: str, result_b: dict, relation_t
     for it in items:
         it["points"] = round(it.pop("base_points") * w[it.pop("weight_key")], 1)
         it["effect"] = "good" if it["points"] > 0 else "caution"
-    score = max(0, min(100, round(r["base"] + sum(it["points"] for it in items))))
+    raw = r["base"] + sum(it["points"] for it in items)
+    d = r["display"]  # 평균 80점대로 눈금만 바꿈(순서는 그대로)
+    score = int(max(d["min"], min(d["max"], round(d["center"] + (raw - d["raw_mid"]) * d["scale"]))))
     grade = GRADE_KO[_grade(score)]
     return {
         "rules_version": r["version"],

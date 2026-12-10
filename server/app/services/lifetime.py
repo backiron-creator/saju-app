@@ -53,7 +53,7 @@ def compute(result: dict, age_now: float | None = None) -> dict:
     start = info.get("start_age_exact", info.get("start_age"))
     for i, d in enumerate(info.get("list", [])):
         part = fortune._score_one(Pillar(STEMS.index(d["stem"]), BRANCHES.index(d["branch"])), day_stem, natal)
-        total = max(0, min(100, round(part["scores"]["total"])))
+        total = fortune.display(part["scores"]["total"])
         grade = fortune.GRADE_KO[fortune._grade(total)]
         daeun.append({"order": d["order"], "age": d["age"], "ganzhi": d["ganzhi"], "ten_god": part["ten_god"],
                       "total": total, "grade": grade,

@@ -26,14 +26,21 @@ class NyRelation {
   );
 }
 
-/// 점수 한 칸(학업·계약, 달별 재물·직장·애정·건강)
+/// 점수 한 칸(한 해 분야별 총평, 달별 재물·직장·애정·건강)
 class NyScore {
-  const NyScore(this.label, this.score, this.grade, this.text);
+  const NyScore(this.label, this.score, this.grade, this.text, {this.headText, this.relText, this.tipText});
   final String label, grade;
   final int score;
-  final String? text;
-  factory NyScore.fromJson(Map<String, dynamic> j) =>
-      NyScore(j['label'] as String, (j['score'] as num).toInt(), j['grade'] as String, j['text'] as String?);
+  final String? text, headText, relText, tipText;
+  factory NyScore.fromJson(Map<String, dynamic> j) => NyScore(
+    j['label'] as String,
+    (j['score'] as num).toInt(),
+    j['grade'] as String,
+    j['text'] as String?,
+    headText: j['head_text'] as String?,
+    relText: j['rel_text'] as String?,
+    tipText: j['tip_text'] as String?,
+  );
 }
 
 class NyMonth {
@@ -45,6 +52,7 @@ class NyMonth {
     required this.grade,
     required this.relations,
     required this.text,
+    this.relText,
     required this.sal12,
     required this.guin,
     required this.fields,
@@ -52,7 +60,7 @@ class NyMonth {
   final int month, total;
   final String ganzhi, tenGod, grade;
   final List<String> relations;
-  final String? text;
+  final String? text, relText;
   final NyNote sal12;
   final List<NyNote> guin;
   final List<NyScore> fields;
@@ -65,6 +73,7 @@ class NyMonth {
     grade: j['grade'] as String,
     relations: [for (final r in (j['relations'] as List? ?? const [])) '$r'],
     text: j['text'] as String?,
+    relText: j['rel_text'] as String?,
     sal12: NyNote(j['sal12'] as String, j['sal12_text'] as String?),
     guin: _l(j['guin']).map(NyNote.fromJson).toList(),
     fields: _l(j['fields']).map(NyScore.fromJson).toList(),
@@ -83,6 +92,7 @@ class NewYearDeep {
     required this.stage12,
     required this.guin,
     required this.study,
+    this.fields = const [],
     required this.months,
     required this.notice,
     required this.disclaimer,
@@ -94,6 +104,7 @@ class NewYearDeep {
   final NyNote sal12, stage12;
   final List<NyNote> guin;
   final NyScore study;
+  final List<NyScore> fields; // 분야별 총평(총운·재물·직장·애정·건강·학업·계약)
   final List<NyMonth> months;
 
   factory NewYearDeep.fromJson(Map<String, dynamic> j) => NewYearDeep(
@@ -107,6 +118,7 @@ class NewYearDeep {
     stage12: NyNote.fromJson(_m(j['stage12'])),
     guin: _l(j['guin']).map(NyNote.fromJson).toList(),
     study: NyScore.fromJson(_m(j['study'])),
+    fields: _l(j['fields']).map(NyScore.fromJson).toList(),
     months: _l(j['months']).map(NyMonth.fromJson).toList(),
     notice: j['notice'] as String? ?? '',
     disclaimer: j['disclaimer'] as String? ?? '',

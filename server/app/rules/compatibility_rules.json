@@ -1,10 +1,12 @@
 {
   "_comment": "궁합 점수 규칙 초안. 명리 전문가와 함께 조정한다. 바꾸면 version 을 올린다. 문장은 {a}·{b}(별칭) 같은 자리표시를 쓴다.",
-  "version": "draft-2026-12-08",
+  "version": "draft-2026-12-10",
   "base": 50,
+  "_display_comment": "계산값(base + 항목 점수)을 화면 점수로: center + (계산값 - raw_mid) x scale, min~max. 2026-12-10 평균 80점대로. 등급은 화면 점수로 나눈다.",
+  "display": {"raw_mid": 55, "center": 82, "scale": 0.5, "min": 60, "max": 99},
   "grade": {
-    "high": 70,
-    "low": 45
+    "high": 90,
+    "low": 72
   },
   "relation_types": {
     "lover": "연인",

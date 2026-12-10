@@ -30,10 +30,13 @@ def get_newyear(profile_id: uuid.UUID, year: int | None = Query(default=None, ge
     y = year or fortune.today_kst().year
     r = newyear.compute(natal.result, y)
     seed = f"{p.id}|newyear|{y}"
+    months = r.pop("months")
     attach(db, r, seed)
-    for m in r["months"]:
+    for m in months:
+        attach(db, m, f"{seed}|m{m['month']}")  # 달마다 다른 씨앗: 같은 키라도 달마다 다른 문장
         m["text"] = fortune.pick_one(db, m["content_key"], f"{p.id}|year|{y}|m{m['month']}")
         m["sal12_text"] = fortune.pick_one(db, m["sal12_key"], f"{seed}|m{m['month']}|sal")
+    r["months"] = months
     if r["relations_none_key"]:
         r["relations_none_text"] = fortune.pick_one(db, r["relations_none_key"], seed)
     return NewYearOut(profile_id=p.id, **r, notice=NOTICE, disclaimer=fortune.DISCLAIMER)

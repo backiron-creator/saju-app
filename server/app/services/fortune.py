@@ -33,8 +33,8 @@ PERIODS = ("day", "week", "month", "year")
 KEY_PREFIX = {"day": "daily", "week": "weekly", "month": "monthly", "year": "yearly"}
 GRADE_KO = {"high": "상", "mid": "중", "low": "하"}
 CONTENT_CATEGORY = "fortune"
-# 계산 결과 모양이 바뀌면 올린다(캐시를 다시 만듦). 2: 연간에 theme·months 추가
-RESULT_FORMAT = 2
+# 계산 결과 모양이 바뀌면 올린다(캐시를 다시 만듦). 2: 연간에 theme·months 추가, 3: 화면 점수(display)
+RESULT_FORMAT = 3
 MONTH_WEIGHT = 0.7
 # 화면에 보이는 분야 이름. 문장 키(daily:..:직장:..)는 그대로 두고 이름만 넓힌다.
 LABELS = {"career": "직장·사업"}
@@ -82,6 +82,12 @@ def _score_one(p: Pillar, day_stem: int, natal_branches: dict[str, int]) -> dict
     return {"ganzhi": p.name, "ten_god": tg, "interactions": found, "scores": scores}
 
 
+def display(raw: float) -> int:
+    """계산값을 화면 점수로(평균 80점대). 순서는 그대로 두고 눈금만 바꾼다."""
+    c = weights()["display"]
+    return int(max(c["min"], min(c["max"], round(c["center"] + (raw - c["raw_mid"]) * c["scale"]))))
+
+
 def _grade(score: int) -> str:
     g = weights()["grade"]
     return "high" if score >= g["high"] else "low" if score < g["low"] else "mid"
@@ -107,8 +113,7 @@ def compute(result: dict, period: str, d: date) -> dict:
         parts = [_score_one(year_pillar_for(d.year), day_stem, natal)]
 
     fields = weights()["fields"]
-    scores = {f: round(sum(p["scores"][f] for p in parts) / len(parts)) for f in fields}
-    scores = {f: max(0, min(100, v)) for f, v in scores.items()}
+    scores = {f: display(sum(p["scores"][f] for p in parts) / len(parts)) for f in fields}
     # 주간은 7일의 천간이 모두 달라 대표 십성이 없다. 키는 분야·구간만 쓰고(weekly:재물:상),
     # 십성 칸에는 총운이 가장 좋은 날의 십성을 참고로 넣는다.
     main_tg = parts[0]["ten_god"] if len(parts) == 1 else max(parts, key=lambda p: p["scores"]["total"])["ten_god"]
@@ -124,7 +129,7 @@ def compute(result: dict, period: str, d: date) -> dict:
     if period == "week":
         monday = d - timedelta(days=d.weekday())
         out["days"] = [{"date": (monday + timedelta(days=i)).isoformat(), "ganzhi": p["ganzhi"],
-                        "ten_god": p["ten_god"], "total": round(p["scores"]["total"])}
+                        "ten_god": p["ten_god"], "total": display(p["scores"]["total"])}
                        for i, p in enumerate(parts)]
     else:
         out["ganzhi"] = parts[0]["ganzhi"]
@@ -140,8 +145,7 @@ def _months(year: int, day_stem: int, natal: dict[str, int], year_total: float) 
     months = []
     for m in range(1, 13):
         part = _score_one(_month_pillar(date(year, m, 1)), day_stem, natal)
-        total = round(MONTH_WEIGHT * part["scores"]["total"] + (1 - MONTH_WEIGHT) * year_total)
-        total = max(0, min(100, total))
+        total = display(MONTH_WEIGHT * part["scores"]["total"] + (1 - MONTH_WEIGHT) * year_total)
         grade = GRADE_KO[_grade(total)]
         months.append({"month": m, "ganzhi": part["ganzhi"], "ten_god": part["ten_god"], "total": total,
                        "grade": grade, "relations": sorted({i["relation"] for i in part["interactions"]}),

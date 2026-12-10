@@ -53,8 +53,8 @@ def test_save_compat_and_delete(client, auth):
     r = client.post("/api/v1/saved", headers=auth, json={"kind": "compat", "compatibility_id": cid})
     assert r.status_code == 201, r.text
     s = r.json()
-    assert s["title"] == "민수 · 지은 궁합" and s["subtitle"] == "연인 · 86점 상"
-    assert s["snapshot"]["score"] == 86 and s["snapshot"]["items"]
+    assert s["title"] == "민수 · 지은 궁합" and s["subtitle"] == "연인 · 98점 상"
+    assert s["snapshot"]["score"] == 98 and s["snapshot"]["items"]
 
     # 궁합 결과를 지워도 저장본은 남음
     client.delete(f"/api/v1/compatibility/{cid}", headers=auth)
