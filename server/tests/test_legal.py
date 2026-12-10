@@ -22,7 +22,7 @@ def test_every_doc_renders_without_leftover_blanks(client):
     idx = client.get("/api/v1/legal").json()
     kinds = [d["kind"] for d in idx["docs"]]
     assert {"terms", "privacy", "refund", "ai_transfer", "delete_account"} <= set(kinds)
-    assert idx["business"]["app_name"] == ""
+    assert idx["business"]["app_name"] == "갓생사주"
     for k in kinds:
         d = client.get(f"/api/v1/legal/{k}").json()
         assert d["title"] and "{{" not in d["body"]
@@ -34,7 +34,7 @@ def test_every_doc_renders_without_leftover_blanks(client):
 def test_web_pages_for_play_store(client):
     r = client.get("/legal/privacy")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
-    assert "<h1>이 앱 개인정보 처리방침</h1>" in r.text and "<table>" in r.text and "Anthropic" in r.text
+    assert "<h1>갓생사주 개인정보 처리방침</h1>" in r.text and "<table>" in r.text and "Anthropic" in r.text
     r = client.get("/legal/delete-account")
     assert r.status_code == 200 and "회원 탈퇴" in r.text
     assert client.get("/legal/whatever").status_code == 404

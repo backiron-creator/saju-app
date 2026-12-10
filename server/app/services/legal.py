@@ -45,6 +45,7 @@ FIELDS: dict[str, str] = {
     "privacy_officer": "개인정보 보호책임자(이름·직책)",
     "effective_date": "약관 시행일(예: 2027년 1월 1일)",
 }
+DEFAULTS = {"app_name": "갓생사주"}  # 2026-12-10 chule 결정. 운영자 웹에서 바꿀 수 있다
 BLANK = "(준비 중)"
 # 앱 이름이 비어 있으면 문장이 어색하지 않게 이렇게 쓴다(예: "이 앱 이용약관")
 UNNAMED_APP = "이 앱"
@@ -58,7 +59,7 @@ def _template(kind: str) -> str:
 def business(db: Session) -> dict[str, str]:
     row = db.get(AppSetting, "business")
     saved = row.value if row else {}
-    return {k: str(saved.get(k) or "").strip() for k in FIELDS}
+    return {k: str(saved.get(k) or DEFAULTS.get(k, "")).strip() for k in FIELDS}
 
 
 def save_business(db: Session, admin: User, body: dict) -> dict[str, str]:

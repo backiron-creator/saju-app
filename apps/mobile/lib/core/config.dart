@@ -12,7 +12,7 @@ class AppConfig {
 
   /// 앱 이름. 바꿀 때는 AndroidManifest.xml 의 android:label, ios Info.plist 의 CFBundleDisplayName 도 같이.
   /// 약관 본문의 앱 이름은 운영자 웹 > 사업자 정보·약관에서 바꾼다.
-  static const appName = '사주'; // 임시. 정해지면 바꾼다
+  static const appName = '갓생사주';
 
   /// 문의 메일 주소. 비워 두면 운영자 웹 > 사업자 정보의 고객센터 이메일을 쓴다.
   static const supportEmail = String.fromEnvironment('SUPPORT_EMAIL');
