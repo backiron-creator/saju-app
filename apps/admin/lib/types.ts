@@ -207,12 +207,16 @@ export const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 
 // ---------- AI 사주 상담 ----------
 
-export type AiMode = "off" | "admin" | "on";
+export type AiMode = "off" | "admin" | "beta" | "on";
 
 export interface AiSettings {
   mode: AiMode;
   price: number;
   daily_limit: number;
+  free_questions: number;
+  total_daily_limit: number;
+  testers: string[];
+  total_today: number;
   ready: boolean;
   model: string;
 }
