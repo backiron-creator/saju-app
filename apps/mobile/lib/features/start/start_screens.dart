@@ -216,7 +216,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
               const SizedBox(height: 8),
               TextButton(onPressed: () => context.go('/signup'), child: const Text('처음이에요 · 회원가입')),
-              TextButton(
+              if (AppConfig.showServerSetting)
+                TextButton(
                 onPressed: () => context.push('/server'),
                 child: const Text('서버 주소 바꾸기 (시험용)', style: TextStyle(fontSize: 12)),
               ),

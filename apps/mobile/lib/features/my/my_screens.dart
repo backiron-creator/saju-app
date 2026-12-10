@@ -170,7 +170,8 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('사업자 정보'),
             onTap: () => context.push('/terms/business'),
           ),
-          ListTile(
+          if (AppConfig.showServerSetting)
+            ListTile(
             leading: const Icon(Icons.dns_outlined),
             title: const Text('서버 주소 (시험용)'),
             subtitle: Text(ref.watch(apiBaseUrlProvider)),

@@ -63,7 +63,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/welcome', builder: (_, _) => const OnboardingScreen()),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/signup', builder: (_, _) => const SignupScreen()),
-      GoRoute(path: '/server', builder: (_, _) => const ServerAddressScreen()),
+      if (AppConfig.showServerSetting) GoRoute(path: '/server', builder: (_, _) => const ServerAddressScreen()),
       GoRoute(path: '/terms/:kind', builder: (_, s) => TermsScreen(kind: s.pathParameters['kind']!)),
       GoRoute(
         path: '/profile/new',

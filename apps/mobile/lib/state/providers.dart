@@ -24,7 +24,11 @@ class ApiBaseUrlController extends Notifier<String> {
   static const _key = 'api_base_url';
 
   @override
-  String build() => ref.read(sharedPrefsProvider).getString(_key) ?? AppConfig.apiBaseUrl;
+  String build() {
+    // 출시용 앱은 서버 주소 화면이 없으니, 예전 시험판에서 저장한 주소가 남아 있어도 쓰지 않는다
+    if (!AppConfig.showServerSetting) return AppConfig.apiBaseUrl;
+    return ref.read(sharedPrefsProvider).getString(_key) ?? AppConfig.apiBaseUrl;
+  }
 
   /// 빈 값이면 기본 주소로 되돌린다. 주소가 바뀌면 이전 서버의 로그인은 지운다.
   Future<void> set(String url) async {

@@ -4,7 +4,10 @@ name: android-apk
 # - PR·main 에 앱이 바뀌면 자동으로 만들어 "Artifacts" 에 올린다(30일 보관, GitHub 로그인 필요).
 # - Actions 탭에서 직접 실행(Run workflow)하면 "Releases" 의 android-alpha 에도 올릴 수 있다(휴대폰에서 바로 받기 쉬움).
 #   이 저장소는 공개라 Releases 에 올린 파일은 누구나 받을 수 있다.
-# 서명은 아직 개발용(debug) 키다. 스토어 출시용 서명 키는 따로 만들어 비밀값으로 넣어야 한다.
+# - 플레이스토어에 올리는 파일(AAB)도 같이 만들어 Artifacts 의 saju-android-aab 에 올린다(PR 에서는 건너뜀).
+# 서명: 저장소 비밀값 ANDROID_KEYSTORE_BASE64·ANDROID_KEYSTORE_PASSWORD 가 있으면 출시용 고정 키로 서명한다.
+#   그러면 새 APK 를 앱을 지우지 않고 덮어 설치할 수 있다. 없으면 개발용(debug) 키로 서명한다(포크의 PR 등).
+#   키 만드는 법: docs/android-release.md
 
 on:
   workflow_dispatch:
@@ -13,6 +16,10 @@ on:
         description: "앱의 기본 서버 주소 (비워 두면 운영 서버 https://saju.datawings.co.kr/api/v1). 앱 안 '서버 주소' 화면에서도 바꿀 수 있음"
         required: false
         default: ""
+      show_server_setting:
+        description: "앱에 '서버 주소 (시험용)' 화면 보이기 (출시용은 끔)"
+        type: boolean
+        default: false
       publish_release:
         description: "Releases 의 android-alpha 에도 올리기 (휴대폰에서 바로 받기)"
         type: boolean
@@ -47,6 +54,24 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - name: 출시용 서명 키 준비
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            # 붙여 넣을 때 섞인 줄바꿈·공백은 지우고 푼다
+            tr -d ' \r\n' <<<"$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            keytool -list -keystore "$RUNNER_TEMP/upload.jks" -storepass "$KEYSTORE_PASSWORD" -alias upload >/dev/null \
+              || { echo "::error::서명 키 비밀값이 맞지 않아요(파일 내용이나 비밀번호, 별칭 upload 확인). docs/android-release.md"; exit 1; }
+            echo "SIGNING=release" >> "$GITHUB_ENV"
+            echo "출시용 고정 키로 서명합니다"
+          else
+            echo "SIGNING=debug" >> "$GITHUB_ENV"
+            echo "::warning::ANDROID_KEYSTORE_BASE64 비밀값이 없어 개발용(debug) 키로 서명합니다. 이 파일은 스토어에 올릴 수 없고 덮어 설치도 안 돼요."
+          fi
       - name: build APK
         env:
           # 설치용 APK 는 회사 운영 서버를 기본으로 쓴다(docs/deploy-company-server.md)
@@ -57,6 +82,7 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           args=(--release --build-number "${{ github.run_number }}" --dart-define=APP_BUILD="${{ github.run_number }}")
+          if [ "${{ inputs.show_server_setting }}" = "true" ]; then args+=(--dart-define=SHOW_SERVER_SETTING=true); fi
           if [ -n "$API_BASE_URL" ]; then args+=(--dart-define=API_BASE_URL="$API_BASE_URL"); fi
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
             gs() { jq -r "$1" <<<"$GOOGLE_SERVICES_JSON"; }
@@ -72,10 +98,27 @@ jobs:
           flutter build apk "${args[@]}"
           cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/saju-alpha-${{ github.run_number }}.apk"
           ls -l "$RUNNER_TEMP"/*.apk
+          # 같은 설정으로 플레이스토어용 AAB 도 만든다(PR 에서는 시간 아끼려고 건너뜀)
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            flutter build appbundle "${args[@]}"
+            cp build/app/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/gatsaeng-saju-${{ github.run_number }}.aab"
+          fi
+          {
+            echo "### 안드로이드 빌드 #${{ github.run_number }}"
+            if [ "$SIGNING" = release ]; then echo "- 서명: 출시용 고정 키 (덮어 설치 가능, 스토어에 올릴 수 있음)"
+            else echo "- 서명: 개발용(debug) 키 — 스토어에 올릴 수 없어요. docs/android-release.md 대로 키를 넣어 주세요"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: saju-android-apk
           path: ${{ runner.temp }}/saju-alpha-${{ github.run_number }}.apk
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: saju-android-aab
+          path: ${{ runner.temp }}/gatsaeng-saju-${{ github.run_number }}.aab
           retention-days: 30
           if-no-files-found: error
       - name: publish to Releases (android-alpha)
