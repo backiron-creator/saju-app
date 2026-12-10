@@ -222,7 +222,8 @@ class TojeongOut(BaseModel):
     basis: dict  # 계산 근거(음력 생일, 태세·월건·일진과 그 수, 생월 날수)
     notes: list[str]  # 윤달생·작은달 30일생 처리 안내
     summary: list[str | None]  # [한 해 바탕, 한 해 마무리] 게시 전이면 null
-    seasons: list[dict]  # {season, label, months, text}
+    seasons: list[dict]  # {season, label, months, text, rel_text, tip_text, month_list[{month, score, grade, relation, text}]}
+    fields: list[dict] = []  # 분야별 {field, text}: 재물·직장·애정·건강·가정
     notice: str
     disclaimer: str
 

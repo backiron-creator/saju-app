@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
+import '../../widgets/saju_widgets.dart';
 import '../home/profile_chips.dart';
 import '../saju/saju_screens.dart' show NoProfile;
 
@@ -78,13 +79,57 @@ class TojeongView extends StatelessWidget {
               style: const TextStyle(color: Colors.white, height: 1.55)),
         ]),
       ),
-      const SectionTitle('계절별 흐름'),
+      if (t.fields.isNotEmpty) ...[
+        const SectionTitle('분야별 풀이'),
+        for (final f in t.fields)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: SoftCard(
+              key: Key('tj_field_${f.field}'),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${f.field}운',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.accentDeep)),
+                const SizedBox(height: 6),
+                _text(f.text),
+              ]),
+            ),
+          ),
+      ],
+      const SectionTitle('계절·달별 흐름'),
       for (final s in t.seasons)
-        Card(
-          child: ListTile(
-            title: Text('${s.label} (${s.months})', style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text(s.text ?? '풀이는 준비 중이에요.',
-                style: TextStyle(height: 1.45, color: s.text == null ? AppColors.muted : AppColors.ink)),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: SoftCard(
+            key: Key('tj_season_${s.label}'),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${s.label} (${s.months})',
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.accentDeep)),
+              const SizedBox(height: 8),
+              _text(s.text),
+              if (s.relText != null) ...[const SizedBox(height: 8), _text(s.relText)],
+              for (final m in s.monthList) ...[
+                const Divider(height: 24, color: AppColors.line),
+                Row(children: [
+                  Expanded(
+                    child: Text('음력 ${m.month}월', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                  ),
+                  Text('${m.score}점', style: TextStyle(fontWeight: FontWeight.w800, color: gradeColor(m.grade))),
+                  const SizedBox(width: 6),
+                  GradeBadge(m.grade),
+                ]),
+                const SizedBox(height: 4),
+                _text(m.text),
+              ],
+              if (s.tipText != null) ...[
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(12)),
+                  child: Text('이렇게 해 보세요 · ${s.tipText}', style: const TextStyle(height: 1.5)),
+                ),
+              ],
+            ]),
           ),
         ),
       const SizedBox(height: 8),
@@ -114,3 +159,6 @@ class TojeongView extends StatelessWidget {
     ]);
   }
 }
+
+Widget _text(String? t) => Text(t ?? '풀이는 준비 중이에요.',
+    style: TextStyle(height: 1.5, color: t == null ? AppColors.muted : AppColors.ink));
