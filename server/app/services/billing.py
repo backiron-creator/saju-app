@@ -133,14 +133,14 @@ def ensure_welcome(db: Session, user: User) -> None:
         db.commit()
 
 
-def attendance_reward(db: Session, user: User, streak: int) -> int:
-    """출석 보상. 하루 1P, 연속 N일마다 더. 받은 포인트 수를 돌려준다."""
+def attendance_reward(db: Session, user: User, streak: int, streak_rule: bool = True) -> int:
+    """출석 보상. 하루 1P, 연속 N일마다 더(오운완 이벤트 중이면 streak_rule=False, 이벤트 보상표가 대신). 받은 포인트 수."""
     b = config(db)["bonus"]
     got = 0
     if b["attendance"] > 0:
         add(db, user.id, "attendance", bonus=b["attendance"], memo="출석 포인트")
         got += b["attendance"]
-    if b["streak_every"] > 0 and b["streak_bonus"] > 0 and streak > 0 and streak % b["streak_every"] == 0:
+    if streak_rule and b["streak_every"] > 0 and b["streak_bonus"] > 0 and streak > 0 and streak % b["streak_every"] == 0:
         add(db, user.id, "streak", bonus=b["streak_bonus"], memo=f"{streak}일 연속 출석 포인트")
         got += b["streak_bonus"]
     return got

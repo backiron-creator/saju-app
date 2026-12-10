@@ -1,21 +1,24 @@
-"""출석하기: 하루 한 번(한국 날짜) 도장을 찍고, 달력과 연속 출석을 보여 준다. 찍으면 공짜 포인트(services/billing)."""
+"""출석하기: 하루 한 번(한국 날짜) 도장을 찍고, 달력과 연속 출석을 보여 준다. 찍으면 공짜 포인트(services/billing).
+
+오운완 이벤트(services/ounwan)가 켜져 있으면 앱이 오늘의 운세를 볼 때 via=fortune 으로 찍고, 연속 보상표를 쓴다.
+"""
 
 from __future__ import annotations
 
 from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ...core.errors import AppError
 from ...db import get_db
-from ...models import Attendance, User
-from ...schemas import AttendanceOut
-from ...services import billing
+from ...models import Attendance, PointLedger, User
+from ...schemas import AttendanceIn, AttendanceOut, OunwanOut, OunwanReward
+from ...services import billing, ounwan
 from ...services.fortune import today_kst
-from ..deps import current_user
+from ..deps import admin_user, current_user
 
 router = APIRouter(tags=["attendance"])
 
@@ -35,6 +38,19 @@ def _runs(days: list[date]) -> list[tuple[date, int]]:
     return runs
 
 
+def _ounwan(db: Session, user: User, c: dict, today: date, streak: int, checked: bool, month_days: int) -> OunwanOut:
+    via = db.scalar(select(Attendance.via).where(Attendance.user_id == user.id, Attendance.day == today))
+    goal = c["month_goal_days"]
+    return OunwanOut(
+        active=ounwan.active(c, today), title=c["title"], start=c["start"], end=c["end"],
+        milestones=c["milestones"], repeat=c["repeat"],
+        # 오늘 아직이면 streak 은 어제까지라 left 에 오늘이 들어간다
+        next=ounwan.next_milestone(c, streak),
+        month_days=month_days, month_goal_days=goal, month_goal_points=c["month_goal_points"],
+        month_goal_done=goal > 0 and month_days >= goal, today_via=via,
+    )
+
+
 def _status(db: Session, user: User, month: str | None, message: str | None = None) -> AttendanceOut:
     today = today_kst()
     if month is None:
@@ -49,10 +65,13 @@ def _status(db: Session, user: User, month: str | None, message: str | None = No
     runs = _runs(all_days)
     last_end, last_len = runs[-1] if runs else (None, 0)
     streak = last_len if last_end in (today, today - timedelta(days=1)) else 0
+    checked = last_end == today
+    month_days = sum(1 for d in all_days if d.year == today.year and d.month == today.month)
     return AttendanceOut(
         month=f"{y}-{m:02d}", days=[d for d in all_days if d.year == y and d.month == m], today=today,
-        checked_today=last_end == today, streak=streak, best_streak=max((n for _, n in runs), default=0),
+        checked_today=checked, streak=streak, best_streak=max((n for _, n in runs), default=0),
         total=len(all_days), message=message,
+        ounwan=_ounwan(db, user, ounwan.config(db), today, streak, checked, month_days),
     )
 
 
@@ -63,20 +82,70 @@ def get_attendance(month: str | None = Query(default=None, description="YYYY-MM,
 
 
 @router.post("/me/attendance", response_model=AttendanceOut)
-def check_in(user: User = Depends(current_user), db: Session = Depends(get_db)):
+def check_in(body: AttendanceIn | None = None, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """도장 찍기. 본문이 없으면 via=button(예전 앱). 오운완 앱은 오늘의 운세를 볼 때 {"via": "fortune"}."""
+    via = (body or AttendanceIn()).via
     today = today_kst()
     if db.get(Attendance, (user.id, today)) is not None:
         return _status(db, user, None, "오늘은 이미 출석했어요. 내일 또 만나요!")
-    db.add(Attendance(user_id=user.id, day=today))
+    db.add(Attendance(user_id=user.id, day=today, via=via))
     try:
         db.flush()
     except IntegrityError:  # 두 번 눌러 동시에 들어온 경우
         db.rollback()
         return _status(db, user, None, "오늘은 이미 출석했어요. 내일 또 만나요!")
     out = _status(db, user, None)
-    got = billing.attendance_reward(db, user, out.streak)
+    c = ounwan.config(db)
+    on = ounwan.active(c, today)
+    daily = billing.attendance_reward(db, user, out.streak, streak_rule=not on)
+    rewards = [OunwanReward(label="출석 포인트" if on else "출석·연속 포인트", points=daily)] if daily else []
+    if on:
+        rewards += [OunwanReward(label=t, points=p)
+                    for t, p in ounwan.reward(db, user, c, out.streak, today, out.ounwan.month_days)]
     db.commit()
-    default = f"출석 완료! {out.streak}일 연속이에요." if out.streak > 1 else "출석 완료! 오늘도 좋은 하루 보내세요."
-    out.message = MILESTONES.get(out.streak, default) + (f" 포인트 {got}P를 드렸어요." if got else "")
+    got = sum(r.points for r in rewards)
+    if on:
+        head = f"오운완! {out.streak}일 연속 도장이에요." if out.streak > 1 else "오운완! 오늘의 운세 확인 도장을 찍었어요."
+        out.message = head + (f" 포인트 {got}P를 드렸어요." if got else "")
+    else:
+        default = f"출석 완료! {out.streak}일 연속이에요." if out.streak > 1 else "출석 완료! 오늘도 좋은 하루 보내세요."
+        out.message = MILESTONES.get(out.streak, default) + (f" 포인트 {got}P를 드렸어요." if got else "")
     out.points = got
+    out.ounwan.rewards = rewards
     return out
+
+
+# ---------- 운영자: 오운완 이벤트 ----------
+
+@router.get("/admin/ounwan")
+def admin_ounwan(days: int = Query(14, ge=1, le=90), admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    """설정과 최근 날짜별 도장 수(오늘의 운세로 찍은 것 따로), 이번 달 이벤트 포인트."""
+    today = today_kst()
+    start = today - timedelta(days=days - 1)
+    rows = db.execute(select(Attendance.day, Attendance.via, func.count()).where(Attendance.day >= start)
+                      .group_by(Attendance.day, Attendance.via)).all()
+    daily = {start + timedelta(days=i): {"total": 0, "fortune": 0} for i in range(days)}
+    for d, via, n in rows:
+        daily[d]["total"] += n
+        if via == "fortune":
+            daily[d]["fortune"] += n
+    month_start = today.replace(day=1)
+    pts = db.execute(select(PointLedger.kind, func.coalesce(func.sum(PointLedger.bonus), 0), func.count())
+                     .where(PointLedger.kind.in_(("attendance", "streak", "ounwan")),
+                            PointLedger.created_at >= month_start).group_by(PointLedger.kind)).all()
+    c = ounwan.config(db)
+    return {
+        "settings": c, "active": ounwan.active(c, today), "today": today.isoformat(),
+        "daily": [{"date": d.isoformat(), **v} for d, v in daily.items()],
+        "month_points": {k: {"points": int(p), "count": n} for k, p, n in pts},
+    }
+
+
+@router.put("/admin/ounwan")
+def admin_put_ounwan(body: dict, admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    """바꿀 칸만 보낸다. 예: {"enabled": true, "milestones": [{"days": 3, "points": 3}], "month_goal_days": 20}"""
+    ounwan.save_config(db, admin, body)
+    from .admin import _audit
+    _audit(db, admin, "ounwan.settings", "setting", "ounwan")
+    db.commit()
+    return admin_ounwan(14, admin, db)

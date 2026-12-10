@@ -1,0 +1,17 @@
+{
+  "_doc": "오운완(오늘의 운세 완료) 출석 이벤트 기본값. 운영자 웹(오운완 이벤트)에서 바꾼 값(app_settings.ounwan)이 이긴다. 켜져 있으면 결제 설정의 '연속 출석 며칠마다' 보너스 대신 아래 연속 보상표를 쓴다(하루 출석 포인트는 결제 설정 값 그대로).",
+  "enabled": true,
+  "title": "오운완 챌린지",
+  "start": null,
+  "end": null,
+  "milestones": [
+    {"days": 3, "points": 3},
+    {"days": 7, "points": 7},
+    {"days": 14, "points": 10},
+    {"days": 21, "points": 15},
+    {"days": 30, "points": 30}
+  ],
+  "repeat": true,
+  "month_goal_days": 20,
+  "month_goal_points": 20
+}

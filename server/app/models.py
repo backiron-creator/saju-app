@@ -248,6 +248,7 @@ class Attendance(Base):
     __tablename__ = "attendance"
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     day: Mapped[date] = mapped_column(Date, primary_key=True)
+    via: Mapped[str] = mapped_column(String(10), default="button")  # fortune(오늘의 운세 보고) | button (0012)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
@@ -284,7 +285,7 @@ class Purchase(Base):
 class PointLedger(Base):
     """포인트가 들고 난 기록. 잔액은 합계로 구한다. 결제로 산 포인트(paid)와 공짜 포인트(bonus)를 나눠 적는다.
 
-    kind: purchase | welcome | attendance | streak | invite | spend | refund | admin
+    kind: purchase | welcome | attendance | streak | ounwan | invite | spend | refund | admin
     """
     __tablename__ = "point_ledger"
     id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)

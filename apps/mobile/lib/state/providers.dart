@@ -313,6 +313,19 @@ final lifetimeProvider =
 final attendanceProvider =
     FutureProvider.family<Attendance, String?>((ref, month) => ref.read(apiProvider).attendance(month: month));
 
+/// 오운완: 오늘의 운세를 다 불러오면 운세 화면이 이것을 본다(키 = 한국 날짜 yyyy-MM-dd, 날마다 한 번).
+/// 이벤트가 켜져 있고 아직 도장이 없으면 via=fortune 으로 찍고, 이미 있으면 현황만. 이벤트가 꺼져 있으면 null.
+final ounwanStampProvider = FutureProvider.family<Attendance?, String>((ref, day) async {
+  final api = ref.read(apiProvider);
+  final now = await api.attendance();
+  if (!now.ounwanOn) return null;
+  if (now.checkedToday) return now;
+  final r = await api.checkIn(fromFortune: true);
+  ref.invalidate(attendanceProvider);
+  ref.invalidate(walletProvider);
+  return r;
+});
+
 typedef TojeongQuery = ({String profileId, int year});
 
 final tojeongProvider = FutureProvider.family<Tojeong, TojeongQuery>(

@@ -506,6 +506,43 @@ class NotificationSettings(BaseModel):
     push_hour: int = Field(ge=0, le=23)
 
 
+class AttendanceIn(BaseModel):
+    via: Literal["fortune", "button"] = "button"  # fortune: 오늘의 운세를 보고 찍힘(오운완)
+
+
+class OunwanMilestone(BaseModel):
+    days: int
+    points: int
+
+
+class OunwanNext(BaseModel):
+    days: int  # 그때의 연속 일수
+    points: int
+    left: int  # 앞으로 며칠 더
+
+
+class OunwanReward(BaseModel):
+    label: str
+    points: int
+
+
+class OunwanOut(BaseModel):
+    """오운완(오늘의 운세 완료) 이벤트 현황. active=False 면 앱은 예전 출석 화면처럼 보여 준다."""
+    active: bool
+    title: str
+    start: date | None = None
+    end: date | None = None
+    milestones: list[OunwanMilestone]
+    repeat: bool
+    next: OunwanNext | None = None
+    month_days: int  # 이번 달 도장 수
+    month_goal_days: int
+    month_goal_points: int
+    month_goal_done: bool
+    today_via: str | None = None  # 오늘 도장: fortune | button | None
+    rewards: list[OunwanReward] = []  # 방금 찍은 도장으로 받은 보상(하루 출석 포인트 포함)
+
+
 class AttendanceOut(BaseModel):
     month: str  # YYYY-MM
     days: list[date]  # 그달 도장 찍은 날
@@ -516,6 +553,7 @@ class AttendanceOut(BaseModel):
     total: int
     message: str | None = None  # 방금 도장을 찍었을 때 한마디
     points: int = 0  # 이번에 받은 출석 포인트
+    ounwan: OunwanOut | None = None
 
 
 # ---------- 유료화(포인트) ----------

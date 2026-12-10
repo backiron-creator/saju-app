@@ -428,6 +428,37 @@ void main() {
     expect(api.calls, contains('attendance:2026-11'));
   });
 
+  testWidgets('오운완: 홈 카드 → 오늘의 운세 → 도장 쾅, 출석 화면 보상표', (tester) async {
+    final api = FakeApi()
+      ..ounwanOn = true
+      ..attendanceDays.addAll(['2026-12-07', '2026-12-08']);
+    await pumpApp(tester, api: api);
+    expect(find.text('오늘의 운세 보고 오운완 도장 받기'), findsOneWidget);
+    expect(find.text('내일도 오면 3일 연속 보상 3P'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('home_attendance')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('check_in:fortune'));
+    expect(find.byKey(const Key('ounwan_stamp')), findsOneWidget);
+    expect(find.text('오운완! 도장 쾅'), findsOneWidget);
+    expect(find.text('3일 연속 · +4P 받았어요'), findsOneWidget);
+
+    // 다른 날 운세에는 도장 카드가 없다
+    await tester.tap(find.byTooltip('다음'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ounwan_stamp')), findsNothing);
+    await tester.tap(find.text('오늘로'));
+    await tester.pumpAndSettle();
+    expect(api.calls.where((c) => c.startsWith('check_in')).length, 1); // 하루 한 번만
+
+    await tester.tap(find.byKey(const Key('ounwan_stamp')));
+    await tester.pumpAndSettle();
+    expect(find.text('오운완 챌린지'), findsOneWidget);
+    expect(find.text('오늘 오운완 완료'), findsOneWidget);
+    expect(find.byKey(const Key('ounwan_roadmap')), findsOneWidget);
+    expect(find.text('7일 연속이면 7P · 4일 남았어요'), findsWidgets);
+    expect(find.byKey(const Key('stamp_9')), findsOneWidget);
+  });
+
   testWidgets('운세 공유: 미리 보기 → 이미지로 보내기(PNG + 한 줄)', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.text('운세').last);

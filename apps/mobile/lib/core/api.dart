@@ -147,7 +147,9 @@ class Api {
   Future<Attendance> attendance({String? month}) async => Attendance.fromJson(
       ((await _call('GET', '/me/attendance', query: {'month': ?month})) as Map).cast());
 
-  Future<Attendance> checkIn() async => Attendance.fromJson(((await _call('POST', '/me/attendance')) as Map).cast());
+  /// 도장 찍기. fromFortune: 오늘의 운세를 보고 찍힘(오운완)
+  Future<Attendance> checkIn({bool fromFortune = false}) async => Attendance.fromJson(
+      ((await _call('POST', '/me/attendance', data: {'via': fromFortune ? 'fortune' : 'button'})) as Map).cast());
 
   // ---- 포인트·유료 풀이 ----
 

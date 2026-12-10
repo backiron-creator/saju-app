@@ -100,8 +100,9 @@ class FakeApi extends Api {
   }
 
   final attendanceDays = <String>[];
+  bool ounwanOn = false; // 오운완 이벤트
 
-  Map<String, dynamic> _attendance(String? message) => {
+  Map<String, dynamic> _attendance(String? message, {int points = 0}) => {
         'month': '2026-12',
         'days': attendanceDays,
         'today': '2026-12-09',
@@ -110,6 +111,27 @@ class FakeApi extends Api {
         'best_streak': 5,
         'total': attendanceDays.length,
         'message': message,
+        'points': points,
+        'ounwan': {
+          'active': ounwanOn,
+          'title': '오운완 챌린지',
+          'start': null,
+          'end': null,
+          'milestones': [
+            {'days': 3, 'points': 3},
+            {'days': 7, 'points': 7},
+          ],
+          'repeat': true,
+          'next': attendanceDays.contains('2026-12-09')
+              ? {'days': 7, 'points': 7, 'left': 4}
+              : {'days': 3, 'points': 3, 'left': 1},
+          'month_days': attendanceDays.length,
+          'month_goal_days': 20,
+          'month_goal_points': 20,
+          'month_goal_done': false,
+          'today_via': attendanceDays.contains('2026-12-09') ? 'fortune' : null,
+          'rewards': [],
+        },
       };
 
   @override
@@ -119,10 +141,12 @@ class FakeApi extends Api {
   }
 
   @override
-  Future<Attendance> checkIn() async {
-    calls.add('check_in');
+  Future<Attendance> checkIn({bool fromFortune = false}) async {
+    calls.add(fromFortune ? 'check_in:fortune' : 'check_in');
     attendanceDays.add('2026-12-09');
-    return Attendance.fromJson(_attendance('출석 완료! 3일 연속이에요.'));
+    return Attendance.fromJson(ounwanOn
+        ? _attendance('오운완! 3일 연속 도장이에요. 포인트 4P를 드렸어요.', points: 4)
+        : _attendance('출석 완료! 3일 연속이에요.'));
   }
 
   @override
