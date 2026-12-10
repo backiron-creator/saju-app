@@ -194,9 +194,10 @@ class NewYearOut(BaseModel):
 
 
 class DreamOut(BaseModel):
-    items: list[dict]  # {keyword, category, text}
+    items: list[dict]  # {keyword, category, text, (검색이면) match: direct|related|text, matched: 알아본 말}
     categories: list[str]
     disclaimer: str
+    words: list[str] = []  # 검색 문장에서 알아본 낱말(예: 산, 불)
 
 
 class TarotOut(BaseModel):

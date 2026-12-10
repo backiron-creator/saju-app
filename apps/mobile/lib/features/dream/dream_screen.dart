@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
+import '../../models/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
 
@@ -29,6 +30,35 @@ class _DreamScreenState extends ConsumerState<DreamScreen> {
         if (_q.isNotEmpty) _category = null;
       });
 
+  List<Widget> _group(Iterable<DreamEntry> items, String? title) {
+    if (items.isEmpty) return const [];
+    return [
+      if (title != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
+          child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.muted)),
+        ),
+      for (final d in items)
+        Card(
+          child: ExpansionTile(
+            key: Key('dream_${d.keyword}'),
+            title: Text('${d.keyword} 꿈', style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(_sub(d), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+            expandedAlignment: Alignment.centerLeft,
+            children: [Text(d.text, style: const TextStyle(height: 1.6))],
+          ),
+        ),
+    ];
+  }
+
+  String _sub(DreamEntry d) => switch (d.match) {
+        'related' when d.matched.isNotEmpty => '${d.category} · ${d.matched} 꿈과 함께 보기',
+        'text' when d.matched.isNotEmpty => "${d.category} · 풀이에 '${d.matched}'",
+        _ when _q.isNotEmpty && d.matched.isNotEmpty && d.matched != d.keyword => "${d.category} · '${d.matched}'에서 찾음",
+        _ => d.category,
+      };
+
   @override
   Widget build(BuildContext context) {
     final query = (q: _q, category: _category);
@@ -43,7 +73,7 @@ class _DreamScreenState extends ConsumerState<DreamScreen> {
           textInputAction: TextInputAction.search,
           onSubmitted: (_) => _search(),
           decoration: InputDecoration(
-            hintText: '꿈에 나온 것을 적어 보세요 (예: 돼지, 물, 이빨)',
+            hintText: '꿈 내용을 적어 보세요 (예: 앞산에 불이 난 꿈)',
             prefixIcon: const Icon(Icons.search),
             suffixIcon: IconButton(tooltip: '찾기', icon: const Icon(Icons.arrow_forward), onPressed: _search),
           ),
@@ -70,17 +100,16 @@ class _DreamScreenState extends ConsumerState<DreamScreen> {
                       textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
                 )
               : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  for (final d in value.items)
-                    Card(
-                      child: ExpansionTile(
-                        key: Key('dream_${d.keyword}'),
-                        title: Text('${d.keyword} 꿈', style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Text(d.category, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-                        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                        expandedAlignment: Alignment.centerLeft,
-                        children: [Text(d.text, style: const TextStyle(height: 1.5))],
-                      ),
+                  if (_q.isNotEmpty && value.words.isNotEmpty)
+                    Padding(
+                      key: const Key('dream_words'),
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text('이렇게 찾았어요: ${value.words.join(' · ')}',
+                          style: const TextStyle(fontSize: 13, color: AppColors.muted)),
                     ),
+                  ..._group(value.items.where((d) => d.match == 'direct'), null),
+                  ..._group(value.items.where((d) => d.match == 'related'), '함께 보면 좋은 꿈'),
+                  ..._group(value.items.where((d) => d.match == 'text'), '풀이에 그 말이 나오는 꿈'),
                   const SizedBox(height: 8),
                   Text(value.disclaimer, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                 ]),
