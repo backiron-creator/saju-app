@@ -329,6 +329,7 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
     expect(api.calls, contains('dreams:돼지:'));
+    expect(find.text('이렇게 찾았어요: 돼지'), findsOneWidget);
     expect(find.text('용 꿈'), findsNothing);
     await tester.tap(find.text('돼지 꿈'));
     await tester.pumpAndSettle();

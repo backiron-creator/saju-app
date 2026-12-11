@@ -96,7 +96,8 @@ class FakeApi extends Api {
     final items = all.items
         .where((d) => (q == null || q.isEmpty || d.keyword.contains(q)) && (category == null || d.category == category))
         .toList();
-    return DreamResult(items, all.categories, all.disclaimer);
+    return DreamResult(items, all.categories, all.disclaimer,
+        words: q == null || q.isEmpty ? const [] : [for (final d in items) d.keyword]);
   }
 
   final attendanceDays = <String>[];

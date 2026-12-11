@@ -656,20 +656,33 @@ class TarotResult {
 
 /// 꿈해몽 검색 결과
 class DreamEntry {
-  const DreamEntry(this.keyword, this.category, this.text);
+  const DreamEntry(this.keyword, this.category, this.text, {this.match = 'direct', this.matched = ''});
   final String keyword, category, text;
+
+  /// 검색일 때: direct(문장 속 낱말로 찾음) | related(함께 보면 좋은 꿈) | text(풀이에 그 말이 나옴)
+  final String match;
+
+  /// direct 는 문장 속 글자(앞산), related 는 함께 보는 꿈(불), text 는 풀이에서 찾은 말
+  final String matched;
 }
 
 class DreamResult {
-  const DreamResult(this.items, this.categories, this.disclaimer);
+  const DreamResult(this.items, this.categories, this.disclaimer, {this.words = const []});
   final List<DreamEntry> items;
   final List<String> categories;
   final String disclaimer;
 
+  /// 검색 문장에서 알아본 꿈(예: 산, 불)
+  final List<String> words;
+
   factory DreamResult.fromJson(Map<String, dynamic> j) => DreamResult(
-        _l(j['items']).map((i) => DreamEntry(i['keyword'] as String, i['category'] as String, i['text'] as String)).toList(),
+        _l(j['items'])
+            .map((i) => DreamEntry(i['keyword'] as String, i['category'] as String, i['text'] as String,
+                match: i['match'] as String? ?? 'direct', matched: i['matched'] as String? ?? ''))
+            .toList(),
         [for (final c in (j['categories'] as List? ?? [])) c as String],
         j['disclaimer'] as String? ?? '',
+        words: [for (final w in (j['words'] as List? ?? [])) w as String],
       );
 }
 
