@@ -8,6 +8,7 @@ import 'package:saju_app/core/purchase.dart';
 import 'package:saju_app/core/push.dart';
 import 'package:saju_app/core/token_store.dart';
 import 'package:saju_app/models/ai.dart';
+import 'package:saju_app/models/mbti.dart';
 import 'package:saju_app/models/models.dart';
 import 'package:saju_app/models/newyear.dart';
 import 'package:saju_app/models/reading.dart';
@@ -160,6 +161,14 @@ class FakeApi extends Api {
   Future<SajuReading> reading(String profileId) async {
     calls.add('reading:$profileId');
     return SajuReading.fromJson(fixture('reading'));
+  }
+
+  @override
+  Future<MbtiReading> mbti(String profileId, String? type) async {
+    calls.add('mbti:$profileId:${type ?? '-'}');
+    final j = fixture('mbti');
+    if (type == null) j['mbti'] = null;
+    return MbtiReading.fromJson(j);
   }
 
   @override

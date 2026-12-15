@@ -16,6 +16,7 @@ import 'features/dream/dream_screen.dart';
 import 'features/fortune/fortune_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/lifetime/lifetime_screen.dart';
+import 'features/mbti/mbti_screen.dart';
 import 'features/my/my_screens.dart';
 import 'features/my/saved_screens.dart';
 import 'features/my/support_screens.dart';
@@ -93,6 +94,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/attendance', builder: (_, _) => const AttendanceScreen()),
       GoRoute(path: '/lifetime', builder: (_, _) => const LifetimeScreen()),
+      GoRoute(path: '/mbti', builder: (_, _) => const MbtiScreen()),
       GoRoute(path: '/profile/:id/edit', builder: (_, s) => ProfileFormScreen(editId: s.pathParameters['id'])),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => _TabShell(shell: shell),

@@ -344,6 +344,36 @@ void main() {
     expect(find.textContaining('찾지 못했어요'), findsOneWidget);
   });
 
+  testWidgets('홈 MBTI × 사주 × 타로 → MBTI 고르기 → 견주기·오늘의 카드·한마디, 다시 열면 저장된 MBTI', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.dragUntilVisible(find.byKey(const Key('home_mbti')), find.byType(ListView).first, const Offset(0, -200));
+    await tester.drag(find.byType(ListView).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home_mbti')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('mbti_picker')), findsOneWidget);
+    for (final l in ['I', 'N', 'F', 'P']) {
+      await tester.tap(find.byKey(Key('mbti_$l')));
+      await tester.pump();
+    }
+    await tester.tap(find.byKey(const Key('mbti_done')));
+    await tester.pumpAndSettle();
+    expect(api.calls.where((c) => c.startsWith('mbti:') && c.endsWith(':INFP')), isNotEmpty);
+    expect(find.text('마음속 정원사'), findsOneWidget);
+    expect(find.textContaining('사주로 본 MBTI는 INTP'), findsOneWidget);
+    expect(find.text('살며 길러진 모습'), findsOneWidget);
+    await tester.dragUntilVisible(find.byKey(const Key('mbti_summary')), find.byType(ListView).first, const Offset(0, -300));
+    expect(find.byKey(const Key('mbti_tarot')), findsOneWidget);
+    // 바꾸기 → 몰라요
+    await tester.dragUntilVisible(find.byKey(const Key('mbti_change')), find.byType(ListView).first, const Offset(0, 300));
+    await tester.tap(find.byKey(const Key('mbti_change')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('mbti_unknown')));
+    await tester.pumpAndSettle();
+    expect(api.calls.last, endsWith(':-'));
+    expect(find.text('사주로 본 내 MBTI'), findsOneWidget);
+  });
+
   testWidgets('홈 평생운세 → 성향·오행·분야별 흐름·대운(지금 대운 표시)', (tester) async {
     final api = await pumpApp(tester);
     await tester.dragUntilVisible(find.byKey(const Key('home_lifetime')), find.byType(ListView).first, const Offset(0, -200));

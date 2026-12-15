@@ -219,6 +219,29 @@ class ZodiacOut(BaseModel):
     disclaimer: str
 
 
+class MbtiOut(BaseModel):
+    profile_id: uuid.UUID
+    date: str
+    mbti: str | None  # 고른 MBTI. 없으면 사주로 본 MBTI 로 풀이
+    type: str
+    nickname: str
+    type_key: str
+    type_text: str | None
+    saju_type: str
+    saju_nickname: str
+    matches: int | None  # 사주로 본 MBTI 와 같은 축 수(MBTI 를 안 골랐으면 null)
+    axes: list[dict]  # {axis,label,saju_letter,saju_pct,my_letter,same,key,text,...}
+    temperament: str  # NT·NF·SJ·SP
+    day_master: dict  # {stem, element_ko, key, text}
+    yong_element_ko: str
+    tarot: dict  # 오늘의 카드 + {element_ko, relation good|mid|care, text, advice}
+    score: int
+    summary_key: str
+    summary: str | None
+    notice: str
+    disclaimer: str
+
+
 class TojeongOut(BaseModel):
     profile_id: uuid.UUID
     year: int

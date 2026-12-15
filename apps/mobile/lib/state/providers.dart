@@ -9,6 +9,7 @@ import '../core/push.dart';
 import '../core/social_login.dart';
 import '../core/token_store.dart';
 import '../models/ai.dart';
+import '../models/mbti.dart';
 import '../models/models.dart';
 import '../models/newyear.dart';
 import '../models/reading.dart';
@@ -305,6 +306,16 @@ final newyearProvider = FutureProvider.family<NewYearDeep, ({String profileId, i
 
 final readingProvider =
     FutureProvider.family<SajuReading, String>((ref, profileId) => ref.read(apiProvider).reading(profileId));
+
+/// MBTI × 사주 × 타로 함께 보기
+final mbtiProvider = FutureProvider.family<MbtiReading, ({String profileId, String? type})>(
+    (ref, q) => ref.read(apiProvider).mbti(q.profileId, q.type));
+
+/// 프로필별로 고른 MBTI(기기 저장). null 이면 아직 안 골랐고, '' 이면 "몰라요"
+String? savedMbti(WidgetRef ref, String profileId) => ref.read(sharedPrefsProvider).getString('mbti_$profileId');
+
+Future<void> saveMbti(WidgetRef ref, String profileId, String type) =>
+    ref.read(sharedPrefsProvider).setString('mbti_$profileId', type);
 
 final lifetimeProvider =
     FutureProvider.family<Lifetime, String>((ref, profileId) => ref.read(apiProvider).lifetime(profileId));

@@ -107,7 +107,7 @@ sudo cat infra/.env
 
 ## 7. 운영자 계정과 운세 문장 넣기
 
-앱에서 가입한 이메일을 운영자로 만들고, 운세 문장 초안 495개와 신년운세 초안 190개, 토정비결 풀이 초안 144개, 띠·별자리 초안 72개, 타로 초안 156개, 꿈해몽 초안 275개, 사주 자세한 풀이 초안 234개, 신년운세 깊게 보기 초안 49개를 넣습니다(여러 번 해도 이미 있는 것은 건너뜁니다).
+앱에서 가입한 이메일을 운영자로 만들고, 운세 문장 초안 495개와 신년운세 초안 190개, 토정비결 풀이 초안 144개, 띠·별자리 초안 72개, 타로 초안 156개, 꿈해몽 초안 275개, 사주 자세한 풀이 초안 234개, 신년운세 깊게 보기 초안 49개, MBTI × 사주 × 타로 초안 84개를 넣습니다(여러 번 해도 이미 있는 것은 건너뜁니다).
 
 ```bash
 cd ~/saju-app
@@ -120,6 +120,7 @@ sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec 
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/dream_drafts.csv
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/saju_reading_drafts.csv
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/newyear_deep_drafts.csv
+sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/mbti_drafts.csv
 ```
 
 문장을 고친 CSV 가 올라오면(예: 2026-12-10 운세 문장을 길고 부드럽게 고침) 끝에 `--update` 를 붙여 다시 넣습니다. 이미 있는 키라도 글이 바뀌었으면 다음 버전 초안으로 들어가고, 게시하기 전까지는 예전 글이 그대로 나갑니다.
