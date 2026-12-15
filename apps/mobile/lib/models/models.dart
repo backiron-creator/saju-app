@@ -686,19 +686,38 @@ class DreamResult {
       );
 }
 
-/// 아침 운세 알림 설정. 서버가 한국 시각 pushHour 시에 보낸다.
+/// 오늘의 운세 알림 설정(오전·오후). 서버가 한국 시각 pushHour 시(오전), afternoonHour 시(오후)에 보낸다.
 class NotificationSettings {
-  const NotificationSettings({required this.morningPush, required this.pushHour});
+  const NotificationSettings(
+      {required this.morningPush, required this.pushHour, this.afternoonPush = false, this.afternoonHour = 15});
   final bool morningPush;
   final int pushHour;
+  final bool afternoonPush;
+  final int afternoonHour;
 
-  factory NotificationSettings.fromJson(Map<String, dynamic> j) =>
-      NotificationSettings(morningPush: j['morning_push'] as bool, pushHour: j['push_hour'] as int);
+  bool get anyOn => morningPush || afternoonPush;
 
-  Map<String, dynamic> toJson() => {'morning_push': morningPush, 'push_hour': pushHour};
+  factory NotificationSettings.fromJson(Map<String, dynamic> j) => NotificationSettings(
+        morningPush: j['morning_push'] as bool,
+        pushHour: j['push_hour'] as int,
+        afternoonPush: j['afternoon_push'] as bool? ?? false,
+        afternoonHour: j['afternoon_hour'] as int? ?? 15,
+      );
 
-  NotificationSettings copyWith({bool? morningPush, int? pushHour}) =>
-      NotificationSettings(morningPush: morningPush ?? this.morningPush, pushHour: pushHour ?? this.pushHour);
+  Map<String, dynamic> toJson() => {
+        'morning_push': morningPush,
+        'push_hour': pushHour,
+        'afternoon_push': afternoonPush,
+        'afternoon_hour': afternoonHour,
+      };
+
+  NotificationSettings copyWith({bool? morningPush, int? pushHour, bool? afternoonPush, int? afternoonHour}) =>
+      NotificationSettings(
+        morningPush: morningPush ?? this.morningPush,
+        pushHour: pushHour ?? this.pushHour,
+        afternoonPush: afternoonPush ?? this.afternoonPush,
+        afternoonHour: afternoonHour ?? this.afternoonHour,
+      );
 }
 
 /// 평생운세: 타고난 성향·분야별 평생 경향, 많거나 없는 오행, 10년 단위 대운 흐름

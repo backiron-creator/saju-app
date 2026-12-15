@@ -71,7 +71,7 @@ class FakeApi extends Api {
 
   @override
   Future<NotificationSettings> putNotificationSettings(NotificationSettings s) async {
-    calls.add('notif:${s.morningPush}:${s.pushHour}');
+    calls.add('notif:${s.morningPush}:${s.pushHour}:${s.afternoonPush}:${s.afternoonHour}');
     return _notif = s;
   }
 

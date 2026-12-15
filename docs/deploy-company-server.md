@@ -167,7 +167,9 @@ sudo bash infra/backup-prod.sh   # 지금 한 번 해 보기 → "백업: infra/
    ```
 
 `update-prod.sh` 가 매시 5분에 알림을 보내는 예약(/etc/cron.d/saju-morning)도 만들어 둡니다.
-각자 앱에서 고른 시각(한국 시각)이 된 사람에게 하루 한 번만 갑니다. 기록은 `/var/log/saju-morning.log`.
+각자 앱에서 고른 오전·오후 시각(한국 시각)이 된 사람에게 하루 한 번씩 갑니다(오전을 놓치고 오후가 되면 오후 것만). 기록은 `/var/log/saju-morning.log`.
+알림 제목은 빗댄 한마디, 본문은 운세 문장, 점수는 맨 아래예요. 첫마디는 `server/app/rules/push_messages.json` 에서 고칠 수 있어요.
+문구 미리 보기: `... exec api python -m app.cli send-morning --dry-run`, 내 휴대폰으로 시험: `... exec api python -m app.cli test-push 내메일 afternoon`.
 
 시험으로 한 통 보내기(앱 설정에서 아침 운세 알림을 켠 계정):
 

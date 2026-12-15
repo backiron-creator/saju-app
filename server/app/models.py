@@ -41,6 +41,10 @@ class User(Base):
     morning_push: Mapped[bool] = mapped_column(Boolean, default=False)
     push_hour: Mapped[int] = mapped_column(Integer, default=8)
     morning_sent_on: Mapped[date | None] = mapped_column(Date)  # 같은 날 두 번 보내지 않도록
+    # 오후 운세 알림 (0013). 켜면 한국 시각 afternoon_hour 시에 한 번 더 보낸다.
+    afternoon_push: Mapped[bool] = mapped_column(Boolean, default=False)
+    afternoon_hour: Mapped[int] = mapped_column(Integer, default=15)
+    afternoon_sent_on: Mapped[date | None] = mapped_column(Date)
 
     profiles: Mapped[list[Profile]] = relationship(back_populates="user", cascade="all, delete-orphan",
                                                    passive_deletes=True)
