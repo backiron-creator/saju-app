@@ -172,7 +172,7 @@ class AuthController extends Notifier<AuthStatus> {
 
 final authProvider = NotifierProvider<AuthController, AuthStatus>(AuthController.new);
 
-// ---- 아침 운세 알림 ----
+// ---- 오늘의 운세 알림(오전·오후) ----
 
 /// 테스트에서는 가짜로 바꿔 끼운다.
 final pushServiceProvider = Provider<PushService>((ref) => FirebasePushService());
@@ -195,10 +195,10 @@ class PushController {
     if (!await push.available()) return;
     final t = await push.token();
     if (t != null) await _register(t);
-    // 앱을 다시 깔면 휴대폰의 알림 허용이 초기화된다. 서버에 아침 알림이 켜져 있으면 다시 허용을 묻는다
+    // 앱을 다시 깔면 휴대폰의 알림 허용이 초기화된다. 서버에 운세 알림(오전·오후)이 켜져 있으면 다시 허용을 묻는다
     // (이미 허용했거나 거절했으면 안드로이드가 창을 띄우지 않는다).
     try {
-      if ((await ref.read(apiProvider).notificationSettings()).morningPush) await push.requestPermission();
+      if ((await ref.read(apiProvider).notificationSettings()).anyOn) await push.requestPermission();
     } catch (_) {}
   }
 

@@ -38,11 +38,19 @@ def cli_db(engine, monkeypatch):
 
 def test_devices_and_settings(client, auth):
     r = client.get("/api/v1/me/notifications", headers=auth)
-    assert r.json() == {"morning_push": False, "push_hour": 8}
+    assert r.json() == {"morning_push": False, "push_hour": 8, "afternoon_push": False, "afternoon_hour": 15}
     assert client.put("/api/v1/me/notifications", headers=auth,
                       json={"morning_push": True, "push_hour": 24}).status_code == 422
     r = client.put("/api/v1/me/notifications", headers=auth, json={"morning_push": True, "push_hour": 7})
-    assert r.json() == {"morning_push": True, "push_hour": 7}
+    assert r.json() == {"morning_push": True, "push_hour": 7, "afternoon_push": False, "afternoon_hour": 15}
+    r = client.put("/api/v1/me/notifications", headers=auth, json={"morning_push": True, "push_hour": 7,
+                                                                   "afternoon_push": True, "afternoon_hour": 14})
+    assert r.json()["afternoon_push"] is True and r.json()["afternoon_hour"] == 14
+    # 예전 앱은 오후 값을 안 보낸다 → 오후 설정은 그대로
+    r = client.put("/api/v1/me/notifications", headers=auth, json={"morning_push": True, "push_hour": 9})
+    assert r.json() == {"morning_push": True, "push_hour": 9, "afternoon_push": True, "afternoon_hour": 14}
+    assert client.put("/api/v1/me/notifications", headers=auth,
+                      json={"morning_push": True, "push_hour": 8, "afternoon_hour": 9}).status_code == 422
     assert client.post("/api/v1/me/devices", headers=auth, json={"token": TOKEN}).status_code == 204
     assert client.post("/api/v1/me/devices", headers=auth, json={"token": TOKEN}).status_code == 204  # 두 번 괜찮음
     assert client.post("/api/v1/me/devices/remove", headers=auth, json={"token": TOKEN}).status_code == 204
@@ -79,7 +87,10 @@ def test_send_morning(client, auth, cli_db, monkeypatch):
     cli.send_morning(hour=9)  # 8시를 놓쳤어도 그날 안이면 보낸다
     assert len(fake.sent) == 1
     token, title, body = fake.sent[0]
-    assert token == TOKEN and title == "나님의 오늘 운세" and body.startswith("총운 ")
+    assert token == TOKEN and "점" not in title  # 제목은 빗댄 한마디, 점수 없음
+    lines = body.split("\n")
+    assert lines[-1].startswith("오늘 총운 ") and lines[-1].endswith("점")  # 점수는 맨 아래
+    assert "점" not in lines[0][:5]
     cli.send_morning(hour=10)  # 같은 날 두 번 보내지 않음
     assert len(fake.sent) == 1
     with cli_db() as s:  # 앱을 지운 휴대폰 토큰은 지운다
@@ -172,7 +183,56 @@ def test_failed_send_retries_next_hour(client, auth, cli_db, monkeypatch, capsys
     monkeypatch.setattr(push, "sender", lambda: fake)
     cli.send_morning(hour=9)  # 8시에 실패했으니 9시에 다시
     assert len(fake.sent) == 1
-    assert "대상 1명, 보냄 1명" in capsys.readouterr().out
+    assert "오전 알림: 대상 1명, 보냄 1명" in capsys.readouterr().out
     cli.push_status()
     out = capsys.readouterr().out
-    assert "아침 알림을 켠 계정: 1명" in out and "8시  휴대폰 1대" in out
+    assert "운세 알림을 켠 계정: 1명" in out and "오전 8시" in out and "오후 끔" in out
+
+
+def test_send_afternoon(client, auth, cli_db, monkeypatch, capsys):
+    client.post("/api/v1/profiles", headers=auth, json=BASE)
+    client.post("/api/v1/me/devices", headers=auth, json={"token": TOKEN})
+    client.put("/api/v1/me/notifications", headers=auth, json={"morning_push": True, "push_hour": 8,
+                                                               "afternoon_push": True, "afternoon_hour": 15})
+    fake = FakeSender()
+    monkeypatch.setattr(push, "sender", lambda: fake)
+    cli.send_morning(hour=8)
+    cli.send_morning(hour=14)
+    assert len(fake.sent) == 1  # 오전만
+    cli.send_morning(hour=15)
+    cli.send_morning(hour=16)
+    assert len(fake.sent) == 2  # 오후 한 번
+    am, pm = fake.sent[0][1:], fake.sent[1][1:]
+    assert am[0] != pm[0] or am[1] != pm[1]
+    assert pm[1].split("\n")[-1].startswith("오늘 총운 ") and " · " in pm[1].split("\n")[-1]
+
+
+def test_missed_morning_not_sent_with_afternoon(client, auth, cli_db, monkeypatch):
+    """서버가 아침 내내 꺼져 있었으면 오후에 두 통을 한꺼번에 보내지 않는다."""
+    client.post("/api/v1/profiles", headers=auth, json=BASE)
+    client.post("/api/v1/me/devices", headers=auth, json={"token": TOKEN})
+    client.put("/api/v1/me/notifications", headers=auth, json={"morning_push": True, "push_hour": 8,
+                                                               "afternoon_push": True, "afternoon_hour": 15})
+    fake = FakeSender()
+    monkeypatch.setattr(push, "sender", lambda: fake)
+    cli.send_morning(hour=15)
+    assert len(fake.sent) == 1
+
+
+def test_compose_order_and_variety():
+    from datetime import date
+    from types import SimpleNamespace as S
+
+    from app.services.push_message import compose
+
+    secs = [S(field="total", label="총운", score=84, grade="중", text="천천히 가도 괜찮은 날이에요."),
+            S(field="wealth", label="재물", score=91, grade="상", text="작은 이익이 쌓여요."),
+            S(field="love", label="애정", score=80, grade="중", text=None)]
+    t, b = compose("morning", "민수", secs, date(2026, 12, 16), "u1")
+    assert b == "천천히 가도 괜찮은 날이에요.\n\n오늘 총운 84점" and "{name}" not in t
+    t, b = compose("afternoon", "민수", secs, date(2026, 12, 16), "u1")
+    assert b.startswith("오후엔 재물운이 가장 밝아요. 작은 이익이 쌓여요.") and b.endswith("오늘 총운 84점 · 재물 91점")
+    titles = {compose("morning", "민수", secs, date(2026, 12, d), "u1")[0] for d in range(1, 15)}
+    assert len(titles) >= 3  # 날마다 바뀐다
+    pm = {compose("afternoon", "민수", secs, date(2026, 12, d), f"u{d}")[0] for d in range(15, 31)}
+    assert "연말이 다가오는데, 즐겁게 오후 시작하세요" in pm  # 연말 인사

@@ -1,4 +1,4 @@
-"""아침 운세 알림: 휴대폰 등록·해제, 알림 설정."""
+"""오늘의 운세 알림(오전·오후): 휴대폰 등록·해제, 알림 설정."""
 
 from __future__ import annotations
 
@@ -36,11 +36,20 @@ def remove_device(body: DeviceIn, user: User = Depends(current_user), db: Sessio
 
 @router.get("/me/notifications", response_model=NotificationSettings)
 def get_settings(user: User = Depends(current_user)):
-    return NotificationSettings(morning_push=user.morning_push, push_hour=user.push_hour)
+    return _out(user)
+
+
+def _out(user: User) -> NotificationSettings:
+    return NotificationSettings(morning_push=user.morning_push, push_hour=user.push_hour,
+                                afternoon_push=user.afternoon_push, afternoon_hour=user.afternoon_hour)
 
 
 @router.put("/me/notifications", response_model=NotificationSettings)
 def put_settings(body: NotificationSettings, user: User = Depends(current_user), db: Session = Depends(get_db)):
     user.morning_push, user.push_hour = body.morning_push, body.push_hour
+    if body.afternoon_push is not None:
+        user.afternoon_push = body.afternoon_push
+    if body.afternoon_hour is not None:
+        user.afternoon_hour = body.afternoon_hour
     db.commit()
-    return body
+    return _out(user)

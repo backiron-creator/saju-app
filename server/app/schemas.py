@@ -504,7 +504,10 @@ class DeviceIn(BaseModel):
 
 class NotificationSettings(BaseModel):
     morning_push: bool
-    push_hour: int = Field(ge=0, le=23)
+    push_hour: int = Field(ge=0, le=23)  # 오전 알림 시각
+    # 오후 알림. 예전 앱은 이 두 값을 안 보내므로 None 이면 바꾸지 않는다.
+    afternoon_push: bool | None = None
+    afternoon_hour: int | None = Field(default=None, ge=12, le=23)
 
 
 class AttendanceIn(BaseModel):

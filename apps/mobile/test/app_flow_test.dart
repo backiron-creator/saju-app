@@ -602,7 +602,7 @@ void main() {
     expect(find.text('궁합 점수 기준이 궁금해요'), findsNothing);
   });
 
-  testWidgets('설정 > 아침 운세 알림: 켜면 휴대폰을 등록하고 시각을 바꾼다, 로그아웃하면 지운다', (tester) async {
+  testWidgets('설정 > 오늘의 운세 알림: 켜면 휴대폰을 등록하고 오전·오후 시각을 바꾼다, 로그아웃하면 지운다', (tester) async {
     final api = await pumpApp(tester);
     expect(api.calls, contains('device+:tok-1')); // 로그인돼 있으면 앱을 켤 때 등록
     api.calls.clear();
@@ -614,12 +614,20 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('morning_push_switch')));
     await tester.pumpAndSettle();
-    expect(api.calls, ['device+:tok-1', 'notif:true:8']);
+    expect(api.calls, ['device+:tok-1', 'notif:true:8:false:15']);
     await tester.tap(find.byKey(const Key('push_hour')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('오전 7시').last);
     await tester.pumpAndSettle();
-    expect(api.calls.last, 'notif:true:7');
+    expect(api.calls.last, 'notif:true:7:false:15');
+    await tester.tap(find.byKey(const Key('afternoon_push_switch')));
+    await tester.pumpAndSettle();
+    expect(api.calls.last, 'notif:true:7:true:15');
+    await tester.tap(find.byKey(const Key('afternoon_hour')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('오후 5시').last);
+    await tester.pumpAndSettle();
+    expect(api.calls.last, 'notif:true:7:true:17');
 
     await tester.tap(find.byType(BackButton).first);
     await tester.pumpAndSettle();
