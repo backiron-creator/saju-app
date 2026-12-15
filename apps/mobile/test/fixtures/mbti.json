@@ -1,0 +1,105 @@
+{
+  "profile_id": "ad56a0fd-d339-4071-838d-d8d8a31f961d",
+  "date": "2026-12-15",
+  "mbti": "INFP",
+  "type": "INFP",
+  "nickname": "마음속 정원사",
+  "type_key": "mbti_type:INFP:1",
+  "type_text": "마음속에 나만의 정원을 가꾸듯 생각과 감정을 소중히 키우는 사람이에요. 상대의 아픔에 깊이 공감하고, 옳다고 믿는 것을 조용히 지켜 나가지요. 꿈꾸는 것을 하나씩 작게라도 꺼내 보면, 그 정원이 바깥세상에서도 꽃을 피울 거예요.",
+  "saju_type": "INTP",
+  "saju_nickname": "호기심 연구가",
+  "matches": 3,
+  "axes": [
+    {
+      "axis": "EI",
+      "label": "에너지 방향",
+      "saju_letter": "I",
+      "saju_pct": 55,
+      "scores": {
+        "E": 4.0,
+        "I": 4.8
+      },
+      "my_letter": "I",
+      "my_letter_ko": "내향",
+      "saju_letter_ko": "내향",
+      "same": true,
+      "key": "mbti_axis:I:same:1",
+      "text": "사주에도 안으로 깊이 모으는 기운이 넉넉해요. 혼자 생각을 정리하며 힘을 채우는 모습이 타고난 그대로예요. 내 속도를 지키는 것이 곧 나를 아끼는 길이니, 그 시간을 당당히 누려 보세요."
+    },
+    {
+      "axis": "SN",
+      "label": "알아차리는 방식",
+      "saju_letter": "N",
+      "saju_pct": 50,
+      "scores": {
+        "S": 3.1,
+        "N": 3.1
+      },
+      "my_letter": "N",
+      "my_letter_ko": "직관",
+      "saju_letter_ko": "직관",
+      "same": true,
+      "key": "mbti_axis:N:same:1",
+      "text": "사주에도 보이지 않는 것을 그려 보는 기운이 넉넉해요. 남들보다 한발 앞서 가능성을 떠올리는 모습이 타고난 그대로예요. 떠오른 생각을 작게라도 메모해 두면 언젠가 큰 쓸모가 될 거예요."
+    },
+    {
+      "axis": "TF",
+      "label": "판단하는 기준",
+      "saju_letter": "T",
+      "saju_pct": 57,
+      "scores": {
+        "T": 4.6,
+        "F": 3.5
+      },
+      "my_letter": "F",
+      "my_letter_ko": "감정",
+      "saju_letter_ko": "사고",
+      "same": false,
+      "key": "mbti_axis:F:diff:1",
+      "text": "사주에는 맺고 끊는 단단한 기운이 더 많은데, 지금의 당신은 마음을 먼저 살피는 쪽을 골랐어요. 단단함 위에 따뜻함을 입힌 셈이라, 필요할 때는 똑 부러지고 평소엔 다정한 사람이에요."
+    },
+    {
+      "axis": "JP",
+      "label": "생활하는 방식",
+      "saju_letter": "P",
+      "saju_pct": 55,
+      "scores": {
+        "J": 2.9,
+        "P": 3.5
+      },
+      "my_letter": "P",
+      "my_letter_ko": "유연",
+      "saju_letter_ko": "유연",
+      "same": true,
+      "key": "mbti_axis:P:same:1",
+      "text": "사주에도 자유롭게 흐르는 기운이 넉넉해요. 그때그때 상황에 맞춰 유연하게 움직이는 모습이 타고난 그대로예요. 중요한 일 하나만 미리 정해 두면 그 자유로움이 더 큰 힘이 돼요."
+    }
+  ],
+  "temperament": "NF",
+  "day_master": {
+    "stem": "경",
+    "element_ko": "금",
+    "key": "mbti_el:금:NF:1",
+    "text": "단단한 쇠 같은 일간에 마음을 읽고 뜻을 품는 기질이 더해졌어요. 겉은 단단하지만 속은 누구보다 따뜻한 사람이에요. 옳다고 믿는 것을 지키는 용기가 있으니, 그 마음을 믿고 한 걸음씩 나아가 보세요."
+  },
+  "yong_element_ko": "화",
+  "tarot": {
+    "code": "swords02",
+    "name": "소드 2",
+    "arcana": "minor",
+    "suit": "swords",
+    "number": 2,
+    "reversed": true,
+    "content_key": "tarot:swords02:rev",
+    "element_ko": "금",
+    "relation": "mid",
+    "advice_key": "mbti_tarot:NF:mid:1",
+    "text": "생각과 판단에서 망설임이 길어지기 쉬워요. 기준을 하나 정하면 고르기 쉬워져요.",
+    "advice": "오늘 카드는 잔잔한 기운이에요. 사람들과 무난하게 어울리면서 내 마음도 살피기 좋은 날이에요. 좋아하는 음악이나 글 한 편으로 마음을 채워 보세요."
+  },
+  "score": 90,
+  "summary_key": "mbti_all:NF:화:1",
+  "summary": "마음이 따뜻한 당신에게 사주가 가장 반기는 것은 밝게 드러내고 표현하는 기운이에요. MBTI로 본 성향과 오늘의 카드를 함께 놓고 보면, 내 장점을 살리면서 이 기운을 조금 더해 주는 것이 오늘의 열쇠예요. 마음에 담아 둔 말을 꺼내 보고, 햇볕을 쬐며 걸어 보세요. 밝은 색 옷도 잘 어울려요.",
+  "notice": "사주로 본 MBTI 는 여덟 글자의 십성·오행·음양을 이 앱이 정한 규칙으로 네 갈래에 나눠 본 것이에요. MBTI 와 사주, 타로를 잇는 정해진 이론은 없어서, 나를 돌아보는 재미로 봐 주세요.",
+  "disclaimer": "운세는 참고용이며 전문 상담을 대신하지 않습니다."
+}

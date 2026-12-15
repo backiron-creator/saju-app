@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
 
 import '../models/ai.dart';
+import '../models/mbti.dart';
 import '../models/models.dart';
 import '../models/newyear.dart';
 import '../models/reading.dart';
@@ -241,6 +242,12 @@ class Api {
 
   Future<Lifetime> lifetime(String profileId) async =>
       Lifetime.fromJson(((await _call('GET', '/profiles/$profileId/lifetime')) as Map).cast());
+
+  /// MBTI × 사주 × 타로. type 이 null 이면 사주로 본 MBTI 로 풀이
+  Future<MbtiReading> mbti(String profileId, String? type) async => MbtiReading.fromJson(((await _call(
+          'GET', '/profiles/$profileId/mbti',
+          query: {'type': ?type})) as Map)
+      .cast());
 
   Future<Zodiac> zodiac(DateTime date) async =>
       Zodiac.fromJson(((await _call('GET', '/zodiac', query: {'date': ymd(date)})) as Map).cast());
