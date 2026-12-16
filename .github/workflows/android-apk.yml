@@ -8,6 +8,8 @@ name: android-apk
 # 서명: 저장소 비밀값 ANDROID_KEYSTORE_BASE64·ANDROID_KEYSTORE_PASSWORD 가 있으면 출시용 고정 키로 서명한다.
 #   그러면 새 APK 를 앱을 지우지 않고 덮어 설치할 수 있다. 없으면 개발용(debug) 키로 서명한다(포크의 PR 등).
 #   키 만드는 법: docs/android-release.md
+# 앱 안 업데이트(docs/in-app-update.md): 출시용 키로 서명했을 때 main 에 합쳐지면 android-alpha 에 자동으로 올리고
+#   version.json(최신 번호)도 같이 올린다. 앱은 켤 때 이걸 읽어 새 버전이면 "업데이트" 창을 띄운다.
 
 on:
   workflow_dispatch:
@@ -104,7 +106,10 @@ jobs:
           fi
           if [ -n "$KAKAO_NATIVE_APP_KEY" ]; then args+=(--dart-define=KAKAO_NATIVE_APP_KEY="$KAKAO_NATIVE_APP_KEY"); echo "카카오 로그인 켜짐"; fi
           if [ -n "$GOOGLE_SERVER_CLIENT_ID" ]; then args+=(--dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID"); echo "구글 로그인 켜짐"; fi
-          flutter build apk "${args[@]}"
+          # 시험용 APK 에만 앱 안 업데이트를 켠다(설치 권한 포함). 플레이스토어용 AAB 에는 넣지 않는다(구글 정책).
+          apk_args=(--dart-define=SELF_UPDATE=true
+                    --dart-define=UPDATE_MANIFEST_URL="https://github.com/${{ github.repository }}/releases/download/android-alpha/version.json")
+          SAJU_SIDELOAD=true flutter build apk "${args[@]}" "${apk_args[@]}"
           cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/saju-alpha-${{ github.run_number }}.apk"
           ls -l "$RUNNER_TEMP"/*.apk
           # 같은 설정으로 플레이스토어용 AAB 도 만든다(PR 에서는 시간 아끼려고 건너뜀)
@@ -141,7 +146,10 @@ jobs:
           retention-days: 30
           if-no-files-found: error
       - name: publish to Releases (android-alpha)
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+        # 직접 실행했을 때, 또는 main 에 합쳐졌고 출시용 키로 서명했을 때(앱 안 업데이트로 바로 받게)
+        if: >-
+          (github.event_name == 'workflow_dispatch' && inputs.publish_release) ||
+          (github.event_name == 'push' && github.ref == 'refs/heads/main' && env.SIGNING == 'release')
         env:
           GH_TOKEN: ${{ github.token }}
           N: ${{ github.run_number }}
@@ -154,10 +162,24 @@ jobs:
           if gh release view android-alpha >/dev/null 2>&1; then
             gh release upload android-alpha "$RUNNER_TEMP/saju-alpha.apk" --clobber
             gh release edit android-alpha --title "안드로이드 시험판 #$N" --notes "$notes" --prerelease
-            for old in $(gh release view android-alpha --json assets --jq '.assets[].name' | grep -v '^saju-alpha.apk$' || true); do
+            for old in $(gh release view android-alpha --json assets --jq '.assets[].name' | grep -v -e '^saju-alpha.apk$' -e '^version.json$' || true); do
               gh release delete-asset android-alpha "$old" --yes
             done
           else
             gh release create android-alpha "$RUNNER_TEMP/saju-alpha.apk" --prerelease --target "$GITHUB_SHA" \
               --title "안드로이드 시험판 #$N" --notes "$notes"
+          fi
+          # 앱 안 업데이트용 최신 버전 정보. APK 를 다 올린 뒤에 올려야 앱이 반쯤 올라간 파일을 받지 않는다.
+          # 개발용(debug) 키로 서명한 APK 는 덮어 설치가 안 되니 알리지 않는다(이전 version.json 도 지움).
+          if [ "$SIGNING" = release ]; then
+            # 바뀐 점: 이 커밋을 합친 PR 제목(없으면 커밋 첫 줄)
+            title="$(gh api "repos/${{ github.repository }}/commits/$GITHUB_SHA/pulls" --jq '.[0].title // empty' 2>/dev/null || true)"
+            [ -n "$title" ] || title="$(git log -1 --format=%s "$GITHUB_SHA" 2>/dev/null || true)"
+            jq -n --argjson build "$N" --arg url "https://github.com/${{ github.repository }}/releases/download/android-alpha/saju-alpha.apk" \
+              --arg notes "$title" '{build: $build, apk_url: $url, notes: $notes}' > "$RUNNER_TEMP/version.json"
+            cat "$RUNNER_TEMP/version.json"
+            gh release upload android-alpha "$RUNNER_TEMP/version.json" --clobber
+          else
+            gh release delete-asset android-alpha version.json --yes 2>/dev/null || true
+            echo "::warning::개발용 키로 서명해 앱 안 업데이트 알림은 보내지 않았어요(docs/in-app-update.md)"
           fi
