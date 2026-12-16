@@ -36,6 +36,11 @@ API 문서: http://localhost:8000/docs
 | GET | /tarot/today | 오늘의 타로 카드 한 장(사용자·날짜로 고정) |
 | POST | /tarot/draw | 타로 세 장(과거·현재·미래), 매번 새로 섞음. 역방향 30% |
 | GET | /zodiac?date=YYYY-MM-DD | 띠·별자리 운세 12칸씩(로그인 없이). 띠는 일진과 띠의 합·충, 별자리는 달이 있는 자리와의 각도 |
+| GET | /zodiac/weekly?date= | 이번 주(월~일) 12띠·12별자리 순위(로그인 없이). 날마다 등급(좋음 3·보통 2·조심 1)을 더함. 말은 `app/rules/zodiac_weekly.json` |
+| GET | /family/today | 내가 등록한 사람들의 오늘 운세를 총운 순서로(1등 안내·응원 한마디·카톡 공유 글) |
+| GET·PUT·DELETE | /profiles/{id}/diary, /profiles/{id}/diary/{날짜} | 운세 일기: "오늘 운세 맞았나요?"(yes·some·no)·기분·메모, 달별 적중률·연속 기록. 지난 30일까지 |
+| GET | /profiles/{id}/taeil?purpose=&start=&days= | 중요한 날 고르기(이사·계약·면접·데이트·결혼·개업·여행). 좋은 날 5개·피할 날 3개·날짜별 점수. 유료 항목 taeil(사람·목적마다). 규칙 `app/rules/taeil.json` |
+| GET·POST·DELETE | /wishes/board, /wishes, /wishes/{id}/fulfilled, /wishes/{id} | 소원 빌기·부적 꾸미기. 시즌(설날·대보름·추석·수능·새해) 한정 부적, 유료 부적은 포인트(kind=wish), 하루 3개. 규칙 `app/rules/wishes.json` |
 | GET | /profiles/{id}/tojeong?year=YYYY | 토정비결: 144괘 중 하나, 계산 근거, 한 해 풀이·계절별 흐름(검수 문장). 작괘법은 docs/engine-decisions.md |
 | POST | /compatibility | 두 프로필 궁합(관계 유형: lover·spouse·family·friend·business). 같은 조합이면 다시 계산해 같은 결과 한 줄 |
 | GET | /compatibility | 내가 본 궁합 목록(최근 순) |

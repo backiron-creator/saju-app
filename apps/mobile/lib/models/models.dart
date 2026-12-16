@@ -359,14 +359,21 @@ class RestLink {
   final bool sponsored;
 }
 
-/// 오늘의 행운: 오늘 채우면 좋은 오행과 그에 맞는 색·숫자·방향·물건
+/// 오늘의 행운: 오늘 채우면 좋은 오행과 그에 맞는 색·숫자·방향·물건, 한 줄 팁과 행운템 쇼핑 링크
 class Lucky {
-  const Lucky(this.elementKo, this.color, this.number, this.direction, this.item, this.reason);
+  const Lucky(this.elementKo, this.color, this.number, this.direction, this.item, this.reason,
+      {this.tip, this.shop = const []});
   final String elementKo, color, direction, item, reason;
   final int number;
+  final String? tip;
+  final List<RestLink> shop;
 
   factory Lucky.fromJson(Map<String, dynamic> j) => Lucky(j['element_ko'] as String, j['color'] as String,
-      (j['number'] as num).toInt(), j['direction'] as String, j['item'] as String, j['reason'] as String);
+      (j['number'] as num).toInt(), j['direction'] as String, j['item'] as String, j['reason'] as String,
+      tip: j['tip'] as String?,
+      shop: _l(j['shop'] ?? const [])
+          .map((l) => RestLink(l['label'] as String, l['url'] as String, l['sponsored'] as bool? ?? false))
+          .toList());
 }
 
 class Notice {

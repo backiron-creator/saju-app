@@ -7,7 +7,7 @@ type Link = { name: string; label: string; url: string; sponsored: boolean };
 type Settings = { enabled: boolean; links: Record<string, Link> };
 type PartnersAdmin = { settings: Settings; defaults: Record<string, Link>; placeholders: string[] };
 
-const ORDER = ["food", "stay", "tour", "flight", "exercise", "book", "movie"];
+const ORDER = ["food", "stay", "tour", "flight", "exercise", "book", "movie", "shop"];
 const EXAMPLE: Record<string, string> = {
   food: "근처 치킨 맛집",
   stay: "속초 숙소",
@@ -16,9 +16,10 @@ const EXAMPLE: Record<string, string> = {
   exercise: "초보 요가",
   book: "위로가 되는 에세이 추천",
   movie: "웃긴 코미디 영화 추천",
+  shop: "초록 나무 젓가락 (오늘의 행운 색 + 행운템)",
 };
 
-/** 오늘의 쉼표(오늘의 운세 맨 아래 맛집·여행·운동·독서·영화 추천)의 버튼 주소. 제휴가 끝나면 여기서 주소만 바꾼다. */
+/** 오늘의 쉼표(오늘의 운세 맨 아래 맛집·여행·운동·독서·영화 추천)와 오늘의 행운템(쇼핑)의 버튼 주소. 제휴가 끝나면 여기서 주소만 바꾼다. */
 export default function PartnersPage() {
   const [d, setD] = useState<PartnersAdmin | null>(null);
   const [c, setC] = useState<Settings | null>(null);

@@ -18,6 +18,11 @@ import 'features/fortune/fortune_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/lifetime/lifetime_screen.dart';
 import 'features/mbti/mbti_screen.dart';
+import 'features/diary/diary_screen.dart';
+import 'features/family/family_screen.dart';
+import 'features/taeil/taeil_screen.dart';
+import 'features/wish/wish_screen.dart';
+import 'features/zodiac/weekly_screen.dart';
 import 'features/my/my_screens.dart';
 import 'features/my/saved_screens.dart';
 import 'features/my/support_screens.dart';
@@ -96,6 +101,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/attendance', builder: (_, _) => const AttendanceScreen()),
       GoRoute(path: '/lifetime', builder: (_, _) => const LifetimeScreen()),
       GoRoute(path: '/mbti', builder: (_, _) => const MbtiScreen()),
+      GoRoute(path: '/family', builder: (_, _) => const FamilyScreen()),
+      GoRoute(path: '/diary', builder: (_, _) => const DiaryScreen()),
+      GoRoute(path: '/taeil', builder: (_, s) => TaeilScreen(purpose: s.uri.queryParameters['purpose'])),
+      GoRoute(path: '/ranking', builder: (_, s) => WeeklyRankScreen(stars: s.uri.queryParameters['tab'] == 'star')),
+      GoRoute(path: '/wish', builder: (_, _) => const WishScreen()),
       GoRoute(path: '/profile/:id/edit', builder: (_, s) => ProfileFormScreen(editId: s.pathParameters['id'])),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => _TabShell(shell: shell),

@@ -26,3 +26,13 @@ def get_zodiac(date: Date | None = Query(default=None, description="한국 날�
     for item in t["tti"] + t["stars"]:
         item["text"] = fortune.pick_one(db, item["content_key"], f"{seed}|{item['content_key']}")
     return ZodiacOut(**t, notice=NOTICE, disclaimer=fortune.DISCLAIMER)
+
+
+WEEKLY_NOTICE = ("월요일부터 일요일까지 날마다의 띠·별자리 운세(좋음 3점, 보통 2점, 조심 1점)를 더해 순위를 매겼어요. "
+                 "같은 띠·별자리는 모두 같은 순위예요. 재미로 봐 주세요.")
+
+
+@router.get("/zodiac/weekly")
+def get_zodiac_weekly(date: Date | None = Query(default=None, description="이 날이 든 주. 없으면 이번 주")):
+    w = zodiac.weekly(date or fortune.today_kst())
+    return w | {"notice": WEEKLY_NOTICE, "disclaimer": fortune.DISCLAIMER}

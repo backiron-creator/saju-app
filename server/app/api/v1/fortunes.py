@@ -12,6 +12,7 @@ from ...db import get_db
 from ...models import FortuneCache, Profile, User
 from ...schemas import FortuneOut
 from ...services import fortune, lucky, recommend, saju
+from ...services.textutil import josa
 from ..deps import admin_user, current_user
 from .profiles import _own
 
@@ -49,6 +50,9 @@ def build(db: Session, p: Profile, period: str, d: Date) -> FortuneOut:
     else:
         f = cached.result
     luck = lucky.compute(natal.result, d, str(p.id)) if period == "day" else None
+    if luck:
+        luck["tip"] = f"오늘은 {luck['color']} 옷이나 소품을 하나 걸쳐 보세요. 행운템은 {josa(luck['item'], '이에요/예요')}."
+        luck["shop"] = recommend.lucky_shop(db, luck)
     return FortuneOut(
         profile_id=p.id, period=period, period_key=key, ganzhi=f.get("ganzhi"), ten_god=f["ten_god"],
         interactions=f.get("interactions"), days=f.get("days"),

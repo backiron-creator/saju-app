@@ -25,7 +25,7 @@ from ..models import AppSetting, User
 
 RULES = Path(__file__).resolve().parent.parent / "rules" / "recommend.json"
 SETTING_KEY = "partners"
-KINDS = ("food", "stay", "tour", "flight", "exercise", "book", "movie")
+KINDS = ("food", "stay", "tour", "flight", "exercise", "book", "movie", "shop")
 PLACEHOLDERS = {"q", "place", "iata"}
 
 
@@ -103,6 +103,25 @@ def _link(cfg: dict, kind: str, q: str, place: str, iata: str = "") -> dict:
     p = cfg["links"][kind]
     url = (p["url"].replace("{q}", quote(q)).replace("{place}", quote(place)).replace("{iata}", quote(iata)))
     return {"kind": kind, "label": p["label"], "url": url, "sponsored": bool(p["sponsored"])}
+
+
+# ---------- 오늘의 행운템 쇼핑 링크 ----------
+
+# 행운 물건 중 살 수 없는 것(산책 등)은 색 소품만 찾는다
+NOT_FOR_SALE = {"햇빛 산책", "흙 냄새 나는 산책길", "어항 사진", "따뜻한 차"}
+
+
+def lucky_shop(db: Session, lucky: dict) -> list[dict]:
+    """오늘의 행운 색·물건을 바로 찾아보는 쇼핑 링크(분야 shop). 운영자가 추천을 꺼 두었으면 빈 목록."""
+    cfg = partners(db)
+    if not cfg["enabled"]:
+        return []
+    color, item = lucky["color"], lucky["item"]
+    out = []
+    if item not in NOT_FOR_SALE:
+        out.append(_link(cfg, "shop", f"{color} {item}", item) | {"label": f"{item} 찾기"})
+    out.append(_link(cfg, "shop", f"{color} 컬러 소품", color) | {"label": f"{color} 소품 보기"})
+    return out
 
 
 # ---------- 추천 ----------
