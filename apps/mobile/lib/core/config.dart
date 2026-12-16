@@ -24,6 +24,13 @@ class AppConfig {
   /// 설치용 APK 를 만든 순번(GitHub Actions 실행 번호). 어느 APK 가 깔렸는지 설정 화면에서 확인한다.
   static const appBuild = String.fromEnvironment('APP_BUILD', defaultValue: '개발');
 
+  /// 앱 안에서 바로 업데이트하기(lib/core/app_update.dart). 설치용 APK 를 만들 때만 켠다(SELF_UPDATE=true).
+  /// 플레이스토어용(AAB)은 끈다: 스토어 앱은 스스로 업데이트하면 안 된다(구글 정책).
+  static const selfUpdate = bool.fromEnvironment('SELF_UPDATE');
+
+  /// 최신 버전 정보(version.json) 주소. GitHub Actions 가 Releases 의 android-alpha 에 올린다.
+  static const updateManifestUrl = String.fromEnvironment('UPDATE_MANIFEST_URL');
+
   /// 앱 이름. 바꿀 때는 AndroidManifest.xml 의 android:label, ios Info.plist 의 CFBundleDisplayName 도 같이.
   /// 약관 본문의 앱 이름은 운영자 웹 > 사업자 정보·약관에서 바꾼다.
   static const appName = '갓생사주';

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_update.dart';
 import '../../core/config.dart';
 import '../../core/ganji.dart';
 import '../../core/theme.dart';
@@ -140,11 +141,23 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
         appBar: AppBar(title: const Text('설정')),
         body: ListView(children: [
-          const ListTile(
-            key: Key('app_build'),
-            leading: Icon(Icons.info_outline),
-            title: Text('앱 버전'),
-            subtitle: Text('시험판 #${AppConfig.appBuild}'),
+          ListTile(
+            key: const Key('app_build'),
+            leading: const Icon(Icons.info_outline),
+            title: const Text('앱 버전'),
+            subtitle: const Text('시험판 #${AppConfig.appBuild}'),
+            trailing: selfUpdateEnabled ? const Text('업데이트 확인') : null,
+            onTap: selfUpdateEnabled
+                ? () async {
+                    final info = await checkForUpdate();
+                    if (!context.mounted) return;
+                    if (info != null) {
+                      await showUpdateDialog(context, info);
+                    } else {
+                      showSnack(context, '지금 쓰는 앱이 최신 버전이에요');
+                    }
+                  }
+                : null,
           ),
           ListTile(
             key: const Key('notifications_tile'),

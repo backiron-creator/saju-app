@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/app_update.dart';
 import 'core/config.dart';
 import 'core/push.dart';
 import 'core/social_login.dart';
@@ -218,9 +219,31 @@ void showPushBanner(ForegroundPush p, {required void Function(String) onOpen}) {
   _bannerTimer = Timer(const Duration(seconds: 8), () => rootMessengerKey.currentState?.hideCurrentMaterialBanner());
 }
 
-class _TabShell extends StatelessWidget {
+class _TabShell extends StatefulWidget {
   const _TabShell({required this.shell});
   final StatefulNavigationShell shell;
+
+  @override
+  State<_TabShell> createState() => _TabShellState();
+}
+
+/// 앱을 켤 때 한 번 새 버전이 있는지 본다(시험용 APK 만, lib/core/app_update.dart)
+bool _updateChecked = false;
+
+class _TabShellState extends State<_TabShell> {
+  StatefulNavigationShell get shell => widget.shell;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_updateChecked && selfUpdateEnabled) {
+      _updateChecked = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        final info = await checkForUpdate();
+        if (info != null && mounted) await showUpdateDialog(context, info);
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(

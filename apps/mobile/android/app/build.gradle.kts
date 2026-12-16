@@ -21,6 +21,10 @@ val releaseStorePassword: String? = System.getenv("ANDROID_KEYSTORE_PASSWORD")?.
     ?: keyProps.getProperty("storePassword")
 val hasReleaseKey = releaseStoreFile != null && releaseStorePassword != null && file(releaseStoreFile).exists()
 
+// 시험용 APK(Releases 에서 받아 까는 것)만 앱 안 업데이트용 설치 권한을 넣는다(src/sideload).
+// 플레이스토어용 AAB 를 만들 때는 SAJU_SIDELOAD 를 넣지 않는다(구글 정책).
+val sideload = System.getenv("SAJU_SIDELOAD") == "true"
+
 android {
     namespace = "app.saju.saju_app"
     compileSdk = flutter.compileSdkVersion
@@ -62,6 +66,13 @@ android {
         }
     }
 
+    if (sideload) {
+        sourceSets.getByName("release") {
+            manifest.srcFile("src/sideload/AndroidManifest.xml")
+            res.srcDirs("src/sideload/res")
+        }
+    }
+
     buildTypes {
         release {
             if (hasReleaseKey) {
@@ -83,4 +94,9 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // MainActivity 의 FileProvider(앱 안 업데이트)
+    implementation("androidx.core:core:1.13.1")
 }
