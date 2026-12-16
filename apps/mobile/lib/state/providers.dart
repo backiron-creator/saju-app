@@ -9,6 +9,7 @@ import '../core/push.dart';
 import '../core/social_login.dart';
 import '../core/token_store.dart';
 import '../models/ai.dart';
+import '../models/engage.dart';
 import '../models/mbti.dart';
 import '../models/models.dart';
 import '../models/newyear.dart';
@@ -167,6 +168,9 @@ class AuthController extends Notifier<AuthStatus> {
     ref.invalidate(walletProvider);
     ref.invalidate(catalogProvider);
     ref.invalidate(aiStatusProvider);
+    ref.invalidate(familyProvider);
+    ref.invalidate(diaryProvider);
+    ref.invalidate(wishBoardProvider);
     unawaited(ref.read(billingControllerProvider).stop());
   }
 }
@@ -394,3 +398,22 @@ final aiStatusProvider = FutureProvider<AiStatus>((ref) => ref.read(apiProvider)
 /// 이 프로필로 나눈 AI 상담 대화 목록
 final aiChatsProvider =
     FutureProvider.family<List<AiChatBrief>, String>((ref, profileId) => ref.read(apiProvider).aiChats(profileId: profileId));
+
+// ---- 앱 활성화 ----
+
+final familyProvider = FutureProvider<FamilyToday>((ref) {
+  ref.watch(profilesProvider.select((p) => p.value?.length)); // 사람을 더하거나 지우면 다시
+  return ref.read(apiProvider).familyToday();
+});
+
+/// 운세 일기: (프로필, 달 'yyyy-MM' 또는 null=이번 달)
+final diaryProvider = FutureProvider.family<Diary, ({String profileId, String? month})>(
+    (ref, q) => ref.read(apiProvider).diary(q.profileId, q.month));
+
+final taeilProvider = FutureProvider.family<Taeil, ({String profileId, String purpose})>(
+    (ref, q) => ref.read(apiProvider).taeil(q.profileId, q.purpose));
+
+final zodiacWeeklyProvider = FutureProvider.family<ZodiacWeekly, DateTime>(
+    (ref, d) => ref.read(apiProvider).zodiacWeekly(d));
+
+final wishBoardProvider = FutureProvider<WishBoard>((ref) => ref.read(apiProvider).wishBoard());

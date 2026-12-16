@@ -190,7 +190,8 @@
     "flight":   {"name": "항공권", "label": "항공권 보기",      "url": "https://m.search.naver.com/search.naver?query={q}", "sponsored": false},
     "exercise": {"name": "운동",   "label": "찾아보기",         "url": "https://m.search.naver.com/search.naver?query={q}", "sponsored": false},
     "book":     {"name": "독서",   "label": "책 찾아보기",      "url": "https://m.search.naver.com/search.naver?query={q}", "sponsored": false},
-    "movie":    {"name": "영화",   "label": "영화 찾아보기",    "url": "https://m.search.naver.com/search.naver?query={q}", "sponsored": false}
+    "movie":    {"name": "영화",   "label": "영화 찾아보기",    "url": "https://m.search.naver.com/search.naver?query={q}", "sponsored": false},
+    "shop":     {"name": "행운템", "label": "행운템 찾기",      "url": "https://msearch.shopping.naver.com/search/all?query={q}", "sponsored": false}
   },
   "sponsored_note": "일부 링크는 제휴 링크예요. 예약·구매하시면 앱이 수수료를 받을 수 있고, 가격은 똑같아요."
 }

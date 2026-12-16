@@ -1,0 +1,149 @@
+{
+ "season": {
+  "id": "newyear",
+  "title": "새해 소원 빌기",
+  "banner": "다가오는 새해, 꼭 이루고 싶은 소원을 부적에 담아 보세요.",
+  "category": "money"
+ },
+ "categories": [
+  {
+   "id": "health",
+   "label": "건강"
+  },
+  {
+   "id": "money",
+   "label": "재물"
+  },
+  {
+   "id": "love",
+   "label": "사랑·인연"
+  },
+  {
+   "id": "pass",
+   "label": "합격·시험"
+  },
+  {
+   "id": "career",
+   "label": "취업·승진"
+  },
+  {
+   "id": "family",
+   "label": "가족·평안"
+  },
+  {
+   "id": "etc",
+   "label": "그 밖의 소원"
+  }
+ ],
+ "designs": [
+  {
+   "id": "newyear",
+   "label": "새해 복 부적",
+   "symbol": "春",
+   "price": 0,
+   "desc": "새해 맞이 시즌 한정 부적(무료)",
+   "seasonal": true
+  },
+  {
+   "id": "basic",
+   "label": "복 부적",
+   "symbol": "福",
+   "price": 0,
+   "desc": "모든 소원에 두루 어울리는 기본 부적",
+   "seasonal": false
+  },
+  {
+   "id": "wealth",
+   "label": "황금 재물 부적",
+   "symbol": "財",
+   "price": 5,
+   "desc": "재물·사업 소원에 어울려요",
+   "seasonal": false
+  },
+  {
+   "id": "love",
+   "label": "인연 부적",
+   "symbol": "緣",
+   "price": 5,
+   "desc": "사랑·인연 소원에 어울려요",
+   "seasonal": false
+  },
+  {
+   "id": "pass",
+   "label": "합격 부적",
+   "symbol": "合",
+   "price": 5,
+   "desc": "시험·취업 소원에 어울려요",
+   "seasonal": false
+  },
+  {
+   "id": "health",
+   "label": "무병장수 부적",
+   "symbol": "壽",
+   "price": 5,
+   "desc": "건강·가족 소원에 어울려요",
+   "seasonal": false
+  },
+  {
+   "id": "dragon",
+   "label": "청룡 대길 부적",
+   "symbol": "龍",
+   "price": 10,
+   "desc": "큰 소원을 비는 날에 어울리는 특별 부적",
+   "seasonal": false
+  }
+ ],
+ "colors": [
+  {
+   "id": "red",
+   "label": "붉은색",
+   "hex": "#C8372D"
+  },
+  {
+   "id": "gold",
+   "label": "황금색",
+   "hex": "#D4A017"
+  },
+  {
+   "id": "pink",
+   "label": "연분홍",
+   "hex": "#E58BA6"
+  },
+  {
+   "id": "navy",
+   "label": "남색",
+   "hex": "#2E3A6E"
+  },
+  {
+   "id": "green",
+   "label": "청록",
+   "hex": "#2E8B7A"
+  }
+ ],
+ "max_text": 100,
+ "daily_limit": 3,
+ "today_left": 2,
+ "today_count": 1,
+ "season_count": 1,
+ "fulfilled_count": 0,
+ "balance": 30,
+ "mine": [
+  {
+   "id": "7befa710-e608-4122-a4bb-b50f3fe0e0ce",
+   "category": "money",
+   "category_label": "재물",
+   "text": "올해는 꼭 내 집 마련",
+   "design": "newyear",
+   "design_label": "새해 복 부적",
+   "symbol": "春",
+   "color": "gold",
+   "color_hex": "#D4A017",
+   "season": "newyear",
+   "points": 0,
+   "blessing": "재물이 물 흐르듯 들어오고 차곡차곡 쌓이기를",
+   "fulfilled": false,
+   "created_at": "2026-12-16T05:28:57.101084"
+  }
+ ],
+ "notice": "소원과 부적은 마음을 다지는 재미로 즐겨 주세요. 다른 사람에게는 내 소원 글이 보이지 않고, 몇 명이 빌었는지만 보여요."
+}

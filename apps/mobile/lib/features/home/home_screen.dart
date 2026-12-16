@@ -9,6 +9,7 @@ import '../../state/providers.dart';
 import '../../widgets/common.dart';
 import '../../widgets/saju_widgets.dart';
 import '../attendance/ounwan_widgets.dart' show ounwanNextText;
+import '../zodiac/weekly_screen.dart' show weekStart;
 import '../saju/saju_screens.dart' show NoProfile;
 import 'profile_chips.dart';
 
@@ -76,6 +77,45 @@ class HomeScreen extends ConsumerWidget {
                         icon: Icons.nights_stay_outlined,
                         label: '꿈해몽',
                         onTap: () => context.push('/dream'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SectionTitle('함께 즐기기'),
+                const _WeeklyCard(),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: IconTile(
+                        key: const Key('home_family'),
+                        icon: Icons.groups_2_outlined,
+                        label: '가족 운세',
+                        onTap: () => context.push('/family'),
+                      ),
+                    ),
+                    Expanded(
+                      child: IconTile(
+                        key: const Key('home_diary'),
+                        icon: Icons.edit_note_rounded,
+                        label: '운세 일기',
+                        onTap: () => context.push('/diary'),
+                      ),
+                    ),
+                    Expanded(
+                      child: IconTile(
+                        key: const Key('home_taeil'),
+                        icon: Icons.event_available_outlined,
+                        label: '좋은 날',
+                        onTap: () => context.push('/taeil'),
+                      ),
+                    ),
+                    Expanded(
+                      child: IconTile(
+                        key: const Key('home_wish'),
+                        icon: Icons.auto_awesome_outlined,
+                        label: '소원 빌기',
+                        onTap: () => context.push('/wish'),
                       ),
                     ),
                   ],
@@ -250,6 +290,18 @@ class _TodayCard extends ConsumerWidget {
               ),
             ],
           ),
+        if (f.lucky != null) ...[
+          const SizedBox(height: 12),
+          Container(
+            key: const Key('home_lucky'),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(12)),
+            child: Text(
+              '🍀 행운의 색 ${f.lucky!.color} · 행운템 ${f.lucky!.item}',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.ink),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         const Text(
           '자세히 보기 ›',
@@ -480,6 +532,27 @@ class _AttendanceCard extends ConsumerWidget {
       title: done ? '오늘 출석 완료' : '오늘 출석 도장 찍기',
       subtitle: a == null || a.streak == 0 ? '매일 들러 도장을 모아 보세요' : '${a.streak}일 연속 출석 중',
       onTap: () => context.push('/attendance'),
+    );
+  }
+}
+
+/// 이번 주 운 좋은 띠 1위와 내 띠 순위. 누르면 순위 화면
+class _WeeklyCard extends ConsumerWidget {
+  const _WeeklyCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final w = ref.watch(zodiacWeeklyProvider(weekStart(todayKst()))).value;
+    final p = ref.watch(selectedProfileProvider);
+    final myTti = p == null ? null : ref.watch(sajuProvider(p.id)).value?.pillars.year.branch;
+    final me = w?.tti.where((r) => r.key == myTti).firstOrNull;
+    return _WideCard(
+      key: const Key('home_ranking'),
+      icon: Icons.emoji_events_outlined,
+      iconColor: const Color(0xFFE0A21B),
+      title: w == null ? '이번 주 운세 순위' : '이번 주 운 좋은 띠 1위 · ${w.tti.first.name}띠',
+      subtitle: me == null ? '띠·별자리 순위가 매주 월요일에 바뀌어요' : '내 ${me.name}띠는 ${me.rank}위예요 · 가장 좋은 날 ${me.bestWeekday}요일',
+      onTap: () => context.push('/ranking'),
     );
   }
 }

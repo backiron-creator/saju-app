@@ -8,6 +8,7 @@ import 'package:saju_app/core/purchase.dart';
 import 'package:saju_app/core/push.dart';
 import 'package:saju_app/core/token_store.dart';
 import 'package:saju_app/models/ai.dart';
+import 'package:saju_app/models/engage.dart';
 import 'package:saju_app/models/mbti.dart';
 import 'package:saju_app/models/models.dart';
 import 'package:saju_app/models/newyear.dart';
@@ -150,6 +151,86 @@ class FakeApi extends Api {
         ? _attendance('오운완! 3일 연속 도장이에요. 포인트 4P를 드렸어요.', points: 4)
         : _attendance('출석 완료! 3일 연속이에요.'));
   }
+
+  // ---- 앱 활성화 ----
+
+  @override
+  Future<FamilyToday> familyToday() async {
+    calls.add('family');
+    return FamilyToday.fromJson(fixture('family'));
+  }
+
+  Map<String, dynamic>? diaryToday;
+
+  @override
+  Future<Diary> diary(String profileId, String? month) async {
+    calls.add('diary:${month ?? '-'}');
+    final j = fixture('diary');
+    if (diaryToday != null) {
+      j['today_entry'] = diaryToday;
+      j['entries'] = [diaryToday, ...(j['entries'] as List)];
+    }
+    return Diary.fromJson(j);
+  }
+
+  @override
+  Future<void> putDiary(String profileId, DateTime day, {required String hit, String? mood, String memo = ''}) async {
+    calls.add('diary+:${ymd(day)}:$hit:${mood ?? '-'}:$memo');
+    const ko = {'yes': '잘 맞았어요', 'some': '조금 맞았어요', 'no': '안 맞았어요'};
+    diaryToday = {'day': ymd(day), 'hit': hit, 'hit_ko': ko[hit], 'mood': mood, 'memo': memo, 'score': 85};
+  }
+
+  @override
+  Future<void> deleteDiary(String profileId, DateTime day) async => calls.add('diary-:${ymd(day)}');
+
+  @override
+  Future<Taeil> taeil(String profileId, String purpose, {DateTime? start, int? days}) async {
+    calls.add('taeil:$purpose');
+    final j = fixture('taeil');
+    if (purpose == 'interview') {
+      throw ApiException(402, 'LOCKED', '중요한 날 고르기는 20포인트로 열 수 있어요.', lock: LockInfo.tryParse({
+        'item': 'taeil', 'title': '중요한 날 고르기', 'label': '달님 · 중요한 날 고르기(면접·시험)', 'price': 20,
+        'per': '사람마다, 목적마다 한 번', 'balance': 30,
+        'target': {'item': 'taeil', 'profile_id': profileId, 'purpose': purpose},
+      }));
+    }
+    return Taeil.fromJson(j..['purpose'] = purpose);
+  }
+
+  @override
+  Future<ZodiacWeekly> zodiacWeekly(DateTime date) async {
+    calls.add('weekly:${ymd(date)}');
+    return ZodiacWeekly.fromJson(fixture('zodiac_weekly'));
+  }
+
+  final wishes = <Map<String, dynamic>>[];
+
+  @override
+  Future<WishBoard> wishBoard() async {
+    calls.add('wishes');
+    final j = fixture('wish_board');
+    j['mine'] = [...wishes, ...(j['mine'] as List)];
+    j['today_left'] = (j['today_left'] as int) - wishes.length;
+    return WishBoard.fromJson(j);
+  }
+
+  @override
+  Future<Wish> makeWish({required String category, required String text, required String design, required String color}) async {
+    calls.add('wish+:$category:$text:$design:$color');
+    final w = (fixture('wish_board')['mine'] as List).first as Map<String, dynamic>;
+    final j = {...w, 'id': 'w${wishes.length + 2}', 'category': category, 'text': text, 'design': design, 'color': color};
+    wishes.insert(0, j);
+    return Wish.fromJson(j);
+  }
+
+  @override
+  Future<Wish> toggleWishFulfilled(String id) async {
+    calls.add('wish!:$id');
+    return Wish.fromJson((fixture('wish_board')['mine'] as List).first as Map<String, dynamic>);
+  }
+
+  @override
+  Future<void> deleteWish(String id) async => calls.add('wish-:$id');
 
   @override
   Future<NewYearDeep> newyear(String profileId, int year) async {

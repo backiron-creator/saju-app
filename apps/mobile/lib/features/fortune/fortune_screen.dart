@@ -8,6 +8,7 @@ import '../../state/providers.dart';
 import '../../widgets/common.dart';
 import '../../widgets/saju_widgets.dart';
 import '../attendance/ounwan_widgets.dart';
+import '../diary/diary_screen.dart' show DiaryCheckCard;
 import '../home/profile_chips.dart';
 import '../saju/saju_screens.dart' show NoProfile;
 import '../share/share_card.dart';
@@ -136,6 +137,11 @@ class _FortuneBody extends ConsumerWidget {
               highlight: highlight,
               yearDeep: q.period == Period.year ? NewYearDeepSection(profileId: q.profileId, year: q.date.year) : null,
             ),
+            // 하루를 보내고 "오늘 운세 맞았나요?" → 운세 일기
+            if (q.period == Period.day && isCurrentPeriod(Period.day, q.date, todayKst())) ...[
+              const SizedBox(height: 12),
+              DiaryCheckCard(profileId: q.profileId),
+            ],
           ]),
         AsyncError(:final error) => ErrorView(error, onRetry: () => ref.invalidate(fortuneProvider(q))),
         _ => const Loading(),
@@ -232,6 +238,36 @@ class _LuckyCard extends StatelessWidget {
             cell('방향', l.direction),
             cell('물건', l.item),
           ]),
+          if (l.tip != null) ...[
+            const SizedBox(height: 12),
+            Text(l.tip!, key: const Key('lucky_tip'), style: const TextStyle(height: 1.45, fontWeight: FontWeight.w600)),
+          ],
+          if (l.shop.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 6, children: [
+              for (final s in l.shop)
+                OutlinedButton.icon(
+                  key: Key('lucky_shop_${l.shop.indexOf(s)}'),
+                  style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    foregroundColor: AppColors.accentDeep,
+                    side: const BorderSide(color: AppColors.lavender),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  ),
+                  icon: const Icon(Icons.shopping_bag_outlined, size: 16),
+                  label: Text(s.sponsored ? '${s.label} · 제휴' : s.label),
+                  onPressed: () => openOutside(context, s.url),
+                ),
+            ]),
+            if (l.shop.any((s) => s.sponsored))
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Text('제휴 링크예요. 구매하시면 앱이 수수료를 받을 수 있고, 가격은 똑같아요.',
+                    style: TextStyle(fontSize: 11, color: AppColors.muted)),
+              ),
+          ],
           const SizedBox(height: 10),
           Text(l.reason, style: const TextStyle(fontSize: 12, color: Colors.black54, height: 1.4)),
         ]),

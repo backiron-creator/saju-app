@@ -136,7 +136,8 @@ class FortuneOut(BaseModel):
     # 연간(신년운세)만: 한 해 주제 문장, 1~12월 {month, ganzhi, ten_god, total, grade, relations, content_key, text}
     theme: str | None = None
     months: list[dict] | None = None
-    # 오늘의 운세만: 행운의 색·숫자·방향·물건 {element, element_ko, color, number, direction, item, reason}
+    # 오늘의 운세만: 행운의 색·숫자·방향·물건 {element, element_ko, color, number, direction, item, reason, tip,
+    #   shop: [{kind, label, url, sponsored}] 행운템 쇼핑 링크(운영자 웹 추천·제휴 링크의 shop)}
     lucky: dict | None = None
     # 오늘의 운세만: 오늘의 쉼표(기분에 맞춘 맛집·여행·항공권·운동·독서·영화 추천과 링크). services/recommend.py
     rest: dict | None = None
@@ -635,10 +636,11 @@ class WalletOut(BaseModel):
 
 
 class UnlockIn(BaseModel):
-    item: Literal["newyear", "tojeong", "reading", "lifetime", "compat"]
+    item: Literal["newyear", "tojeong", "reading", "lifetime", "compat", "taeil"]
     profile_id: uuid.UUID
     partner_profile_id: uuid.UUID | None = None
     year: int | None = Field(default=None, ge=1901, le=2099)
+    purpose: str | None = Field(default=None, max_length=20)  # 택일(taeil)만: move | contract | ...
 
 
 class UnlockOut(BaseModel):

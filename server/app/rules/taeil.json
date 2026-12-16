@@ -1,0 +1,38 @@
+{
+  "_doc": "중요한 날 고르기(택일). 날마다 그날 일진을 오늘의 운세와 같은 규칙(fortune_weights.json)으로 매기고, 목적에 따라 분야 점수를 섞는다(fields 의 비율). 이사는 손 없는 날(음력 끝자리 9·0일)에 bonus_son, 데이트·여행·결혼 등은 주말에 bonus_weekend 를 더한다(계산값 기준, 화면 점수 아님). 일진 지지가 원국 일지·연지(띠)와 충이면 '피하면 좋은 날' 이유로 적는다. 재미·참고용 말투로.",
+  "version": "2026-12-16",
+  "default_days": 60,
+  "max_days": 120,
+  "best_count": 5,
+  "avoid_count": 3,
+  "bonus_son": 4,
+  "bonus_weekend": 2,
+  "purposes": {
+    "move":      {"label": "이사·입주",   "icon": "home",     "fields": {"total": 1, "health": 0.5, "wealth": 0.5}, "son": true,  "weekend": false,
+                  "tip": "이사는 예부터 손 없는 날을 많이 골라요. 짐이 많다면 하루 전날 미리 정리해 두면 마음이 편해요."},
+    "contract":  {"label": "계약·매매",   "icon": "contract", "fields": {"wealth": 1, "total": 0.5}, "son": false, "weekend": false,
+                  "tip": "도장 찍기 전 조건을 한 번 더 읽어 보세요. 좋은 날도 꼼꼼함이 함께할 때 빛나요."},
+    "interview": {"label": "면접·시험",   "icon": "school",   "fields": {"career": 1, "total": 0.5}, "son": false, "weekend": false,
+                  "tip": "전날은 일찍 자고, 행운의 색을 작은 소품으로 챙겨 가 보세요."},
+    "date":      {"label": "데이트·고백", "icon": "favorite", "fields": {"love": 1, "total": 0.5}, "son": false, "weekend": true,
+                  "tip": "마음을 전할 땐 거창한 말보다 솔직한 한마디가 가장 잘 닿아요."},
+    "wedding":   {"label": "결혼·상견례", "icon": "rings",    "fields": {"love": 1, "total": 1}, "son": false, "weekend": true,
+                  "tip": "두 집안의 일정을 먼저 맞춘 뒤, 그 안에서 좋은 날을 고르면 가장 좋아요."},
+    "opening":   {"label": "개업·창업",   "icon": "store",    "fields": {"wealth": 1, "career": 1, "total": 0.5}, "son": false, "weekend": false,
+                  "tip": "첫날 찾아온 손님을 잘 기억해 두세요. 좋은 인연이 단골로 이어져요."},
+    "travel":    {"label": "여행·출장",   "icon": "flight",   "fields": {"total": 1, "health": 1}, "son": false, "weekend": true,
+                  "tip": "떠나기 전날 짐을 미리 싸 두면 여행의 첫날이 한결 가벼워요."}
+  },
+  "ten_god_note": {
+    "비견": "내 편이 되어 주는 사람이 곁에 있는 기운이에요",
+    "겁재": "함께하는 힘은 크지만 돈 쓰임은 살펴야 하는 기운이에요",
+    "식신": "마음이 넉넉하고 일이 순하게 풀리는 기운이에요",
+    "상관": "말과 재주가 빛나지만 말실수는 조심할 기운이에요",
+    "편재": "뜻밖의 기회와 재물이 들어오기 쉬운 기운이에요",
+    "정재": "차곡차곡 쌓이고 셈이 바르게 맞는 기운이에요",
+    "편관": "긴장감이 있어 서두르면 지치기 쉬운 기운이에요",
+    "정관": "믿음을 얻고 일이 바르게 자리 잡는 기운이에요",
+    "편인": "생각이 깊어지지만 마음이 흔들리기 쉬운 기운이에요",
+    "정인": "도움을 받고 문서·약속이 든든한 기운이에요"
+  }
+}
