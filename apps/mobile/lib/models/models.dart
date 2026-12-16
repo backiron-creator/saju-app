@@ -273,6 +273,7 @@ class Fortune {
     this.theme,
     this.months = const [],
     this.lucky,
+    this.rest,
   });
 
   final String period, periodKey, tenGod, disclaimer;
@@ -283,6 +284,7 @@ class Fortune {
   final String? theme; // 신년운세만: 한 해 주제 문장
   final List<FortuneMonth> months; // 신년운세만
   final Lucky? lucky; // 오늘의 운세만
+  final RestPick? rest; // 오늘의 운세만: 오늘의 쉼표(맛집·여행·운동·독서·영화 추천)
 
   FortuneSection? section(String field) {
     for (final s in sections) {
@@ -313,7 +315,48 @@ class Fortune {
                 (m['total'] as num).toInt(), m['grade'] as String, m['text'] as String?))
             .toList(),
         lucky: j['lucky'] == null ? null : Lucky.fromJson(_m(j['lucky'])),
+        rest: j['rest'] == null ? null : RestPick.fromJson(_m(j['rest'])),
       );
+}
+
+/// 오늘의 쉼표: 오늘 기분에 맞춘 추천. 링크 주소는 서버(운영자 웹 설정)가 만든다.
+class RestPick {
+  const RestPick(this.mood, this.title, this.headline, this.rest, this.items, this.sponsoredNote);
+  final String mood, title, headline;
+  final bool rest;
+  final List<RestItem> items;
+  final String? sponsoredNote;
+
+  factory RestPick.fromJson(Map<String, dynamic> j) => RestPick(
+        j['mood'] as String,
+        j['title'] as String,
+        j['headline'] as String,
+        j['rest'] as bool? ?? false,
+        _l(j['items']).map(RestItem.fromJson).toList(),
+        j['sponsored_note'] as String?,
+      );
+}
+
+class RestItem {
+  const RestItem(this.kind, this.title, this.pick, this.why, this.links);
+  final String kind, title, pick, why;
+  final List<RestLink> links;
+
+  factory RestItem.fromJson(Map<String, dynamic> j) => RestItem(
+        j['kind'] as String,
+        j['title'] as String,
+        j['pick'] as String,
+        j['why'] as String,
+        _l(j['links'])
+            .map((l) => RestLink(l['label'] as String, l['url'] as String, l['sponsored'] as bool? ?? false))
+            .toList(),
+      );
+}
+
+class RestLink {
+  const RestLink(this.label, this.url, this.sponsored);
+  final String label, url;
+  final bool sponsored;
 }
 
 /// 오늘의 행운: 오늘 채우면 좋은 오행과 그에 맞는 색·숫자·방향·물건
