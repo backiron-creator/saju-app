@@ -58,7 +58,7 @@ export default function Dashboard() {
       <h3>운세 문장</h3>
       <p>
         게시 {s.contents.published.toLocaleString("ko-KR")} · 검수 {s.contents.reviewed.toLocaleString("ko-KR")} · 초안{" "}
-        {s.contents.draft.toLocaleString("ko-KR")} <Link href="/contents">문장 관리 →</Link>
+        {s.contents.draft.toLocaleString("ko-KR")} <Link href="/contents/review">검수하기 →</Link> <Link href="/contents">문장 관리 →</Link>
       </p>
       <p className="muted small">게시된 자주 묻는 질문 {s.faqs_published}개</p>
     </div>

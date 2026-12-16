@@ -94,3 +94,64 @@ def today(d: date) -> dict:
                       "content_key": f"star:{code}:{g}"})
     return {"date": d.isoformat(), "day_ganzhi": "갑을병정무기경신임계"[dp.stem] + BRANCH_KO[dp.branch],
             "moon_sign": SIGNS[ms][1], "tti": tti, "stars": stars}
+
+
+# ---------- 이번 주 순위 ----------
+
+GRADE_POINT = {"상": 3, "중": 2, "하": 1}
+WEEKDAY_KO = "월화수목금토일"
+
+
+def _weekly_rules() -> dict:
+    import json
+    from pathlib import Path
+
+    return json.loads((Path(__file__).resolve().parent.parent / "rules" / "zodiac_weekly.json").read_text("utf-8"))
+
+
+def _rank(entries: list[dict], week: str, kind: str, lines: dict) -> list[dict]:
+    import hashlib
+
+    def tie(e: dict) -> int:
+        return int.from_bytes(hashlib.sha256(f"{week}|{kind}|{e['name']}".encode()).digest()[:4], "big")
+
+    entries.sort(key=lambda e: (-e["points"], -e["good_days"], tie(e)))
+    # 같은 구간 안에서는 말이 겹치지 않게: 주마다 정한 시작점부터 차례로
+    base = int.from_bytes(hashlib.sha256(f"{week}|{kind}|lines".encode()).digest()[:4], "big")
+    for i, e in enumerate(entries):
+        e["rank"] = i + 1
+        e["score"] = round(60 + (e["points"] - 7) * 39 / 14)
+        tier, first = ("top", 0) if i < 3 else ("mid", 3) if i < 9 else ("low", 9)
+        e["tier"] = tier
+        e["line"] = lines[tier][(base + i - first) % len(lines[tier])]
+    return entries
+
+
+def weekly(d: date) -> dict:
+    """d 가 든 주(월~일)의 12띠·12별자리 순위."""
+    monday = d - timedelta(days=d.weekday())
+    y, w, _ = monday.isocalendar()
+    week = f"{y}-W{w:02d}"
+    days = [today(monday + timedelta(days=i)) for i in range(7)]
+    lines = _weekly_rules()["tiers"]
+
+    def collect(key: str, name_of) -> list[dict]:
+        out = []
+        for idx in range(12):
+            grades = [day[key][idx]["grade"] for day in days]
+            best = next((i for i, g in enumerate(grades) if g == "상"), None)
+            if best is None:
+                best = next((i for i, g in enumerate(grades) if g == "중"), 0)
+            item = days[0][key][idx]
+            out.append({**name_of(item), "points": sum(GRADE_POINT[g] for g in grades),
+                        "good_days": grades.count("상"), "grades": grades,
+                        "best_day": (monday + timedelta(days=best)).isoformat(),
+                        "best_weekday": WEEKDAY_KO[best]})
+        return out
+
+    tti = _rank(collect("tti", lambda t: {"name": t["animal"], "animal": t["animal"], "branch": t["branch"]}),
+                week, "tti", lines)
+    stars = _rank(collect("stars", lambda s: {"name": s["name"], "sign": s["sign"], "from": s["from"]}),
+                  week, "star", lines)
+    return {"week": week, "start": monday.isoformat(), "end": (monday + timedelta(days=6)).isoformat(),
+            "tti": tti, "stars": stars}

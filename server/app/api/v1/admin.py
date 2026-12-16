@@ -54,8 +54,9 @@ def fortune_rules(admin: User = Depends(admin_user)):
 @router.get("/contents", response_model=ContentPage)
 def list_contents(
     category: str | None = None,
-    status: str | None = None,
+    status: str | None = Query(None, description="상태. 쉼표로 여러 개 (예: draft,reviewed)"),
     q: str | None = Query(None, description="키나 본문에 들어간 글자"),
+    prefix: str | None = Query(None, max_length=40, description="키 앞부분(첫 ':' 앞). 예: tti → tti:쥐:상:1"),
     page: int = Query(1, ge=1),
     size: int = Query(50, ge=1, le=200),
     admin: User = Depends(admin_user),
@@ -65,7 +66,9 @@ def list_contents(
     if category:
         cond.append(Content.category == category)
     if status:
-        cond.append(Content.status == status)
+        cond.append(Content.status.in_([x for x in status.split(",") if x]))
+    if prefix:
+        cond.append(or_(Content.key == prefix, Content.key.startswith(f"{prefix}:", autoescape=True)))
     if q:
         like = f"%{q}%"
         cond.append(or_(Content.key.like(like), Content.body.like(like)))
@@ -73,6 +76,30 @@ def list_contents(
     rows = db.scalars(select(Content).where(*cond).order_by(Content.category, Content.key, Content.version.desc())
                       .offset((page - 1) * size).limit(size))
     return ContentPage(items=[_out(c) for c in rows], total=total, page=page, size=size)
+
+
+@router.get("/contents/review-summary")
+def review_summary(admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    """검수 화면의 묶음 목록. 분류 + 키 앞부분(첫 ':' 앞)별로 상태별 문장 수를 센다.
+
+    - draft·reviewed·published: 그 상태인 문장(버전) 수. 검수할 것 = draft + reviewed
+    - keys: 키 수, live_keys: 게시 중인 버전이 하나라도 있어 앱에 나가는 키 수
+    """
+    groups: dict[tuple[str, str], dict] = {}
+    for category, key, status in db.execute(select(Content.category, Content.key, Content.status)):
+        prefix = key.split(":", 1)[0]
+        g = groups.setdefault((category, prefix), {"draft": 0, "reviewed": 0, "published": 0,
+                                                   "keys": set(), "live": set()})
+        if status in ("draft", "reviewed", "published"):
+            g[status] += 1
+        g["keys"].add(key)
+        if status == "published":
+            g["live"].add(key)
+    return [
+        {"category": c, "prefix": p, "draft": g["draft"], "reviewed": g["reviewed"], "published": g["published"],
+         "keys": len(g["keys"]), "live_keys": len(g["live"])}
+        for (c, p), g in sorted(groups.items())
+    ]
 
 
 class BulkPublishIn(BaseModel):

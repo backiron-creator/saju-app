@@ -51,7 +51,8 @@ def _chat(db: Session, user: User, chat_id: uuid.UUID) -> AiChat:
 def status(user: User = Depends(current_user), db: Session = Depends(get_db)):
     c = ai.config(db)
     billing.ensure_welcome(db, user)
-    return AiStatusOut(available=ai.can_use(db, user), ready=ai.key_ready(), mode=c["mode"], price=c["price"],
+    return AiStatusOut(available=ai.can_use(db, user), ready=ai.key_ready(), mode=c["mode"],
+                       testing=c["mode"] in ("admin", "beta"), price=c["price"], free_left=ai.free_left(db, user, c),
                        daily_limit=c["daily_limit"], used_today=ai.used_today(db, user),
                        consent=ai.consented(db, user), balance=_balance(db, user), suggestions=c["suggestions"])
 
@@ -117,13 +118,18 @@ def ask(body: AiAskIn, user: User = Depends(current_user), db: Session = Depends
     used = ai.used_today(db, user)
     if cfg["daily_limit"] and used >= cfg["daily_limit"]:
         raise AppError(429, "AI_DAILY_LIMIT", f"오늘은 질문을 {cfg['daily_limit']}번 모두 하셨어요. 내일 다시 찾아 주세요.")
+    if cfg["total_daily_limit"] and user.role != "admin" and ai.total_today(db) >= cfg["total_daily_limit"]:
+        raise AppError(429, "AI_BUSY", "오늘은 상담을 찾아 주신 분이 많아 준비한 상담이 모두 마감됐어요. "
+                                       "내일 다시 찾아 주시면 정성껏 풀어 드릴게요.")
 
     natal = saju.current(db, p, decrypt_birth(p.birth_enc, p.id))
     context = ai.build_context(db, p, natal.result)
     history = _history(db, chat) if chat else []
 
     billing.ensure_welcome(db, user)
-    spent = billing.spend(db, user, cfg["price"], "ai", f"AI 사주 상담 · {p.nickname}"[:200], ref="ai")
+    free = ai.free_left(db, user, cfg) > 0
+    price = 0 if free else cfg["price"]
+    spent = billing.spend(db, user, price, "ai", f"AI 사주 상담 · {p.nickname}"[:200], ref="ai")
     try:
         ans = ai.ask(context, history, question)
     except ai.AiUnavailable:
@@ -150,14 +156,16 @@ def ask(body: AiAskIn, user: User = Depends(current_user), db: Session = Depends
     db.add(am)
     db.commit()
     return AiAskOut(chat_id=chat.id, question=_msg(qm), answer=_msg(am), balance=_balance(db, user),
-                    used_today=used + 1)
+                    used_today=used + 1, free_left=ai.free_left(db, user, cfg))
 
 
 # ---------- 운영자 ----------
 
 def _settings_out(db: Session) -> dict:
     c = ai.config(db)
-    return {"mode": c["mode"], "price": c["price"], "daily_limit": c["daily_limit"], "ready": ai.key_ready(),
+    return {"mode": c["mode"], "price": c["price"], "daily_limit": c["daily_limit"],
+            "free_questions": c["free_questions"], "total_daily_limit": c["total_daily_limit"],
+            "testers": c["testers"], "total_today": ai.total_today(db), "ready": ai.key_ready(),
             "model": get_settings().ai_model}
 
 

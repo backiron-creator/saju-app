@@ -3,19 +3,26 @@
 class AiStatus {
   const AiStatus({required this.available, required this.ready, required this.mode, required this.price,
       required this.dailyLimit, required this.usedToday, required this.consent, required this.balance,
-      required this.suggestions});
+      required this.suggestions, this.testing = false, this.freeLeft = 0});
 
   /// 이 계정에 상담을 열어 줄지(운영자만 시험·모두 공개)
   final bool available;
 
   /// 서버에 AI 키가 있어 실제로 답할 수 있는지
   final bool ready;
-  final String mode; // off | admin | on
+  final String mode; // off | admin | beta | on
   final int price, dailyLimit, usedToday, balance;
   final bool consent;
   final List<String> suggestions;
 
-  bool get testing => mode == 'admin';
+  /// 아직 모두에게 공개 전(운영자·시험 회원만)
+  final bool testing;
+
+  /// 포인트 없이 물을 수 있는 남은 질문 수(첫 질문 무료)
+  final int freeLeft;
+
+  /// 다음 질문에 실제로 드는 포인트
+  int get nextPrice => freeLeft > 0 ? 0 : price;
 
   factory AiStatus.fromJson(Map<String, dynamic> j) => AiStatus(
         available: j['available'] as bool? ?? false,
@@ -27,6 +34,8 @@ class AiStatus {
         consent: j['consent'] as bool? ?? false,
         balance: (j['balance'] as num?)?.toInt() ?? 0,
         suggestions: ((j['suggestions'] as List?) ?? const []).map((e) => '$e').toList(),
+        testing: j['testing'] as bool? ?? (j['mode'] == 'admin' || j['mode'] == 'beta'),
+        freeLeft: (j['free_left'] as num?)?.toInt() ?? 0,
       );
 }
 

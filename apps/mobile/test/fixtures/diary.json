@@ -1,0 +1,42 @@
+{
+ "profile_id": "2bc01b07-6b08-4ce6-8106-a09f8e9ed030",
+ "month": "2026-12",
+ "today": "2026-12-16",
+ "today_entry": null,
+ "entries": [
+  {
+   "day": "2026-12-15",
+   "hit": "yes",
+   "hit_ko": "잘 맞았어요",
+   "mood": "good",
+   "memo": "점심에 좋은 소식",
+   "score": 79
+  },
+  {
+   "day": "2026-12-14",
+   "hit": "some",
+   "hit_ko": "조금 맞았어요",
+   "mood": null,
+   "memo": "",
+   "score": 81
+  }
+ ],
+ "stats": {
+  "count": 2,
+  "yes": 1,
+  "some": 1,
+  "no": 0,
+  "hit_rate": 75,
+  "comment": "운세와 하루가 꽤 잘 맞아떨어지고 있어요. 좋은 날은 마음껏 누려 보세요."
+ },
+ "all_stats": {
+  "count": 2,
+  "yes": 1,
+  "some": 1,
+  "no": 0,
+  "hit_rate": 75,
+  "comment": "운세와 하루가 꽤 잘 맞아떨어지고 있어요. 좋은 날은 마음껏 누려 보세요."
+ },
+ "streak": 2,
+ "back_days": 30
+}

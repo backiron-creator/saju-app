@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -7,6 +8,8 @@ import 'package:saju_app/core/purchase.dart';
 import 'package:saju_app/core/push.dart';
 import 'package:saju_app/core/token_store.dart';
 import 'package:saju_app/models/ai.dart';
+import 'package:saju_app/models/engage.dart';
+import 'package:saju_app/models/mbti.dart';
 import 'package:saju_app/models/models.dart';
 import 'package:saju_app/models/newyear.dart';
 import 'package:saju_app/models/reading.dart';
@@ -28,6 +31,37 @@ class FakeApi extends Api {
   final calls = <String>[];
   NotificationSettings _notif = const NotificationSettings(morningPush: false, pushHour: 8);
 
+  bool inviteRedeemed = false;
+
+  @override
+  Future<InviteInfo> invite() async => InviteInfo(
+      code: 'MOON42',
+      inviterPoints: 20,
+      inviteePoints: 10,
+      monthlyCap: 10,
+      days: 7,
+      invitedCount: 2,
+      earnedPoints: 40,
+      redeemed: inviteRedeemed,
+      canRedeem: !inviteRedeemed,
+      redeemUntil: DateTime(2026, 12, 17));
+
+  @override
+  Future<String> redeemInvite(String code) async {
+    calls.add('redeem:$code');
+    if (code != 'STAR77') throw ApiException(404, 'INVITE_NOT_FOUND', '없는 초대 코드예요. 다시 확인해 주세요.');
+    inviteRedeemed = true;
+    return '초대 코드를 넣었어요. 10포인트를 드렸어요.';
+  }
+
+  /// 간편 로그인: 처음엔 SIGNUP_REQUIRED, 생년월일·동의가 오면 가입
+  @override
+  Future<void> socialLogin(String provider, String token,
+      {DateTime? birthDate, bool terms = false, bool privacy = false, bool marketing = false, bool aiTransfer = false}) async {
+    calls.add('social:$provider:$token:${birthDate == null ? '-' : ymd(birthDate)}:$terms$privacy');
+    if (birthDate == null) throw ApiException(404, 'SIGNUP_REQUIRED', '처음 오셨네요.');
+  }
+
   @override
   Future<void> registerDevice(String token) async => calls.add('device+:$token');
 
@@ -39,7 +73,7 @@ class FakeApi extends Api {
 
   @override
   Future<NotificationSettings> putNotificationSettings(NotificationSettings s) async {
-    calls.add('notif:${s.morningPush}:${s.pushHour}');
+    calls.add('notif:${s.morningPush}:${s.pushHour}:${s.afternoonPush}:${s.afternoonHour}');
     return _notif = s;
   }
 
@@ -64,12 +98,14 @@ class FakeApi extends Api {
     final items = all.items
         .where((d) => (q == null || q.isEmpty || d.keyword.contains(q)) && (category == null || d.category == category))
         .toList();
-    return DreamResult(items, all.categories, all.disclaimer);
+    return DreamResult(items, all.categories, all.disclaimer,
+        words: q == null || q.isEmpty ? const [] : [for (final d in items) d.keyword]);
   }
 
   final attendanceDays = <String>[];
+  bool ounwanOn = false; // 오운완 이벤트
 
-  Map<String, dynamic> _attendance(String? message) => {
+  Map<String, dynamic> _attendance(String? message, {int points = 0}) => {
         'month': '2026-12',
         'days': attendanceDays,
         'today': '2026-12-09',
@@ -78,6 +114,27 @@ class FakeApi extends Api {
         'best_streak': 5,
         'total': attendanceDays.length,
         'message': message,
+        'points': points,
+        'ounwan': {
+          'active': ounwanOn,
+          'title': '오운완 챌린지',
+          'start': null,
+          'end': null,
+          'milestones': [
+            {'days': 3, 'points': 3},
+            {'days': 7, 'points': 7},
+          ],
+          'repeat': true,
+          'next': attendanceDays.contains('2026-12-09')
+              ? {'days': 7, 'points': 7, 'left': 4}
+              : {'days': 3, 'points': 3, 'left': 1},
+          'month_days': attendanceDays.length,
+          'month_goal_days': 20,
+          'month_goal_points': 20,
+          'month_goal_done': false,
+          'today_via': attendanceDays.contains('2026-12-09') ? 'fortune' : null,
+          'rewards': [],
+        },
       };
 
   @override
@@ -87,11 +144,93 @@ class FakeApi extends Api {
   }
 
   @override
-  Future<Attendance> checkIn() async {
-    calls.add('check_in');
+  Future<Attendance> checkIn({bool fromFortune = false}) async {
+    calls.add(fromFortune ? 'check_in:fortune' : 'check_in');
     attendanceDays.add('2026-12-09');
-    return Attendance.fromJson(_attendance('출석 완료! 3일 연속이에요.'));
+    return Attendance.fromJson(ounwanOn
+        ? _attendance('오운완! 3일 연속 도장이에요. 포인트 4P를 드렸어요.', points: 4)
+        : _attendance('출석 완료! 3일 연속이에요.'));
   }
+
+  // ---- 앱 활성화 ----
+
+  @override
+  Future<FamilyToday> familyToday() async {
+    calls.add('family');
+    return FamilyToday.fromJson(fixture('family'));
+  }
+
+  Map<String, dynamic>? diaryToday;
+
+  @override
+  Future<Diary> diary(String profileId, String? month) async {
+    calls.add('diary:${month ?? '-'}');
+    final j = fixture('diary');
+    if (diaryToday != null) {
+      j['today_entry'] = diaryToday;
+      j['entries'] = [diaryToday, ...(j['entries'] as List)];
+    }
+    return Diary.fromJson(j);
+  }
+
+  @override
+  Future<void> putDiary(String profileId, DateTime day, {required String hit, String? mood, String memo = ''}) async {
+    calls.add('diary+:${ymd(day)}:$hit:${mood ?? '-'}:$memo');
+    const ko = {'yes': '잘 맞았어요', 'some': '조금 맞았어요', 'no': '안 맞았어요'};
+    diaryToday = {'day': ymd(day), 'hit': hit, 'hit_ko': ko[hit], 'mood': mood, 'memo': memo, 'score': 85};
+  }
+
+  @override
+  Future<void> deleteDiary(String profileId, DateTime day) async => calls.add('diary-:${ymd(day)}');
+
+  @override
+  Future<Taeil> taeil(String profileId, String purpose, {DateTime? start, int? days}) async {
+    calls.add('taeil:$purpose');
+    final j = fixture('taeil');
+    if (purpose == 'interview') {
+      throw ApiException(402, 'LOCKED', '중요한 날 고르기는 20포인트로 열 수 있어요.', lock: LockInfo.tryParse({
+        'item': 'taeil', 'title': '중요한 날 고르기', 'label': '달님 · 중요한 날 고르기(면접·시험)', 'price': 20,
+        'per': '사람마다, 목적마다 한 번', 'balance': 30,
+        'target': {'item': 'taeil', 'profile_id': profileId, 'purpose': purpose},
+      }));
+    }
+    return Taeil.fromJson(j..['purpose'] = purpose);
+  }
+
+  @override
+  Future<ZodiacWeekly> zodiacWeekly(DateTime date) async {
+    calls.add('weekly:${ymd(date)}');
+    return ZodiacWeekly.fromJson(fixture('zodiac_weekly'));
+  }
+
+  final wishes = <Map<String, dynamic>>[];
+
+  @override
+  Future<WishBoard> wishBoard() async {
+    calls.add('wishes');
+    final j = fixture('wish_board');
+    j['mine'] = [...wishes, ...(j['mine'] as List)];
+    j['today_left'] = (j['today_left'] as int) - wishes.length;
+    return WishBoard.fromJson(j);
+  }
+
+  @override
+  Future<Wish> makeWish({required String category, required String text, required String design, required String color}) async {
+    calls.add('wish+:$category:$text:$design:$color');
+    final w = (fixture('wish_board')['mine'] as List).first as Map<String, dynamic>;
+    final j = {...w, 'id': 'w${wishes.length + 2}', 'category': category, 'text': text, 'design': design, 'color': color};
+    wishes.insert(0, j);
+    return Wish.fromJson(j);
+  }
+
+  @override
+  Future<Wish> toggleWishFulfilled(String id) async {
+    calls.add('wish!:$id');
+    return Wish.fromJson((fixture('wish_board')['mine'] as List).first as Map<String, dynamic>);
+  }
+
+  @override
+  Future<void> deleteWish(String id) async => calls.add('wish-:$id');
 
   @override
   Future<NewYearDeep> newyear(String profileId, int year) async {
@@ -103,6 +242,14 @@ class FakeApi extends Api {
   Future<SajuReading> reading(String profileId) async {
     calls.add('reading:$profileId');
     return SajuReading.fromJson(fixture('reading'));
+  }
+
+  @override
+  Future<MbtiReading> mbti(String profileId, String? type) async {
+    calls.add('mbti:$profileId:${type ?? '-'}');
+    final j = fixture('mbti');
+    if (type == null) j['mbti'] = null;
+    return MbtiReading.fromJson(j);
   }
 
   @override
@@ -389,4 +536,8 @@ class FakePush implements PushService {
   Stream<String> get onOpenRoute => const Stream.empty();
   @override
   Future<String?> initialRoute() async => null;
+
+  final foreground = StreamController<ForegroundPush>.broadcast();
+  @override
+  Stream<ForegroundPush> get onForeground => foreground.stream;
 }

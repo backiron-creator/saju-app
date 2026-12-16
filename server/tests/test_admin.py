@@ -103,3 +103,42 @@ def test_publish_all_matching_drafts(client, admin, engine):
 
 def test_publish_all_needs_admin(client, auth):
     assert client.post("/api/v1/admin/contents/publish-all", headers=auth, json={"category": "fortune"}).status_code == 403
+
+
+def test_review_summary_and_prefix_filter(client, admin, auth, engine):
+    from app.models import Content
+    with Session(engine) as s:
+        s.add_all([
+            Content(category="fortune", key="saju_stage:초년:비겁", body="a", status="draft", version=1),
+            Content(category="fortune", key="saju_stage2:비겁", body="b", status="reviewed", version=1),
+            Content(category="fortune", key="tti:쥐:상:1", body="c", status="published", version=1),
+            Content(category="fortune", key="tti:쥐:상:1", body="c2", status="draft", version=2),
+            Content(category="fortune", key="tti:소:상:1", body="d", status="draft", version=1),
+            Content(category="dream", key="dream:동물:돼지", body="e", status="draft", version=1),
+        ])
+        s.commit()
+    r = client.get("/api/v1/admin/contents/review-summary", headers=admin)
+    assert r.status_code == 200
+    by = {(g["category"], g["prefix"]): g for g in r.json()}
+    assert set(by) == {("fortune", "saju_stage"), ("fortune", "saju_stage2"), ("fortune", "tti"), ("dream", "dream")}
+    assert by[("fortune", "tti")] == {"category": "fortune", "prefix": "tti", "draft": 2, "reviewed": 0,
+                                      "published": 1, "keys": 2, "live_keys": 1}
+    # 앞부분이 정확히 같은 키만 (saju_stage 가 saju_stage2 를 끌어오지 않는다)
+    r = client.get("/api/v1/admin/contents?category=fortune&prefix=saju_stage", headers=admin).json()
+    assert [c["key"] for c in r["items"]] == ["saju_stage:초년:비겁"]
+    # 상태 여러 개
+    r = client.get("/api/v1/admin/contents?prefix=tti&status=draft,reviewed", headers=admin).json()
+    assert r["total"] == 2 and {c["status"] for c in r["items"]} == {"draft"}
+    assert client.get("/api/v1/admin/contents/review-summary", headers=auth).status_code == 403
+
+
+def test_publish_draft_with_edit_in_one_step(client, admin, engine):
+    """검수 화면은 고친 글과 게시를 한 번에 보낸다."""
+    from app.models import Content
+    with Session(engine) as s:
+        c = Content(category="fortune", key="tti:쥐:중:1", body="원래", status="draft", version=1)
+        s.add(c)
+        s.commit()
+        cid = c.id
+    r = client.put(f"/api/v1/admin/contents/{cid}", headers=admin, json={"body": "고친 글", "status": "published"})
+    assert r.json()["status"] == "published" and r.json()["body"] == "고친 글" and r.json()["version"] == 1

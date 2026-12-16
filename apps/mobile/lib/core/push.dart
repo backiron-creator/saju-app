@@ -16,6 +16,13 @@ class FirebaseConfig {
   static bool get present => apiKey.isNotEmpty && appId.isNotEmpty && senderId.isNotEmpty && projectId.isNotEmpty;
 }
 
+/// 앱을 켜 둔 채로 받은 알림. 안드로이드는 이때 알림창에 띄우지 않으므로 앱 안 배너로 보여 준다.
+class ForegroundPush {
+  const ForegroundPush(this.title, this.body, this.route);
+  final String title, body;
+  final String? route;
+}
+
 abstract class PushService {
   /// 이 앱(빌드)에서 알림을 쓸 수 있는지. Firebase 설정이 없거나 안드로이드가 아니면 false.
   Future<bool> available();
@@ -33,6 +40,9 @@ abstract class PushService {
 
   /// 앱이 꺼진 상태에서 알림을 눌러 켜졌을 때의 경로.
   Future<String?> initialRoute();
+
+  /// 앱이 화면에 떠 있을 때 받은 알림.
+  Stream<ForegroundPush> get onForeground;
 }
 
 class FirebasePushService implements PushService {
@@ -92,6 +102,15 @@ class FirebasePushService implements PushService {
     (ok) => ok
         ? FirebaseMessaging.onMessageOpenedApp.map(_route).where((r) => r != null).cast<String>()
         : const Stream<String>.empty(),
+  );
+
+  @override
+  Stream<ForegroundPush> get onForeground => Stream.fromFuture(_init()).asyncExpand(
+    (ok) => ok
+        ? FirebaseMessaging.onMessage
+            .where((m) => m.notification != null)
+            .map((m) => ForegroundPush(m.notification!.title ?? '', m.notification!.body ?? '', _route(m)))
+        : const Stream<ForegroundPush>.empty(),
   );
 
   @override

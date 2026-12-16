@@ -3,7 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saju_app/app.dart';
+import 'package:saju_app/core/push.dart';
+import 'package:saju_app/core/social_login.dart';
 import 'package:saju_app/core/token_store.dart';
+import 'package:saju_app/features/invite/invite_screen.dart';
 import 'package:saju_app/features/share/share_card.dart';
 import 'package:saju_app/models/models.dart';
 import 'package:saju_app/state/providers.dart';
@@ -14,7 +17,8 @@ import 'helpers.dart';
 /// 공유 시트 대신 보낸 내용을 모아 둔다
 final shared = <(int, String)>[];
 
-Future<FakeApi> pumpApp(WidgetTester tester, {FakeApi? api, bool signedIn = true, FakePush? push}) async {
+Future<FakeApi> pumpApp(WidgetTester tester,
+    {FakeApi? api, bool signedIn = true, FakePush? push, SocialAuth? social}) async {
   shared.clear();
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
@@ -31,6 +35,8 @@ Future<FakeApi> pumpApp(WidgetTester tester, {FakeApi? api, bool signedIn = true
       apiProvider.overrideWithValue(fake),
       pushServiceProvider.overrideWithValue(push ?? FakePush()),
       purchaseServiceProvider.overrideWithValue(FakePurchase()),
+      socialAuthProvider.overrideWithValue(social ?? SocialAuth()),
+      textSharerProvider.overrideWithValue((text) async => shared.add((0, text))),
       imageSharerProvider.overrideWithValue((png, text) async => shared.add((png.length, text))),
     ],
     child: const SajuApp(),
@@ -44,7 +50,7 @@ void main() {
     await pumpApp(tester);
     expect(find.text('오늘의 운세'), findsOneWidget);
     expect(find.textContaining('자세한 풀이는 준비 중이에요'), findsOneWidget);
-    await tester.drag(find.byType(ListView).first, const Offset(0, -800)); // 홈 아래쪽(신년운세 카드 뒤)
+    await tester.dragUntilVisible(find.text('곧 출시'), find.byType(ListView).first, const Offset(0, -300)); // 홈 아래쪽
     await tester.pumpAndSettle();
     expect(find.text('곧 출시'), findsOneWidget);
     expect(find.textContaining('운세는 참고용이며'), findsOneWidget);
@@ -434,6 +440,7 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
     expect(api.calls, contains('dreams:돼지:'));
+    expect(find.text('이렇게 찾았어요: 돼지'), findsOneWidget);
     expect(find.text('용 꿈'), findsNothing);
     await tester.tap(find.text('돼지 꿈'));
     await tester.pumpAndSettle();
@@ -446,6 +453,36 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
     expect(find.textContaining('찾지 못했어요'), findsOneWidget);
+  });
+
+  testWidgets('홈 MBTI × 사주 × 타로 → MBTI 고르기 → 견주기·오늘의 카드·한마디, 다시 열면 저장된 MBTI', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.dragUntilVisible(find.byKey(const Key('home_mbti')), find.byType(ListView).first, const Offset(0, -200));
+    await tester.drag(find.byType(ListView).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home_mbti')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('mbti_picker')), findsOneWidget);
+    for (final l in ['I', 'N', 'F', 'P']) {
+      await tester.tap(find.byKey(Key('mbti_$l')));
+      await tester.pump();
+    }
+    await tester.tap(find.byKey(const Key('mbti_done')));
+    await tester.pumpAndSettle();
+    expect(api.calls.where((c) => c.startsWith('mbti:') && c.endsWith(':INFP')), isNotEmpty);
+    expect(find.text('마음속 정원사'), findsOneWidget);
+    expect(find.textContaining('사주로 본 MBTI는 INTP'), findsOneWidget);
+    expect(find.text('살며 길러진 모습'), findsOneWidget);
+    await tester.dragUntilVisible(find.byKey(const Key('mbti_summary')), find.byType(ListView).first, const Offset(0, -300));
+    expect(find.byKey(const Key('mbti_tarot')), findsOneWidget);
+    // 바꾸기 → 몰라요
+    await tester.dragUntilVisible(find.byKey(const Key('mbti_change')), find.byType(ListView).first, const Offset(0, 300));
+    await tester.tap(find.byKey(const Key('mbti_change')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('mbti_unknown')));
+    await tester.pumpAndSettle();
+    expect(api.calls.last, endsWith(':-'));
+    expect(find.text('사주로 본 내 MBTI'), findsOneWidget);
   });
 
   testWidgets('홈 평생운세 → 성향·오행·분야별 흐름·대운(지금 대운 표시)', (tester) async {
@@ -531,6 +568,37 @@ void main() {
     await tester.tap(find.byTooltip('이전 달'));
     await tester.pumpAndSettle();
     expect(api.calls, contains('attendance:2026-11'));
+  });
+
+  testWidgets('오운완: 홈 카드 → 오늘의 운세 → 도장 쾅, 출석 화면 보상표', (tester) async {
+    final api = FakeApi()
+      ..ounwanOn = true
+      ..attendanceDays.addAll(['2026-12-07', '2026-12-08']);
+    await pumpApp(tester, api: api);
+    expect(find.text('오늘의 운세 보고 오운완 도장 받기'), findsOneWidget);
+    expect(find.text('내일도 오면 3일 연속 보상 3P'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('home_attendance')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('check_in:fortune'));
+    expect(find.byKey(const Key('ounwan_stamp')), findsOneWidget);
+    expect(find.text('오운완! 도장 쾅'), findsOneWidget);
+    expect(find.text('3일 연속 · +4P 받았어요'), findsOneWidget);
+
+    // 다른 날 운세에는 도장 카드가 없다
+    await tester.tap(find.byTooltip('다음'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ounwan_stamp')), findsNothing);
+    await tester.tap(find.text('오늘로'));
+    await tester.pumpAndSettle();
+    expect(api.calls.where((c) => c.startsWith('check_in')).length, 1); // 하루 한 번만
+
+    await tester.tap(find.byKey(const Key('ounwan_stamp')));
+    await tester.pumpAndSettle();
+    expect(find.text('오운완 챌린지'), findsOneWidget);
+    expect(find.text('오늘 오운완 완료'), findsOneWidget);
+    expect(find.byKey(const Key('ounwan_roadmap')), findsOneWidget);
+    expect(find.text('7일 연속이면 7P · 4일 남았어요'), findsWidgets);
+    expect(find.byKey(const Key('stamp_9')), findsOneWidget);
   });
 
   testWidgets('운세 공유: 미리 보기 → 이미지로 보내기(PNG + 한 줄)', (tester) async {
@@ -675,7 +743,7 @@ void main() {
     expect(find.text('궁합 점수 기준이 궁금해요'), findsNothing);
   });
 
-  testWidgets('설정 > 아침 운세 알림: 켜면 휴대폰을 등록하고 시각을 바꾼다, 로그아웃하면 지운다', (tester) async {
+  testWidgets('설정 > 오늘의 운세 알림: 켜면 휴대폰을 등록하고 오전·오후 시각을 바꾼다, 로그아웃하면 지운다', (tester) async {
     final api = await pumpApp(tester);
     expect(api.calls, contains('device+:tok-1')); // 로그인돼 있으면 앱을 켤 때 등록
     api.calls.clear();
@@ -687,12 +755,20 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('morning_push_switch')));
     await tester.pumpAndSettle();
-    expect(api.calls, ['device+:tok-1', 'notif:true:8']);
+    expect(api.calls, ['device+:tok-1', 'notif:true:8:false:15']);
     await tester.tap(find.byKey(const Key('push_hour')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('오전 7시').last);
     await tester.pumpAndSettle();
-    expect(api.calls.last, 'notif:true:7');
+    expect(api.calls.last, 'notif:true:7:false:15');
+    await tester.tap(find.byKey(const Key('afternoon_push_switch')));
+    await tester.pumpAndSettle();
+    expect(api.calls.last, 'notif:true:7:true:15');
+    await tester.tap(find.byKey(const Key('afternoon_hour')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('오후 5시').last);
+    await tester.pumpAndSettle();
+    expect(api.calls.last, 'notif:true:7:true:17');
 
     await tester.tap(find.byType(BackButton).first);
     await tester.pumpAndSettle();
@@ -737,6 +813,84 @@ void main() {
     expect(find.textContaining('(INVALID_TOKEN)'), findsOneWidget);
   });
 
+  testWidgets('마이 > 친구 초대: 내 코드 보내기, 친구 코드 넣기', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.tap(find.text('마이').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('my_invite')));
+    await tester.pumpAndSettle();
+    expect(find.text('MOON42'), findsOneWidget);
+    expect(find.text('2명'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('invite_share')));
+    await tester.pumpAndSettle();
+    expect(shared.last.$2, contains('MOON42'));
+    await tester.enterText(find.byKey(const Key('invite_input')), 'NOPE11');
+    await tester.tap(find.byKey(const Key('invite_redeem')));
+    await tester.pumpAndSettle();
+    expect(find.text('없는 초대 코드예요. 다시 확인해 주세요.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('invite_input')), 'STAR77');
+    await tester.tap(find.byKey(const Key('invite_redeem')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('redeem:STAR77'));
+    expect(find.text('친구 초대 코드를 이미 넣었어요.'), findsOneWidget);
+  });
+
+  testWidgets('앱을 켜 둔 채 알림이 오면 위에 배너, 보기를 누르면 그 화면으로', (tester) async {
+    final push = FakePush();
+    await pumpApp(tester, push: push);
+    push.foreground.add(const ForegroundPush('새벽님의 오늘 운세', '83점, 차근차근 해 나가기 좋은 날', '/fortune'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('push_banner')), findsOneWidget);
+    expect(find.text('새벽님의 오늘 운세'), findsOneWidget);
+    await tester.tap(find.text('보기'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('push_banner')), findsNothing);
+    expect(find.text('총운'), findsWidgets); // 운세 탭
+
+    // 아무것도 안 누르면 8초 뒤 저절로 닫힌다
+    push.foreground.add(const ForegroundPush('알림', '내용', null));
+    await tester.pumpAndSettle();
+    expect(find.text('보기'), findsNothing); // 갈 화면이 없으면 '보기' 없음
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('push_banner')), findsNothing);
+  });
+
+  testWidgets('키 없는 빌드에는 간편 로그인 버튼이 없다', (tester) async {
+    await pumpApp(tester, signedIn: false);
+    expect(find.byKey(const Key('social_kakao')), findsNothing);
+    expect(find.text('또는 이메일로'), findsNothing);
+  });
+
+  testWidgets('카카오로 처음 시작: 생년월일·약관 동의만 받고 가입 → 첫 프로필 입력', (tester) async {
+    final api = FakeApi(profiles: []);
+    await pumpApp(tester, api: api, signedIn: false, social: _FakeSocial());
+    expect(find.byKey(const Key('social_google')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('social_kakao')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('social:kakao:kakao-token:-:falsefalse'));
+    expect(find.text('간편 가입'), findsOneWidget);
+    expect(find.byKey(const Key('signup_email')), findsNothing);
+    await tester.enterText(find.byKey(const Key('signup_birth')), '19900515');
+    await tester.enterText(find.byKey(const Key('signup_invite')), 'STAR77');
+    await tester.tap(find.text('모두 동의'));
+    await tester.ensureVisible(find.text('동의하고 시작하기'));
+    await tester.tap(find.text('동의하고 시작하기'));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('social:kakao:kakao-token:1990-05-15:truetrue'));
+    expect(api.calls, contains('redeem:STAR77'));
+    expect(find.text('내 출생정보'), findsOneWidget);
+  });
+
+  testWidgets('간편 로그인을 취소하면 아무 일도 없다', (tester) async {
+    final api = FakeApi();
+    await pumpApp(tester, api: api, signedIn: false, social: _FakeSocial(cancel: true));
+    await tester.tap(find.byKey(const Key('social_google')));
+    await tester.pumpAndSettle();
+    expect(api.calls.where((c) => c.startsWith('social:')), isEmpty);
+    expect(find.text('로그인'), findsWidgets);
+  });
+
   testWidgets('회원가입: 생년월일은 숫자 8자리만 넣으면 된다', (tester) async {
     await pumpApp(tester, signedIn: false);
     await tester.tap(find.textContaining('회원가입').first);
@@ -778,4 +932,133 @@ void main() {
     expect(api.calls.last, endsWith(':chat-1:그럼 내년은요?'));
     expect(find.textContaining('정재 운이 들어와'), findsNWidgets(2));
   });
+
+  // ---------- 앱 활성화 ----------
+
+  Future<void> openFromHome(WidgetTester tester, String key) async {
+    await tester.dragUntilVisible(find.byKey(Key(key)), find.byType(ListView).first, const Offset(0, -200));
+    await tester.ensureVisible(find.byKey(Key(key))); // 화면 위쪽으로(아래 탭 막대에 가리지 않게)
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key(key)));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('홈: 오늘의 행운 한 줄, 이번 주 1위 띠와 내 띠 순위', (tester) async {
+    await pumpApp(tester);
+    expect(find.text('🍀 행운의 색 연두 · 행운템 작은 화분'), findsOneWidget);
+    await tester.dragUntilVisible(find.byKey(const Key('home_ranking')), find.byType(ListView).first, const Offset(0, -200));
+    expect(find.text('이번 주 운 좋은 띠 1위 · 쥐띠'), findsOneWidget);
+    expect(find.textContaining('내 말띠는 7위예요'), findsOneWidget);
+  });
+
+  testWidgets('운세: 행운템 쇼핑 버튼, "오늘 운세 맞았나요?" 누르면 일기에 남고 일기 화면에서 메모', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.tap(find.text('운세').last);
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(find.byKey(const Key('lucky_tip')), find.byType(ListView).first, const Offset(0, -200));
+    expect(find.text('작은 화분 찾기'), findsOneWidget);
+    expect(find.text('연두 소품 보기'), findsOneWidget);
+    await tester.dragUntilVisible(find.byKey(const Key('diary_hit_yes')), find.byType(ListView).first, const Offset(0, -300));
+    await tester.drag(find.byType(ListView).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('diary_hit_yes')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains(startsWith('diary+:')));
+    expect(find.textContaining('오늘의 운세 일기 🎯 잘 맞았어요'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5)); // 안내 스낵바가 사라지게
+    await tester.ensureVisible(find.byKey(const Key('diary_open')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('diary_open')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('diary_stats')), findsOneWidget);
+    expect(find.text('점심에 좋은 소식'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('diary_write')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('editor_hit_some')));
+    await tester.enterText(find.byKey(const Key('editor_memo')), '면접 잘 봤다');
+    await tester.tap(find.byKey(const Key('editor_save')));
+    await tester.pumpAndSettle();
+    expect(api.calls.last, startsWith('diary'));
+    expect(api.calls, contains(endsWith(':some:-:면접 잘 봤다')));
+  });
+
+  testWidgets('가족 운세: 점수 순서·1등 안내, 공유하면 이미지와 글', (tester) async {
+    final api = await pumpApp(tester);
+    await openFromHome(tester, 'home_family');
+    expect(api.calls, contains('family'));
+    expect(find.byKey(const Key('family_headline')), findsOneWidget);
+    expect(find.textContaining('오늘은 엄마님 운이 가장 좋아요'), findsOneWidget);
+    expect(find.byKey(const Key('family_1')), findsOneWidget);
+    expect(find.text('🥇'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('family_share')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ShareCardView), findsOneWidget);
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('share_send')));
+      for (var i = 0; i < 20 && shared.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await tester.pump();
+      }
+    });
+    expect(shared.single.$2, startsWith('[갓생사주] 12월 16일 우리 운세'));
+  });
+
+  testWidgets('좋은 날 고르기: 이사 좋은 날 다섯, 면접은 잠겨 있으면 포인트로 열기', (tester) async {
+    final api = await pumpApp(tester);
+    await openFromHome(tester, 'home_taeil');
+    expect(api.calls, contains('taeil:move'));
+    expect(find.byKey(const Key('taeil_best_1')), findsOneWidget);
+    expect(find.textContaining('손 없는 날'), findsWidgets);
+    await tester.tap(find.byKey(const Key('taeil_interview')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('lock_taeil')), findsOneWidget);
+    expect(find.textContaining('가장 좋은 날 다섯'), findsOneWidget);
+  });
+
+  testWidgets('이번 주 순위: 내 띠 칸, 별자리로 바꾸기', (tester) async {
+    await pumpApp(tester);
+    await openFromHome(tester, 'home_ranking');
+    expect(find.byKey(const Key('weekly_mine')), findsOneWidget);
+    expect(find.text('내 띠 말띠'), findsOneWidget);
+    expect(find.text('쥐띠'), findsOneWidget);
+    await tester.tap(find.text('별자리 순위'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('내 별자리'), findsOneWidget);
+  });
+
+  testWidgets('소원 빌기: 시즌 안내, 부적 고르고 소원 적어 빌면 부적이 나오고 내 소원에 쌓임', (tester) async {
+    final api = await pumpApp(tester);
+    await openFromHome(tester, 'home_wish');
+    expect(find.text('새해 소원 빌기'), findsWidgets);
+    expect(find.byKey(const Key('charm_newyear')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('charm_newyear')));
+    await tester.tap(find.byKey(const Key('color_red')));
+    await tester.pump();
+    await tester.dragUntilVisible(find.byKey(const Key('wish_text')), find.byType(ListView).first, const Offset(0, -200));
+    await tester.tap(find.byKey(const Key('wishcat_health')));
+    await tester.enterText(find.byKey(const Key('wish_text')), '가족 모두 건강하기');
+    await tester.pump();
+    await tester.dragUntilVisible(find.byKey(const Key('wish_submit')), find.byType(ListView).first, const Offset(0, -200));
+    await tester.tap(find.byKey(const Key('wish_submit')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('wish+:health:가족 모두 건강하기:newyear:red'));
+    expect(find.byKey(const Key('wish_done')), findsOneWidget);
+    await tester.tap(find.text('닫기'));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(find.text('가족 모두 건강하기'), find.byType(ListView).first, const Offset(0, -200));
+    expect(find.text('가족 모두 건강하기'), findsOneWidget);
+  });
+}
+
+class _FakeSocial extends SocialAuth {
+  _FakeSocial({this.cancel = false});
+  final bool cancel;
+  @override
+  bool get kakaoEnabled => true;
+  @override
+  bool get googleEnabled => true;
+  @override
+  Future<String?> token(SocialProvider p) async => cancel ? null : '${p.name}-token';
+  @override
+  Future<void> signOut() async {}
 }

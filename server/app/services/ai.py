@@ -27,7 +27,8 @@ from . import fortune, lifetime, reading
 log = logging.getLogger("saju.ai")
 
 RULES = Path(__file__).resolve().parent.parent / "rules" / "ai.json"
-MODES = ("off", "admin", "on")
+MODES = ("off", "admin", "beta", "on")  # beta: 운영자 + 운영자가 고른 시험 회원(이메일)
+MAX_TESTERS = 200
 KST = timezone(timedelta(hours=9))
 MAX_QUESTION = 500  # 질문 글자 수
 HISTORY_TURNS = 8  # 앞선 문답 몇 번까지 함께 보낼지
@@ -51,10 +52,31 @@ def config(db: Session) -> dict:
     o = row.value if row else {}
     if o.get("mode") in MODES:
         c["mode"] = o["mode"]
-    for k in ("price", "daily_limit"):
+    for k in ("price", "daily_limit", "free_questions", "total_daily_limit"):
         if isinstance(o.get(k), int):
             c[k] = o[k]
+    if isinstance(o.get("testers"), list):
+        c["testers"] = [str(e) for e in o["testers"]]
     return c
+
+
+def _clean_testers(v) -> list[str]:
+    if isinstance(v, str):
+        v = v.replace(",", "\n").split()
+    if not isinstance(v, list):
+        raise AppError(422, "BAD_TESTERS", "시험 회원은 이메일 목록이어야 해요.")
+    out: list[str] = []
+    for e in v:
+        e = str(e).strip().lower()
+        if not e:
+            continue
+        if "@" not in e or len(e) > 320:
+            raise AppError(422, "BAD_TESTERS", f"이메일 모양이 아니에요: {e[:60]}")
+        if e not in out:
+            out.append(e)
+    if len(out) > MAX_TESTERS:
+        raise AppError(422, "BAD_TESTERS", f"시험 회원은 {MAX_TESTERS}명까지 넣을 수 있어요.")
+    return out
 
 
 def save_config(db: Session, admin: User, body: dict) -> dict:
@@ -63,7 +85,10 @@ def save_config(db: Session, admin: User, body: dict) -> dict:
         if body["mode"] not in MODES:
             raise AppError(422, "BAD_MODE", "공개 범위는 off, admin, on 중 하나예요.")
         o["mode"] = body["mode"]
-    for k, hi in (("price", 10_000), ("daily_limit", 1_000)):
+    if body.get("testers") is not None:
+        o["testers"] = _clean_testers(body["testers"])
+    for k, hi in (("price", 10_000), ("daily_limit", 1_000), ("free_questions", 100),
+                  ("total_daily_limit", 100_000)):
         if body.get(k) is not None:
             v = body[k]
             if not isinstance(v, int) or isinstance(v, bool) or v < 0 or v > hi:
@@ -83,8 +108,15 @@ def key_ready() -> bool:
 
 
 def can_use(db: Session, user: User) -> bool:
-    mode = config(db)["mode"]
-    return mode == "on" or (mode == "admin" and user.role == "admin")
+    c = config(db)
+    mode = c["mode"]
+    if mode == "on":
+        return True
+    if mode == "off":
+        return False
+    if user.role == "admin":
+        return True
+    return mode == "beta" and user.email.lower() in c["testers"]
 
 
 def consented(db: Session, user: User) -> bool:
@@ -107,6 +139,23 @@ def used_today(db: Session, user: User) -> int:
     return db.scalar(select(func.count(AiMessage.id)).where(
         AiMessage.user_id == user.id, AiMessage.role == "user",
         AiMessage.created_at >= today_start_utc())) or 0
+
+
+def answered_total(db: Session, user: User) -> int:
+    """지금까지 답을 받은 질문 수(첫 질문 무료 계산용). 답을 못 받은 질문은 세지 않는다."""
+    return db.scalar(select(func.count(AiMessage.id)).where(
+        AiMessage.user_id == user.id, AiMessage.role == "assistant", AiMessage.status == "ok")) or 0
+
+
+def free_left(db: Session, user: User, cfg: dict | None = None) -> int:
+    cfg = cfg or config(db)
+    return max(0, cfg["free_questions"] - answered_total(db, user))
+
+
+def total_today(db: Session) -> int:
+    """오늘(한국 시각) 모든 회원의 질문 수. 전체 하루 한도(비용 안전장치)에 쓴다."""
+    return db.scalar(select(func.count(AiMessage.id)).where(
+        AiMessage.role == "user", AiMessage.created_at >= today_start_utc())) or 0
 
 
 # ---------- 사주 자료(AI 에게 주는 근거) ----------

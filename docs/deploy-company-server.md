@@ -107,7 +107,7 @@ sudo cat infra/.env
 
 ## 7. 운영자 계정과 운세 문장 넣기
 
-앱에서 가입한 이메일을 운영자로 만들고, 운세 문장 초안 495개와 신년운세 초안 190개, 토정비결 풀이 초안 144개, 띠·별자리 초안 72개, 타로 초안 156개, 꿈해몽 초안 115개, 사주 자세한 풀이 초안 234개, 신년운세 깊게 보기 초안 49개를 넣습니다(여러 번 해도 이미 있는 것은 건너뜁니다).
+앱에서 가입한 이메일을 운영자로 만들고, 운세 문장 초안 495개와 신년운세 초안 190개, 토정비결 풀이 초안 144개, 띠·별자리 초안 72개, 타로 초안 156개, 꿈해몽 초안 275개, 사주 자세한 풀이 초안 234개, 신년운세 깊게 보기 초안 49개, MBTI × 사주 × 타로 초안 84개를 넣습니다(여러 번 해도 이미 있는 것은 건너뜁니다).
 
 ```bash
 cd ~/saju-app
@@ -121,6 +121,7 @@ sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec 
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/dream_drafts.csv
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/saju_reading_drafts.csv
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/newyear_deep_drafts.csv
+sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/mbti_drafts.csv
 ```
 
 문장을 고친 CSV 가 올라오면(예: 2026-12-10 운세 문장을 길고 부드럽게 고침) 끝에 `--update` 를 붙여 다시 넣습니다. 이미 있는 키라도 글이 바뀌었으면 다음 버전 초안으로 들어가고, 게시하기 전까지는 예전 글이 그대로 나갑니다.
@@ -132,6 +133,7 @@ sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec 
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/tojeong_drafts.csv --update
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/lifetime_drafts.csv --update
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/tojeong_more_drafts.csv --update
+sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/dream_drafts.csv --update
 ```
 
 문장은 초안(draft)으로 들어가서, 운영자 웹에서 검수·게시해야 앱에 나옵니다.
@@ -167,7 +169,9 @@ sudo bash infra/backup-prod.sh   # 지금 한 번 해 보기 → "백업: infra/
    ```
 
 `update-prod.sh` 가 매시 5분에 알림을 보내는 예약(/etc/cron.d/saju-morning)도 만들어 둡니다.
-각자 앱에서 고른 시각(한국 시각)이 된 사람에게 하루 한 번만 갑니다. 기록은 `/var/log/saju-morning.log`.
+각자 앱에서 고른 오전·오후 시각(한국 시각)이 된 사람에게 하루 한 번씩 갑니다(오전을 놓치고 오후가 되면 오후 것만). 기록은 `/var/log/saju-morning.log`.
+알림 제목은 빗댄 한마디, 본문은 운세 문장, 점수는 맨 아래예요. 첫마디는 `server/app/rules/push_messages.json` 에서 고칠 수 있어요.
+문구 미리 보기: `... exec api python -m app.cli send-morning --dry-run`, 내 휴대폰으로 시험: `... exec api python -m app.cli test-push 내메일 afternoon`.
 
 시험으로 한 통 보내기(앱 설정에서 아침 운세 알림을 켠 계정):
 

@@ -15,6 +15,8 @@ final catalogProvider = FutureProvider<Catalog>((ref) => ref.read(apiProvider).c
 /// 내 포인트(잔액·내역·연 풀이)
 final walletProvider = FutureProvider<Wallet>((ref) => ref.read(apiProvider).wallet());
 
+final inviteProvider = FutureProvider<InviteInfo>((ref) => ref.read(apiProvider).invite());
+
 /// 스토어 가격 문구(상품 id → ₩3,300). 구글 결제를 못 쓰면 빈 값.
 final storePricesProvider = FutureProvider<Map<String, String>>((ref) async {
   final c = await ref.watch(catalogProvider.future);

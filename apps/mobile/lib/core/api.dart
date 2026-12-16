@@ -4,6 +4,8 @@ import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
 
 import '../models/ai.dart';
+import '../models/engage.dart';
+import '../models/mbti.dart';
 import '../models/models.dart';
 import '../models/newyear.dart';
 import '../models/reading.dart';
@@ -112,6 +114,27 @@ class Api {
     await _save(body);
   }
 
+  /// 카카오·구글 간편 로그인. 처음이면 서버가 SIGNUP_REQUIRED 로 답하고,
+  /// 앱은 약관 동의·생년월일을 받아 [birthDate]·consents 와 함께 다시 부른다.
+  Future<void> socialLogin(
+    String provider,
+    String token, {
+    DateTime? birthDate,
+    bool terms = false,
+    bool privacy = false,
+    bool marketing = false,
+    bool aiTransfer = false,
+  }) async {
+    await _save(await _call('POST', '/auth/social', auth: false, data: {
+      'provider': provider,
+      'token': token,
+      if (birthDate != null) ...{
+        'birth_date': ymd(birthDate),
+        'consents': {'terms': terms, 'privacy': privacy, 'marketing': marketing, 'ai_transfer': aiTransfer},
+      },
+    }));
+  }
+
   Future<void> login(String email, String password) async {
     await _save(await _call('POST', '/auth/login', auth: false, data: {'email': email, 'password': password}));
   }
@@ -126,11 +149,19 @@ class Api {
   Future<Attendance> attendance({String? month}) async => Attendance.fromJson(
       ((await _call('GET', '/me/attendance', query: {'month': ?month})) as Map).cast());
 
-  Future<Attendance> checkIn() async => Attendance.fromJson(((await _call('POST', '/me/attendance')) as Map).cast());
+  /// 도장 찍기. fromFortune: 오늘의 운세를 보고 찍힘(오운완)
+  Future<Attendance> checkIn({bool fromFortune = false}) async => Attendance.fromJson(
+      ((await _call('POST', '/me/attendance', data: {'via': fromFortune ? 'fortune' : 'button'})) as Map).cast());
 
   // ---- 포인트·유료 풀이 ----
 
   Future<Catalog> catalog() async => Catalog.fromJson(((await _call('GET', '/billing/catalog')) as Map).cast());
+
+  Future<InviteInfo> invite() async => InviteInfo.fromJson(((await _call('GET', '/me/invite')) as Map).cast());
+
+  /// 친구 초대 코드 넣기. 서버가 준 안내 문장을 돌려준다.
+  Future<String> redeemInvite(String code) async =>
+      ((await _call('POST', '/me/invite/redeem', data: {'code': code})) as Map)['message'] as String;
 
   Future<Wallet> wallet() async => Wallet.fromJson(((await _call('GET', '/me/wallet')) as Map).cast());
 
@@ -212,6 +243,48 @@ class Api {
 
   Future<Lifetime> lifetime(String profileId) async =>
       Lifetime.fromJson(((await _call('GET', '/profiles/$profileId/lifetime')) as Map).cast());
+
+  /// MBTI × 사주 × 타로. type 이 null 이면 사주로 본 MBTI 로 풀이
+  Future<MbtiReading> mbti(String profileId, String? type) async => MbtiReading.fromJson(((await _call(
+          'GET', '/profiles/$profileId/mbti',
+          query: {'type': ?type})) as Map)
+      .cast());
+
+  // ---- 앱 활성화: 가족 함께 보기·운세 일기·좋은 날·이번 주 순위·소원 ----
+
+  Future<FamilyToday> familyToday() async =>
+      FamilyToday.fromJson(((await _call('GET', '/family/today')) as Map).cast());
+
+  Future<Diary> diary(String profileId, String? month) async => Diary.fromJson(
+      ((await _call('GET', '/profiles/$profileId/diary', query: {'month': ?month})) as Map).cast());
+
+  Future<void> putDiary(String profileId, DateTime day, {required String hit, String? mood, String memo = ''}) =>
+      _call('PUT', '/profiles/$profileId/diary/${ymd(day)}', data: {'hit': hit, 'mood': mood, 'memo': memo});
+
+  Future<void> deleteDiary(String profileId, DateTime day) => _call('DELETE', '/profiles/$profileId/diary/${ymd(day)}');
+
+  Future<Taeil> taeil(String profileId, String purpose, {DateTime? start, int? days}) async => Taeil.fromJson(
+      ((await _call('GET', '/profiles/$profileId/taeil', query: {
+        'purpose': purpose,
+        if (start != null) 'start': ymd(start),
+        if (days != null) 'days': '$days',
+      })) as Map)
+          .cast());
+
+  Future<ZodiacWeekly> zodiacWeekly(DateTime date) async =>
+      ZodiacWeekly.fromJson(((await _call('GET', '/zodiac/weekly', query: {'date': ymd(date)})) as Map).cast());
+
+  Future<WishBoard> wishBoard() async => WishBoard.fromJson(((await _call('GET', '/wishes/board')) as Map).cast());
+
+  Future<Wish> makeWish({required String category, required String text, required String design, required String color}) async =>
+      Wish.fromJson(((await _call('POST', '/wishes',
+              data: {'category': category, 'text': text, 'design': design, 'color': color})) as Map)
+          .cast());
+
+  Future<Wish> toggleWishFulfilled(String id) async =>
+      Wish.fromJson(((await _call('POST', '/wishes/$id/fulfilled')) as Map).cast());
+
+  Future<void> deleteWish(String id) => _call('DELETE', '/wishes/$id');
 
   Future<Zodiac> zodiac(DateTime date) async =>
       Zodiac.fromJson(((await _call('GET', '/zodiac', query: {'date': ymd(date)})) as Map).cast());

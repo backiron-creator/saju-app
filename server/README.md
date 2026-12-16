@@ -32,10 +32,15 @@ API 문서: http://localhost:8000/docs
 | DELETE | /profiles/{id} | 삭제(결과·캐시·궁합·보관함 저장본 함께) |
 | GET | /profiles/{id}/saju | 사주 결과 전체 |
 | GET | /profiles/{id}/fortunes?period=day\|week\|month\|year&date=YYYY-MM-DD | 운세(점수·등급·검수 문장) |
-| GET | /dreams?q=&category= | 꿈해몽 검색(로그인 없이). 게시된 콘텐츠 분류 dream, 키 `dream:<분류>:<키워드>` |
+| GET | /dreams?q=&category= | 꿈해몽 검색(로그인 없이). q 는 낱말이나 문장("앞산에 불이 난 꿈"), 응답 words=알아본 꿈, items[].match=direct/related/text. 게시된 콘텐츠 분류 dream, 키 `dream:<분류>:<키워드>` |
 | GET | /tarot/today | 오늘의 타로 카드 한 장(사용자·날짜로 고정) |
 | POST | /tarot/draw | 타로 세 장(과거·현재·미래), 매번 새로 섞음. 역방향 30% |
 | GET | /zodiac?date=YYYY-MM-DD | 띠·별자리 운세 12칸씩(로그인 없이). 띠는 일진과 띠의 합·충, 별자리는 달이 있는 자리와의 각도 |
+| GET | /zodiac/weekly?date= | 이번 주(월~일) 12띠·12별자리 순위(로그인 없이). 날마다 등급(좋음 3·보통 2·조심 1)을 더함. 말은 `app/rules/zodiac_weekly.json` |
+| GET | /family/today | 내가 등록한 사람들의 오늘 운세를 총운 순서로(1등 안내·응원 한마디·카톡 공유 글) |
+| GET·PUT·DELETE | /profiles/{id}/diary, /profiles/{id}/diary/{날짜} | 운세 일기: "오늘 운세 맞았나요?"(yes·some·no)·기분·메모, 달별 적중률·연속 기록. 지난 30일까지 |
+| GET | /profiles/{id}/taeil?purpose=&start=&days= | 중요한 날 고르기(이사·계약·면접·데이트·결혼·개업·여행). 좋은 날 5개·피할 날 3개·날짜별 점수. 유료 항목 taeil(사람·목적마다). 규칙 `app/rules/taeil.json` |
+| GET·POST·DELETE | /wishes/board, /wishes, /wishes/{id}/fulfilled, /wishes/{id} | 소원 빌기·부적 꾸미기. 시즌(설날·대보름·추석·수능·새해) 한정 부적, 유료 부적은 포인트(kind=wish), 하루 3개. 규칙 `app/rules/wishes.json` |
 | GET | /profiles/{id}/tojeong?year=YYYY | 토정비결: 144괘 중 하나, 계산 근거, 한 해 풀이·계절별 흐름(검수 문장). 작괘법은 docs/engine-decisions.md |
 | POST | /compatibility | 두 프로필 궁합(관계 유형: lover·spouse·family·friend·business). 같은 조합이면 다시 계산해 같은 결과 한 줄 |
 | GET | /compatibility | 내가 본 궁합 목록(최근 순) |
@@ -96,7 +101,7 @@ python -m app.cli import-contents contents.csv        # category,key,body CSV �
 ```
 
 운세 문장 초안은 `content/fortune_drafts.csv` 에 있다(오늘의 운세 십성 10 × 분야 5 × 등급 3 × 3개 = 450개, 주간 분야 5 × 등급 3 × 3개 = 45개).
-토정비결 풀이 초안은 `content/tojeong_drafts.csv`(144개), 띠·별자리 초안은 `content/zodiac_drafts.csv`(72개), 타로 초안은 `content/tarot_drafts.csv`(78장 × 정·역 = 156개), 꿈해몽 초안은 `content/dream_drafts.csv`(6분류 115개, 분류 dream).
+토정비결 풀이 초안은 `content/tojeong_drafts.csv`(144개), 띠·별자리 초안은 `content/zodiac_drafts.csv`(72개), 타로 초안은 `content/tarot_drafts.csv`(78장 × 정·역 = 156개), MBTI × 사주 × 타로 초안은 `content/mbti_drafts.csv`(84개, 키 mbti_*, 규칙 `app/rules/mbti.json`), 꿈해몽 초안은 `content/dream_drafts.csv`(6분류 275개, 분류 dream). 원고는 `content/dream_src/`(분류별 .txt + 검색용 비슷한 말 사전 words.txt), 고친 뒤 `python content/dream_src/build.py` 로 CSV 와 `app/rules/dream_words.json` 을 다시 만든다.
 운영자 웹 '운세 문장'에서 분류를 '꿈해몽(dream)'으로 바꾸면 꿈풀이를 검수·게시하거나 새로 추가할 수 있다(키 dream:<분류>:<키워드>). 신년운세 초안은 `content/newyear_drafts.csv`(한 해 주제 10 + 연간 십성 10 × 분야 5 × 등급 3 = 150 + 달별 십성 10 × 등급 3 = 30, 모두 190개).
 `python -m app.cli import-contents content/fortune_drafts.csv` 로 넣으면 모두 draft 로 들어가고, 이미 있는 키는 건너뛴다.
 운영자 웹에서 검수 → 게시해야 앱에 나온다. 월간·연간은 전용 문장이 없으면 같은 칸의 daily 문장을 쓰므로, daily 문장에는 '오늘'처럼 기간을 가리키는 말을 쓰지 않는다.

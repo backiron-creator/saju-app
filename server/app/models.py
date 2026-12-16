@@ -41,6 +41,10 @@ class User(Base):
     morning_push: Mapped[bool] = mapped_column(Boolean, default=False)
     push_hour: Mapped[int] = mapped_column(Integer, default=8)
     morning_sent_on: Mapped[date | None] = mapped_column(Date)  # 같은 날 두 번 보내지 않도록
+    # 오후 운세 알림 (0013). 켜면 한국 시각 afternoon_hour 시에 한 번 더 보낸다.
+    afternoon_push: Mapped[bool] = mapped_column(Boolean, default=False)
+    afternoon_hour: Mapped[int] = mapped_column(Integer, default=15)
+    afternoon_sent_on: Mapped[date | None] = mapped_column(Date)
 
     profiles: Mapped[list[Profile]] = relationship(back_populates="user", cascade="all, delete-orphan",
                                                    passive_deletes=True)
@@ -53,6 +57,36 @@ class Consent(Base):
     kind: Mapped[str] = mapped_column(String(30))  # terms | privacy | marketing | ai_transfer
     version: Mapped[str] = mapped_column(String(30))
     agreed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class SocialAccount(Base):
+    """카카오·구글 간편 로그인 연결(0010). 한 사람(provider, subject)은 회원 한 명에만 붙는다.
+    탈퇴하면 연결을 지워서, 같은 카카오·구글 계정으로 새로 가입할 수 있다."""
+    __tablename__ = "social_accounts"
+    __table_args__ = (UniqueConstraint("provider", "subject"),)
+    id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    provider: Mapped[str] = mapped_column(String(20))  # kakao | google
+    subject: Mapped[str] = mapped_column(String(255))  # 카카오 회원번호, 구글 sub
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class InviteCode(Base):
+    """친구 초대 코드(0011). 회원마다 하나, 처음 초대 화면을 열 때 만든다."""
+    __tablename__ = "invite_codes"
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    code: Mapped[str] = mapped_column(String(12), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Referral(Base):
+    """누가 누구를 초대했나(0011). 초대받은 사람은 한 번만 코드를 넣을 수 있다."""
+    __tablename__ = "referrals"
+    invitee_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    inviter_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    inviter_points: Mapped[int] = mapped_column(Integer, default=0)  # 월 한도를 넘으면 0
+    invitee_points: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
 class RefreshToken(Base):
@@ -218,6 +252,7 @@ class Attendance(Base):
     __tablename__ = "attendance"
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     day: Mapped[date] = mapped_column(Date, primary_key=True)
+    via: Mapped[str] = mapped_column(String(10), default="button")  # fortune(오늘의 운세 보고) | button (0012)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
@@ -254,7 +289,7 @@ class Purchase(Base):
 class PointLedger(Base):
     """포인트가 들고 난 기록. 잔액은 합계로 구한다. 결제로 산 포인트(paid)와 공짜 포인트(bonus)를 나눠 적는다.
 
-    kind: purchase | welcome | attendance | streak | spend | refund | admin
+    kind: purchase | welcome | attendance | streak | ounwan | invite | spend | wish | refund | admin
     """
     __tablename__ = "point_ledger"
     id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
@@ -310,4 +345,38 @@ class AiMessage(Base):
     output_tokens: Mapped[int] = mapped_column(Integer, default=0)
     cache_read_tokens: Mapped[int] = mapped_column(Integer, default=0)
     cache_write_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+
+
+class FortuneDiary(Base):
+    """운세 일기: 하루가 끝나고 '오늘 운세 맞았나요?'에 답한 기록. 프로필·날짜마다 하나. (0014)
+
+    hit: yes(잘 맞았어요) | some(조금 맞았어요) | no(안 맞았어요). score 는 그날 총운 점수(그때 화면 그대로).
+    """
+    __tablename__ = "fortune_diary"
+    __table_args__ = (UniqueConstraint("profile_id", "day"),)
+    id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"))
+    day: Mapped[date] = mapped_column(Date)
+    hit: Mapped[str] = mapped_column(String(10))
+    mood: Mapped[str | None] = mapped_column(String(10))  # good | soso | bad (그날 내 기분, 고르지 않아도 됨)
+    memo: Mapped[str] = mapped_column(String(300), default="")
+    score: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class Wish(Base):
+    """소원 빌기: 소원 한 줄과 꾸민 부적. 유료 부적이면 쓴 포인트를 적는다. (0014)"""
+    __tablename__ = "wishes"
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    category: Mapped[str] = mapped_column(String(20))
+    text: Mapped[str] = mapped_column(String(100))
+    design: Mapped[str] = mapped_column(String(20))
+    color: Mapped[str] = mapped_column(String(10))
+    season: Mapped[str] = mapped_column(String(20))  # 빌 때의 시즌 이벤트(newyear | suneung | ... | daily)
+    points: Mapped[int] = mapped_column(Integer, default=0)
+    fulfilled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)

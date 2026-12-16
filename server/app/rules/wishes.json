@@ -1,0 +1,47 @@
+{
+  "_doc": "소원 빌기·부적 꾸미기. 시즌(seasons)은 위에서부터 날짜가 맞는 첫 번째를 쓴다. solar 는 양력 월-일 구간(해를 넘어도 됨), lunar 는 음력 날짜 기준 앞뒤 며칠(before·after). 부적(designs)의 price 는 포인트(0 이면 무료). 시즌 부적(season)은 그 시즌에만 고를 수 있다. 하루에 빌 수 있는 소원 수는 daily_limit. 문장은 단정하지 않고 응원하는 말투로.",
+  "version": "2026-12-16",
+  "daily_limit": 3,
+  "max_text": 100,
+  "categories": [
+    {"id": "health", "label": "건강",      "blessing": "몸도 마음도 가볍고 튼튼한 날들이 이어지기를"},
+    {"id": "money",  "label": "재물",      "blessing": "재물이 물 흐르듯 들어오고 차곡차곡 쌓이기를"},
+    {"id": "love",   "label": "사랑·인연", "blessing": "좋은 인연이 곁에 머물고 마음이 따뜻하게 닿기를"},
+    {"id": "pass",   "label": "합격·시험", "blessing": "준비한 만큼, 그보다 더 좋은 결과가 함께하기를"},
+    {"id": "career", "label": "취업·승진", "blessing": "애쓴 만큼 인정받고 바라던 자리에 닿기를"},
+    {"id": "family", "label": "가족·평안", "blessing": "가족 모두 웃는 날이 많고 집안이 평안하기를"},
+    {"id": "etc",    "label": "그 밖의 소원", "blessing": "마음속에 품은 바람이 좋은 때에 이루어지기를"}
+  ],
+  "colors": [
+    {"id": "red",   "label": "붉은색",  "hex": "#C8372D"},
+    {"id": "gold",  "label": "황금색",  "hex": "#D4A017"},
+    {"id": "pink",  "label": "연분홍",  "hex": "#E58BA6"},
+    {"id": "navy",  "label": "남색",    "hex": "#2E3A6E"},
+    {"id": "green", "label": "청록",    "hex": "#2E8B7A"}
+  ],
+  "designs": [
+    {"id": "basic",  "label": "복 부적",       "symbol": "福", "price": 0,  "desc": "모든 소원에 두루 어울리는 기본 부적"},
+    {"id": "wealth", "label": "황금 재물 부적", "symbol": "財", "price": 5,  "desc": "재물·사업 소원에 어울려요"},
+    {"id": "love",   "label": "인연 부적",     "symbol": "緣", "price": 5,  "desc": "사랑·인연 소원에 어울려요"},
+    {"id": "pass",   "label": "합격 부적",     "symbol": "合", "price": 5,  "desc": "시험·취업 소원에 어울려요"},
+    {"id": "health", "label": "무병장수 부적", "symbol": "壽", "price": 5,  "desc": "건강·가족 소원에 어울려요"},
+    {"id": "dragon", "label": "청룡 대길 부적", "symbol": "龍", "price": 10, "desc": "큰 소원을 비는 날에 어울리는 특별 부적"},
+    {"id": "moon",   "label": "보름달 부적",   "symbol": "月", "price": 0,  "season": ["daeboreum", "chuseok"], "desc": "보름달에 비는 시즌 한정 부적(무료)"},
+    {"id": "newyear","label": "새해 복 부적",  "symbol": "春", "price": 0,  "season": ["newyear", "seollal"], "desc": "새해 맞이 시즌 한정 부적(무료)"},
+    {"id": "exam",   "label": "수능 대박 부적", "symbol": "榜", "price": 0,  "season": ["suneung"], "desc": "수능 시즌 한정 부적(무료)"}
+  ],
+  "seasons": [
+    {"id": "seollal",   "title": "설날 소원 빌기",      "lunar": {"month": 1, "day": 1,  "before": 10, "after": 7},
+     "banner": "새해 첫날, 한 해 동안 이루고 싶은 소원을 빌어 보세요.", "category": "family"},
+    {"id": "daeboreum", "title": "정월대보름 달님께 소원", "lunar": {"month": 1, "day": 15, "before": 4, "after": 1},
+     "banner": "한 해 가장 큰 보름달에 소원을 빌면 이루어진다고 해요.", "category": "etc"},
+    {"id": "chuseok",   "title": "한가위 보름달 소원",   "lunar": {"month": 8, "day": 15, "before": 7, "after": 3},
+     "banner": "둥근 보름달처럼 넉넉한 마음으로 소원을 빌어 보세요.", "category": "family"},
+    {"id": "suneung",   "title": "수능 합격 기원",      "solar": {"start": "10-20", "end": "11-30"},
+     "banner": "수험생을 위한 응원 부적을 꾸미고 합격을 빌어 주세요.", "category": "pass"},
+    {"id": "newyear",   "title": "새해 소원 빌기",      "solar": {"start": "12-15", "end": "01-15"},
+     "banner": "다가오는 새해, 꼭 이루고 싶은 소원을 부적에 담아 보세요.", "category": "money"},
+    {"id": "daily",     "title": "오늘의 소원",         "solar": {"start": "01-01", "end": "12-31"},
+     "banner": "작은 바람도 적어 두면 힘이 돼요. 오늘의 소원을 빌어 보세요.", "category": "etc"}
+  ]
+}

@@ -1,8 +1,11 @@
 {
-  "_doc": "AI 사주 상담 기본값. 운영자 웹(AI 상담 설정)에서 바꾼 값이 있으면 그것이 이긴다(app_settings.ai). mode: off(숨김) | admin(운영자만 시험) | on(모두에게 공개). 만세력 기준값 검증 전까지 admin.",
+  "_doc": "AI 사주 상담 기본값. 운영자 웹(AI 상담 설정)에서 바꾼 값이 있으면 그것이 이긴다(app_settings.ai). mode: off(숨김) | admin(운영자만 시험) | beta(운영자 + 시험 회원 testers 이메일) | on(모두에게 공개). 만세력 기준값 검증 전까지 admin. free_questions: 한 사람 처음 몇 개 질문은 포인트 없이. total_daily_limit: 모든 회원 합쳐 하루 질문 수(비용 안전장치, 0 이면 제한 없음).",
   "mode": "admin",
   "price": 10,
   "daily_limit": 20,
+  "free_questions": 1,
+  "total_daily_limit": 300,
+  "testers": [],
   "suggestions": [
     "올해 제 운의 흐름을 쉽게 풀어 주세요",
     "저에게 잘 맞는 일이나 직업은 어떤 쪽일까요?",

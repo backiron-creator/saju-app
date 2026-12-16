@@ -50,6 +50,12 @@ class Settings(BaseSettings):
     ai_model: str = "claude-opus-5-5"
     ai_timeout_seconds: float = 120.0
 
+    # 간편 로그인. 비워 두면 그 로그인은 "준비 중"으로 막힌다. 따라 하는 법: docs/social-login.md
+    # 카카오: 내 애플리케이션 > 앱 설정 > 앱 키 화면 위쪽의 "앱 ID"(숫자). 다른 앱에서 받은 토큰을 거르는 데 쓴다.
+    kakao_app_id: str = ""
+    # 구글: 앱이 serverClientId 로 쓰는 "웹 애플리케이션" OAuth 클라이언트 ID(쉼표로 여러 개 가능)
+    google_client_ids: str = ""
+
     @field_validator("database_url")
     @classmethod
     def _use_psycopg_driver(cls, v: str) -> str:

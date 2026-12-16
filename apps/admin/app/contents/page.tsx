@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Content, ContentStatus, FortuneRules, Page, PERIOD_LABEL, STATUS_LABEL, fmtTime } from "@/lib/types";
@@ -120,7 +121,7 @@ export default function ContentsPage() {
         </button>
       </div>
       <p className="muted small">
-        초안 → 검수 완료 → 게시 순서로 올립니다. 앱에는 <b>게시 중</b>인 문장만 나가요. 한꺼번에 올리려면 검색한 뒤
+        초안 → 검수 완료 → 게시 순서로 올립니다. 한 장씩 넘기며 읽고 게시하려면 <Link href="/contents/review">문장 검수</Link> 화면을 쓰세요. 앱에는 <b>게시 중</b>인 문장만 나가요. 한꺼번에 올리려면 검색한 뒤
         <b>검색 결과 모두 게시</b>를 누르세요(검수 단계를 건너뜀). 게시 중인 문장을 고치면 새 버전(초안)이
         생기고, 새 버전을 게시할 때까지 기존 문장이 계속 나갑니다.
       </p>

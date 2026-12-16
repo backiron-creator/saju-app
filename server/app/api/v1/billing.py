@@ -33,10 +33,17 @@ def person(p: Profile) -> str:
     return billing.person_scope(p, decrypt_birth(p.birth_enc, p.id))
 
 
-def target(db: Session, item: str, p: Profile, partner: Profile | None = None, year: int | None = None
-           ) -> tuple[str, str]:
+def target(db: Session, item: str, p: Profile, partner: Profile | None = None, year: int | None = None,
+           purpose: str | None = None) -> tuple[str, str]:
     """잠금 범위(scope)와 화면·기록에 쓸 이름(label)."""
     title = billing.config(db)["items"][item]["label"]
+    if item == "taeil":
+        from ...services import taeil
+
+        pr = taeil.rules()["purposes"].get(purpose or "")
+        if pr is None:
+            raise AppError(422, "BAD_PURPOSE", "무엇을 위한 날인지 골라 주세요.")
+        return f"{person(p)}|{purpose}", f"{p.nickname} · {title}({pr['label']})"
     if item in ("newyear", "tojeong"):
         y = year or fortune.today_kst().year
         return f"{person(p)}|{y}", f"{p.nickname} · {y}년 {title}"
@@ -48,15 +55,17 @@ def target(db: Session, item: str, p: Profile, partner: Profile | None = None, y
 
 
 def guard(db: Session, user: User, item: str, p: Profile, partner: Profile | None = None,
-          year: int | None = None) -> None:
+          year: int | None = None, purpose: str | None = None) -> None:
     if not billing.paywall_on(db, user):
         return
-    scope, label = target(db, item, p, partner, year)
+    scope, label = target(db, item, p, partner, year, purpose)
     t = {"profile_id": str(p.id)}
     if partner is not None:
         t["partner_profile_id"] = str(partner.id)
     if item in ("newyear", "tojeong"):
         t["year"] = year or fortune.today_kst().year
+    if purpose is not None:
+        t["purpose"] = purpose
     billing.require(db, user, item, scope, label, t)
 
 
@@ -108,7 +117,7 @@ def unlock(body: UnlockIn, user: User = Depends(current_user), db: Session = Dep
     partner = _own(db, user, body.partner_profile_id) if body.partner_profile_id else None
     if partner is not None and partner.id == p.id:
         raise AppError(422, "SAME_PROFILE", "서로 다른 두 프로필을 골라 주세요.")
-    scope, label = target(db, body.item, p, partner, body.year)
+    scope, label = target(db, body.item, p, partner, body.year, body.purpose)
     row = billing.unlock(db, user, body.item, scope, label)
     return UnlockOut(item=row.item, label=row.label, price=row.price, balance=_total(db, user))
 

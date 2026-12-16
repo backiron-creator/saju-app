@@ -274,6 +274,7 @@ class Fortune {
     this.theme,
     this.months = const [],
     this.lucky,
+    this.rest,
   });
 
   final String period, periodKey, tenGod, disclaimer;
@@ -284,6 +285,7 @@ class Fortune {
   final String? theme; // 신년운세만: 한 해 주제 문장
   final List<FortuneMonth> months; // 신년운세만
   final Lucky? lucky; // 오늘의 운세만
+  final RestPick? rest; // 오늘의 운세만: 오늘의 쉼표(맛집·여행·운동·독서·영화 추천)
 
   FortuneSection? section(String field) {
     for (final s in sections) {
@@ -314,17 +316,65 @@ class Fortune {
                 (m['total'] as num).toInt(), m['grade'] as String, m['text'] as String?))
             .toList(),
         lucky: j['lucky'] == null ? null : Lucky.fromJson(_m(j['lucky'])),
+        rest: j['rest'] == null ? null : RestPick.fromJson(_m(j['rest'])),
       );
 }
 
-/// 오늘의 행운: 오늘 채우면 좋은 오행과 그에 맞는 색·숫자·방향·물건
+/// 오늘의 쉼표: 오늘 기분에 맞춘 추천. 링크 주소는 서버(운영자 웹 설정)가 만든다.
+class RestPick {
+  const RestPick(this.mood, this.title, this.headline, this.rest, this.items, this.sponsoredNote);
+  final String mood, title, headline;
+  final bool rest;
+  final List<RestItem> items;
+  final String? sponsoredNote;
+
+  factory RestPick.fromJson(Map<String, dynamic> j) => RestPick(
+        j['mood'] as String,
+        j['title'] as String,
+        j['headline'] as String,
+        j['rest'] as bool? ?? false,
+        _l(j['items']).map(RestItem.fromJson).toList(),
+        j['sponsored_note'] as String?,
+      );
+}
+
+class RestItem {
+  const RestItem(this.kind, this.title, this.pick, this.why, this.links);
+  final String kind, title, pick, why;
+  final List<RestLink> links;
+
+  factory RestItem.fromJson(Map<String, dynamic> j) => RestItem(
+        j['kind'] as String,
+        j['title'] as String,
+        j['pick'] as String,
+        j['why'] as String,
+        _l(j['links'])
+            .map((l) => RestLink(l['label'] as String, l['url'] as String, l['sponsored'] as bool? ?? false))
+            .toList(),
+      );
+}
+
+class RestLink {
+  const RestLink(this.label, this.url, this.sponsored);
+  final String label, url;
+  final bool sponsored;
+}
+
+/// 오늘의 행운: 오늘 채우면 좋은 오행과 그에 맞는 색·숫자·방향·물건, 한 줄 팁과 행운템 쇼핑 링크
 class Lucky {
-  const Lucky(this.elementKo, this.color, this.number, this.direction, this.item, this.reason);
+  const Lucky(this.elementKo, this.color, this.number, this.direction, this.item, this.reason,
+      {this.tip, this.shop = const []});
   final String elementKo, color, direction, item, reason;
   final int number;
+  final String? tip;
+  final List<RestLink> shop;
 
   factory Lucky.fromJson(Map<String, dynamic> j) => Lucky(j['element_ko'] as String, j['color'] as String,
-      (j['number'] as num).toInt(), j['direction'] as String, j['item'] as String, j['reason'] as String);
+      (j['number'] as num).toInt(), j['direction'] as String, j['item'] as String, j['reason'] as String,
+      tip: j['tip'] as String?,
+      shop: _l(j['shop'] ?? const [])
+          .map((l) => RestLink(l['label'] as String, l['url'] as String, l['sponsored'] as bool? ?? false))
+          .toList());
 }
 
 class Notice {
@@ -783,36 +833,68 @@ class TarotDictEntry {
 
 /// 꿈해몽 검색 결과
 class DreamEntry {
-  const DreamEntry(this.keyword, this.category, this.text);
+  const DreamEntry(this.keyword, this.category, this.text, {this.match = 'direct', this.matched = ''});
   final String keyword, category, text;
+
+  /// 검색일 때: direct(문장 속 낱말로 찾음) | related(함께 보면 좋은 꿈) | text(풀이에 그 말이 나옴)
+  final String match;
+
+  /// direct 는 문장 속 글자(앞산), related 는 함께 보는 꿈(불), text 는 풀이에서 찾은 말
+  final String matched;
 }
 
 class DreamResult {
-  const DreamResult(this.items, this.categories, this.disclaimer);
+  const DreamResult(this.items, this.categories, this.disclaimer, {this.words = const []});
   final List<DreamEntry> items;
   final List<String> categories;
   final String disclaimer;
 
+  /// 검색 문장에서 알아본 꿈(예: 산, 불)
+  final List<String> words;
+
   factory DreamResult.fromJson(Map<String, dynamic> j) => DreamResult(
-        _l(j['items']).map((i) => DreamEntry(i['keyword'] as String, i['category'] as String, i['text'] as String)).toList(),
+        _l(j['items'])
+            .map((i) => DreamEntry(i['keyword'] as String, i['category'] as String, i['text'] as String,
+                match: i['match'] as String? ?? 'direct', matched: i['matched'] as String? ?? ''))
+            .toList(),
         [for (final c in (j['categories'] as List? ?? [])) c as String],
         j['disclaimer'] as String? ?? '',
+        words: [for (final w in (j['words'] as List? ?? [])) w as String],
       );
 }
 
-/// 아침 운세 알림 설정. 서버가 한국 시각 pushHour 시에 보낸다.
+/// 오늘의 운세 알림 설정(오전·오후). 서버가 한국 시각 pushHour 시(오전), afternoonHour 시(오후)에 보낸다.
 class NotificationSettings {
-  const NotificationSettings({required this.morningPush, required this.pushHour});
+  const NotificationSettings(
+      {required this.morningPush, required this.pushHour, this.afternoonPush = false, this.afternoonHour = 15});
   final bool morningPush;
   final int pushHour;
+  final bool afternoonPush;
+  final int afternoonHour;
 
-  factory NotificationSettings.fromJson(Map<String, dynamic> j) =>
-      NotificationSettings(morningPush: j['morning_push'] as bool, pushHour: j['push_hour'] as int);
+  bool get anyOn => morningPush || afternoonPush;
 
-  Map<String, dynamic> toJson() => {'morning_push': morningPush, 'push_hour': pushHour};
+  factory NotificationSettings.fromJson(Map<String, dynamic> j) => NotificationSettings(
+        morningPush: j['morning_push'] as bool,
+        pushHour: j['push_hour'] as int,
+        afternoonPush: j['afternoon_push'] as bool? ?? false,
+        afternoonHour: j['afternoon_hour'] as int? ?? 15,
+      );
 
-  NotificationSettings copyWith({bool? morningPush, int? pushHour}) =>
-      NotificationSettings(morningPush: morningPush ?? this.morningPush, pushHour: pushHour ?? this.pushHour);
+  Map<String, dynamic> toJson() => {
+        'morning_push': morningPush,
+        'push_hour': pushHour,
+        'afternoon_push': afternoonPush,
+        'afternoon_hour': afternoonHour,
+      };
+
+  NotificationSettings copyWith({bool? morningPush, int? pushHour, bool? afternoonPush, int? afternoonHour}) =>
+      NotificationSettings(
+        morningPush: morningPush ?? this.morningPush,
+        pushHour: pushHour ?? this.pushHour,
+        afternoonPush: afternoonPush ?? this.afternoonPush,
+        afternoonHour: afternoonHour ?? this.afternoonHour,
+      );
 }
 
 /// 평생운세: 타고난 성향·분야별 평생 경향, 많거나 없는 오행, 10년 단위 대운 흐름
@@ -866,13 +948,18 @@ class LifetimeDaeun {
 /// 출석하기: 그달 도장 찍은 날, 연속 출석
 class Attendance {
   const Attendance(this.month, this.days, this.today, this.checkedToday, this.streak, this.bestStreak, this.total,
-      this.message);
+      this.message,
+      {this.points = 0, this.ounwan});
   final String month;
   final Set<DateTime> days; // 날짜만(시각 없음)
   final DateTime today;
   final bool checkedToday;
   final int streak, bestStreak, total;
   final String? message;
+  final int points; // 방금 도장으로 받은 포인트
+  final Ounwan? ounwan; // 오운완 이벤트(없거나 active=false 면 예전 출석)
+
+  bool get ounwanOn => ounwan?.active ?? false;
 
   factory Attendance.fromJson(Map<String, dynamic> j) => Attendance(
         j['month'] as String,
@@ -883,5 +970,56 @@ class Attendance {
         (j['best_streak'] as num).toInt(),
         (j['total'] as num).toInt(),
         j['message'] as String?,
+        points: (j['points'] as num?)?.toInt() ?? 0,
+        ounwan: j['ounwan'] == null ? null : Ounwan.fromJson((j['ounwan'] as Map).cast()),
       );
+}
+
+/// 오운완(오늘의 운세 완료) 출석 이벤트: 오늘의 운세를 보면 도장, 연속 보상표, 이달 목표
+class Ounwan {
+  const Ounwan({
+    required this.active,
+    required this.title,
+    this.end,
+    required this.milestones,
+    required this.repeat,
+    this.next,
+    required this.monthDays,
+    required this.monthGoalDays,
+    required this.monthGoalPoints,
+    required this.monthGoalDone,
+    this.todayVia,
+    this.rewards = const [],
+  });
+  final bool active;
+  final String title;
+  final DateTime? end;
+  final List<({int days, int points})> milestones;
+  final bool repeat;
+  final ({int days, int points, int left})? next; // days = 그때의 연속 일수
+  final int monthDays, monthGoalDays, monthGoalPoints;
+  final bool monthGoalDone;
+  final String? todayVia; // fortune | button | null
+  final List<({String label, int points})> rewards;
+
+  int get cycle => milestones.isEmpty ? 0 : milestones.map((m) => m.days).reduce((a, b) => a > b ? a : b);
+
+  factory Ounwan.fromJson(Map<String, dynamic> j) {
+    final n = j['next'] as Map?;
+    int i(Object? v) => (v as num).toInt();
+    return Ounwan(
+      active: j['active'] as bool,
+      title: j['title'] as String,
+      end: j['end'] == null ? null : DateTime.parse(j['end'] as String),
+      milestones: [for (final m in j['milestones'] as List) (days: i(m['days']), points: i(m['points']))],
+      repeat: j['repeat'] as bool? ?? false,
+      next: n == null ? null : (days: i(n['days']), points: i(n['points']), left: i(n['left'])),
+      monthDays: i(j['month_days']),
+      monthGoalDays: i(j['month_goal_days']),
+      monthGoalPoints: i(j['month_goal_points']),
+      monthGoalDone: j['month_goal_done'] as bool? ?? false,
+      todayVia: j['today_via'] as String?,
+      rewards: [for (final r in (j['rewards'] as List?) ?? const []) (label: r['label'] as String, points: i(r['points']))],
+    );
+  }
 }

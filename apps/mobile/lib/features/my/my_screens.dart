@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_update.dart';
 import '../../core/config.dart';
 import '../../core/ganji.dart';
 import '../../core/theme.dart';
@@ -36,6 +37,14 @@ class MyScreen extends ConsumerWidget {
             }),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/my/points'),
+          ),
+          ListTile(
+            key: const Key('my_invite'),
+            leading: const Icon(Icons.card_giftcard_outlined),
+            title: const Text('친구 초대'),
+            subtitle: const Text('친구와 함께 포인트 받기'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/my/invite'),
           ),
           ListTile(
             key: const Key('my_saved'),
@@ -132,16 +141,28 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
         appBar: AppBar(title: const Text('설정')),
         body: ListView(children: [
-          const ListTile(
-            key: Key('app_build'),
-            leading: Icon(Icons.info_outline),
-            title: Text('앱 버전'),
-            subtitle: Text('시험판 #${AppConfig.appBuild}'),
+          ListTile(
+            key: const Key('app_build'),
+            leading: const Icon(Icons.info_outline),
+            title: const Text('앱 버전'),
+            subtitle: const Text('시험판 #${AppConfig.appBuild}'),
+            trailing: selfUpdateEnabled ? const Text('업데이트 확인') : null,
+            onTap: selfUpdateEnabled
+                ? () async {
+                    final info = await checkForUpdate();
+                    if (!context.mounted) return;
+                    if (info != null) {
+                      await showUpdateDialog(context, info);
+                    } else {
+                      showSnack(context, '지금 쓰는 앱이 최신 버전이에요');
+                    }
+                  }
+                : null,
           ),
           ListTile(
             key: const Key('notifications_tile'),
             leading: const Icon(Icons.notifications_none),
-            title: const Text('아침 운세 알림'),
+            title: const Text('오늘의 운세 알림'),
             onTap: () => context.push('/my/notifications'),
           ),
           ListTile(
@@ -170,7 +191,8 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('사업자 정보'),
             onTap: () => context.push('/terms/business'),
           ),
-          ListTile(
+          if (AppConfig.showServerSetting)
+            ListTile(
             leading: const Icon(Icons.dns_outlined),
             title: const Text('서버 주소 (시험용)'),
             subtitle: Text(ref.watch(apiBaseUrlProvider)),
@@ -206,7 +228,7 @@ class SettingsScreen extends ConsumerWidget {
       );
 }
 
-/// 아침 운세 알림 켜기·시각 고르기.
+/// 오늘의 운세 알림(오전·오후) 켜기·시각 고르기.
 class NotificationScreen extends ConsumerStatefulWidget {
   const NotificationScreen({super.key});
 
@@ -216,12 +238,13 @@ class NotificationScreen extends ConsumerStatefulWidget {
 
 class _NotificationScreenState extends ConsumerState<NotificationScreen> {
   static const hours = [5, 6, 7, 8, 9, 10, 11, 12];
+  static const pmHours = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
   bool _busy = false;
 
   Future<void> _save(NotificationSettings next) async {
     setState(() => _busy = true);
     try {
-      if (next.morningPush) {
+      if (next.anyOn) {
         final push = ref.read(pushServiceProvider);
         if (!await push.requestPermission()) {
           if (mounted) showSnack(context, '휴대폰 설정에서 이 앱의 알림을 허용해 주세요.');
@@ -243,7 +266,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
     final available = ref.watch(pushAvailableProvider);
     final settings = ref.watch(notificationSettingsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('아침 운세 알림')),
+      appBar: AppBar(title: const Text('오늘의 운세 알림')),
       body: available.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ErrorView(e, onRetry: () => ref.invalidate(pushAvailableProvider)),
@@ -260,8 +283,8 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
                   children: [
                     SwitchListTile(
                       key: const Key('morning_push_switch'),
-                      title: const Text('매일 아침 오늘의 운세 받기'),
-                      subtitle: const Text('본인 프로필의 오늘 총운을 알려 드려요.'),
+                      title: const Text('오전 알림'),
+                      subtitle: const Text('하루를 여는 한마디와 오늘의 운세를 보내 드려요.'),
                       value: s.morningPush,
                       onChanged: _busy ? null : (v) => _save(s.copyWith(morningPush: v)),
                     ),
@@ -278,9 +301,32 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
                         onChanged: s.morningPush && !_busy ? (h) => _save(s.copyWith(pushHour: h)) : null,
                       ),
                     ),
+                    const Divider(height: 24),
+                    SwitchListTile(
+                      key: const Key('afternoon_push_switch'),
+                      title: const Text('오후 알림'),
+                      subtitle: const Text('오후에 가장 좋은 분야의 운세로 한 번 더 챙겨 드려요.'),
+                      value: s.afternoonPush,
+                      onChanged: _busy ? null : (v) => _save(s.copyWith(afternoonPush: v)),
+                    ),
+                    ListTile(
+                      title: const Text('받을 시각'),
+                      enabled: s.afternoonPush && !_busy,
+                      trailing: DropdownButton<int>(
+                        key: const Key('afternoon_hour'),
+                        value: pmHours.contains(s.afternoonHour) ? s.afternoonHour : null,
+                        hint: Text('${s.afternoonHour}시'),
+                        items: [
+                          for (final h in pmHours)
+                            DropdownMenuItem(value: h, child: Text(h == 12 ? '낮 12시' : '오후 ${h - 12}시')),
+                        ],
+                        onChanged:
+                            s.afternoonPush && !_busy ? (h) => _save(s.copyWith(afternoonHour: h)) : null,
+                      ),
+                    ),
                     const Padding(
                       padding: EdgeInsets.fromLTRB(16, 8, 16, 16),
-                      child: Text('한국 시각 기준이에요. 정한 시각부터 몇 분 안에 와요.', style: TextStyle(color: AppColors.muted)),
+                      child: Text('한국 시각 기준이에요. 정한 시각부터 몇 분 안에 와요. 점수는 알림 맨 아래에 있어요.', style: TextStyle(color: AppColors.muted)),
                     ),
                   ],
                 ),

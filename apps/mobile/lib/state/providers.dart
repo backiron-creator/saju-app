@@ -6,8 +6,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/api.dart';
 import '../core/config.dart';
 import '../core/push.dart';
+import '../core/social_login.dart';
 import '../core/token_store.dart';
 import '../models/ai.dart';
+import '../models/engage.dart';
+import '../models/mbti.dart';
 import '../models/models.dart';
 import '../models/newyear.dart';
 import '../models/reading.dart';
@@ -24,7 +27,11 @@ class ApiBaseUrlController extends Notifier<String> {
   static const _key = 'api_base_url';
 
   @override
-  String build() => ref.read(sharedPrefsProvider).getString(_key) ?? AppConfig.apiBaseUrl;
+  String build() {
+    // 출시용 앱은 서버 주소 화면이 없으니, 예전 시험판에서 저장한 주소가 남아 있어도 쓰지 않는다
+    if (!AppConfig.showServerSetting) return AppConfig.apiBaseUrl;
+    return ref.read(sharedPrefsProvider).getString(_key) ?? AppConfig.apiBaseUrl;
+  }
 
   /// 빈 값이면 기본 주소로 되돌린다. 주소가 바뀌면 이전 서버의 로그인은 지운다.
   Future<void> set(String url) async {
@@ -112,10 +119,30 @@ class AuthController extends Notifier<AuthStatus> {
     unawaited(ref.read(billingControllerProvider).start());
   }
 
+  /// 간편 로그인. 처음인 사람이면 ApiException(code: SIGNUP_REQUIRED)을 던진다 → 화면이 동의를 받아
+  /// [birthDate] 등과 함께 다시 부른다.
+  Future<void> socialLogin(
+    SocialPending p, {
+    DateTime? birthDate,
+    bool terms = false,
+    bool privacy = false,
+    bool marketing = false,
+    bool aiTransfer = false,
+  }) async {
+    await ref.read(apiProvider).socialLogin(p.provider.name, p.token,
+        birthDate: birthDate, terms: terms, privacy: privacy, marketing: marketing, aiTransfer: aiTransfer);
+    ref.read(signOutNoticeProvider.notifier).set(null);
+    _reset();
+    state = AuthStatus.signedIn;
+    unawaited(ref.read(pushControllerProvider).syncDevice());
+    unawaited(ref.read(billingControllerProvider).start());
+  }
+
   /// 서버에 로그아웃 API 가 아직 없어 기기의 토큰만 지운다(가정: 1차는 이것으로 충분).
   Future<void> logout() async {
     await ref.read(pushControllerProvider).forgetDevice(); // 이 휴대폰으로 더는 알림이 오지 않게
     await ref.read(tokenStoreProvider).clear();
+    await ref.read(socialAuthProvider).signOut(); // 다음에 다른 카카오·구글 계정을 고를 수 있게
     markSignedOut();
   }
 
@@ -141,13 +168,16 @@ class AuthController extends Notifier<AuthStatus> {
     ref.invalidate(walletProvider);
     ref.invalidate(catalogProvider);
     ref.invalidate(aiStatusProvider);
+    ref.invalidate(familyProvider);
+    ref.invalidate(diaryProvider);
+    ref.invalidate(wishBoardProvider);
     unawaited(ref.read(billingControllerProvider).stop());
   }
 }
 
 final authProvider = NotifierProvider<AuthController, AuthStatus>(AuthController.new);
 
-// ---- 아침 운세 알림 ----
+// ---- 오늘의 운세 알림(오전·오후) ----
 
 /// 테스트에서는 가짜로 바꿔 끼운다.
 final pushServiceProvider = Provider<PushService>((ref) => FirebasePushService());
@@ -170,10 +200,10 @@ class PushController {
     if (!await push.available()) return;
     final t = await push.token();
     if (t != null) await _register(t);
-    // 앱을 다시 깔면 휴대폰의 알림 허용이 초기화된다. 서버에 아침 알림이 켜져 있으면 다시 허용을 묻는다
+    // 앱을 다시 깔면 휴대폰의 알림 허용이 초기화된다. 서버에 운세 알림(오전·오후)이 켜져 있으면 다시 허용을 묻는다
     // (이미 허용했거나 거절했으면 안드로이드가 창을 띄우지 않는다).
     try {
-      if ((await ref.read(apiProvider).notificationSettings()).morningPush) await push.requestPermission();
+      if ((await ref.read(apiProvider).notificationSettings()).anyOn) await push.requestPermission();
     } catch (_) {}
   }
 
@@ -281,12 +311,35 @@ final newyearProvider = FutureProvider.family<NewYearDeep, ({String profileId, i
 final readingProvider =
     FutureProvider.family<SajuReading, String>((ref, profileId) => ref.read(apiProvider).reading(profileId));
 
+/// MBTI × 사주 × 타로 함께 보기
+final mbtiProvider = FutureProvider.family<MbtiReading, ({String profileId, String? type})>(
+    (ref, q) => ref.read(apiProvider).mbti(q.profileId, q.type));
+
+/// 프로필별로 고른 MBTI(기기 저장). null 이면 아직 안 골랐고, '' 이면 "몰라요"
+String? savedMbti(WidgetRef ref, String profileId) => ref.read(sharedPrefsProvider).getString('mbti_$profileId');
+
+Future<void> saveMbti(WidgetRef ref, String profileId, String type) =>
+    ref.read(sharedPrefsProvider).setString('mbti_$profileId', type);
+
 final lifetimeProvider =
     FutureProvider.family<Lifetime, String>((ref, profileId) => ref.read(apiProvider).lifetime(profileId));
 
 /// 출석 현황. month 가 null 이면 이번 달.
 final attendanceProvider =
     FutureProvider.family<Attendance, String?>((ref, month) => ref.read(apiProvider).attendance(month: month));
+
+/// 오운완: 오늘의 운세를 다 불러오면 운세 화면이 이것을 본다(키 = 한국 날짜 yyyy-MM-dd, 날마다 한 번).
+/// 이벤트가 켜져 있고 아직 도장이 없으면 via=fortune 으로 찍고, 이미 있으면 현황만. 이벤트가 꺼져 있으면 null.
+final ounwanStampProvider = FutureProvider.family<Attendance?, String>((ref, day) async {
+  final api = ref.read(apiProvider);
+  final now = await api.attendance();
+  if (!now.ounwanOn) return null;
+  if (now.checkedToday) return now;
+  final r = await api.checkIn(fromFortune: true);
+  ref.invalidate(attendanceProvider);
+  ref.invalidate(walletProvider);
+  return r;
+});
 
 typedef TojeongQuery = ({String profileId, int year});
 
@@ -357,3 +410,22 @@ final aiStatusProvider = FutureProvider<AiStatus>((ref) => ref.read(apiProvider)
 /// 이 프로필로 나눈 AI 상담 대화 목록
 final aiChatsProvider =
     FutureProvider.family<List<AiChatBrief>, String>((ref, profileId) => ref.read(apiProvider).aiChats(profileId: profileId));
+
+// ---- 앱 활성화 ----
+
+final familyProvider = FutureProvider<FamilyToday>((ref) {
+  ref.watch(profilesProvider.select((p) => p.value?.length)); // 사람을 더하거나 지우면 다시
+  return ref.read(apiProvider).familyToday();
+});
+
+/// 운세 일기: (프로필, 달 'yyyy-MM' 또는 null=이번 달)
+final diaryProvider = FutureProvider.family<Diary, ({String profileId, String? month})>(
+    (ref, q) => ref.read(apiProvider).diary(q.profileId, q.month));
+
+final taeilProvider = FutureProvider.family<Taeil, ({String profileId, String purpose})>(
+    (ref, q) => ref.read(apiProvider).taeil(q.profileId, q.purpose));
+
+final zodiacWeeklyProvider = FutureProvider.family<ZodiacWeekly, DateTime>(
+    (ref, d) => ref.read(apiProvider).zodiacWeekly(d));
+
+final wishBoardProvider = FutureProvider<WishBoard>((ref) => ref.read(apiProvider).wishBoard());

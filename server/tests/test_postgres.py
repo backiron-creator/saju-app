@@ -91,6 +91,18 @@ def test_api_flow_on_postgres(pg):
         iq = client.post("/api/v1/inquiries", headers=h, json={"category": "기타", "title": "t", "body": "b"})
         assert iq.status_code == 201, iq.text
         assert client.get("/api/v1/notices").status_code == 200
+        # 0014: 운세 일기(프로필·날짜 하나), 소원(포인트 부적)
+        pid = p.json()["id"]
+        today = client.get(f"/api/v1/profiles/{pid}/diary", headers=h).json()["today"]
+        for hit in ("yes", "some"):
+            d = client.put(f"/api/v1/profiles/{pid}/diary/{today}", headers=h, json={"hit": hit, "memo": "메모"})
+            assert d.status_code == 200, d.text
+        assert client.get(f"/api/v1/profiles/{pid}/diary", headers=h).json()["stats"]["count"] == 1
+        assert client.get("/api/v1/family/today", headers=h).json()["members"][0]["nickname"] == "나"
+        w = client.post("/api/v1/wishes", headers=h, json={"category": "money", "text": "부자", "design": "wealth",
+                                                           "color": "gold"})
+        assert w.status_code == 200 and w.json()["points"] == 5, w.text
+        assert client.get("/api/v1/wishes/board", headers=h).json()["today_count"] == 1
         with eng.begin() as conn:  # 운영자 회원 조회·현황(citext LIKE, 시간대 있는 날짜)
             conn.execute(text("UPDATE users SET role='admin' WHERE email='pg@example.com'"))
         users = client.get("/api/v1/admin/users?q=PG@", headers=h).json()

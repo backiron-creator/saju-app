@@ -171,7 +171,16 @@ export type BillingSummary = {
 export type BillingSettings = {
   products: { id: string; points: number; price_krw: number; label: string; badge?: string }[];
   items: Record<string, { label: string; price: number; per: string }>;
-  bonus: { welcome: number; attendance: number; streak_every: number; streak_bonus: number };
+  bonus: {
+    welcome: number;
+    attendance: number;
+    streak_every: number;
+    streak_bonus: number;
+    invite_inviter: number;
+    invite_invitee: number;
+    invite_monthly_cap: number;
+    invite_days: number;
+  };
   paywall: "off" | "admin" | "on";
 };
 
@@ -199,12 +208,16 @@ export const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 
 // ---------- AI 사주 상담 ----------
 
-export type AiMode = "off" | "admin" | "on";
+export type AiMode = "off" | "admin" | "beta" | "on";
 
 export interface AiSettings {
   mode: AiMode;
   price: number;
   daily_limit: number;
+  free_questions: number;
+  total_daily_limit: number;
+  testers: string[];
+  total_today: number;
   ready: boolean;
   model: string;
 }
@@ -223,3 +236,22 @@ export interface AiUsage extends AiSettings {
   days: AiUsageDay[];
   total: { questions: number; points: number; cost_usd: number; chats: number };
 }
+
+export type OunwanMilestone = { days: number; points: number };
+export type OunwanSettings = {
+  enabled: boolean;
+  title: string;
+  start: string | null;
+  end: string | null;
+  milestones: OunwanMilestone[];
+  repeat: boolean;
+  month_goal_days: number;
+  month_goal_points: number;
+};
+export type OunwanAdmin = {
+  settings: OunwanSettings;
+  active: boolean;
+  today: string;
+  daily: { date: string; total: number; fortune: number }[];
+  month_points: Record<string, { points: number; count: number }>;
+};

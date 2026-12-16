@@ -1,0 +1,65 @@
+{
+ "date": "2026-12-16",
+ "members": [
+  {
+   "profile_id": "559ea0b6-bfc6-4e1d-9dad-dee6cc8a5b1f",
+   "nickname": "엄마",
+   "relation": "family",
+   "relation_ko": "가족",
+   "total": 89,
+   "grade": "상",
+   "line": null,
+   "best_field": {
+    "field": "career",
+    "label": "직장·사업",
+    "score": 96
+   },
+   "lucky_color": "금색",
+   "lucky_item": "동전",
+   "ganzhi": "갑자",
+   "rank": 1
+  },
+  {
+   "profile_id": "2bc01b07-6b08-4ce6-8106-a09f8e9ed030",
+   "nickname": "달님",
+   "relation": "self",
+   "relation_ko": "나",
+   "total": 85,
+   "grade": "중",
+   "line": null,
+   "best_field": {
+    "field": "wealth",
+    "label": "재물",
+    "score": 93
+   },
+   "lucky_color": "초록",
+   "lucky_item": "허브차",
+   "ganzhi": "갑자",
+   "rank": 2
+  },
+  {
+   "profile_id": "77812f8d-30ca-4aa1-9244-dc8c6d80c5ff",
+   "nickname": "민수",
+   "relation": "friend",
+   "relation_ko": "친구",
+   "total": 74,
+   "grade": "중",
+   "line": null,
+   "best_field": {
+    "field": "health",
+    "label": "건강",
+    "score": 78
+   },
+   "lucky_color": "은색",
+   "lucky_item": "은 반지",
+   "ganzhi": "갑자",
+   "rank": 3
+  }
+ ],
+ "headline": "오늘은 엄마님 운이 가장 좋아요. 직장·사업운이 특히 밝은 날이니 좋은 소식을 함께 나눠 보세요.",
+ "cheer": null,
+ "can_add": true,
+ "share_text": "[갓생사주] 12월 16일 우리 운세\n1. 엄마 89점 · 행운색 금색\n2. 달님 85점 · 행운색 초록\n3. 민수 74점 · 행운색 은색\n오늘은 엄마님 운이 가장 좋아요.",
+ "notice": "등록한 사람마다 오늘의 운세와 같은 규칙으로 본 점수예요. 서로 응원하는 재미로 봐 주세요.",
+ "disclaimer": "운세는 참고용이며 전문 상담을 대신하지 않습니다."
+}

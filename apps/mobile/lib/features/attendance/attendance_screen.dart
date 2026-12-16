@@ -1,12 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
+import 'ounwan_widgets.dart';
 
 /// 출석하기: 하루 한 번 도장을 찍고, 달력에서 찍은 날과 연속 출석을 본다.
+/// 오운완 이벤트가 켜져 있으면 버튼 대신 오늘의 운세를 보러 가서 도장을 받고, 연속 보상표·이달 목표를 보여 준다.
 class AttendanceScreen extends ConsumerStatefulWidget {
   const AttendanceScreen({super.key});
 
@@ -40,18 +43,36 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(attendanceProvider(_month));
+    final on = async.value?.ounwanOn ?? false;
     return Scaffold(
-      appBar: AppBar(title: const Text('출석하기')),
+      appBar: AppBar(title: Text(on ? async.value!.ounwan!.title : '출석하기')),
       body: switch (async) {
         AsyncData(:final value) => ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: [
             _Summary(a: value),
             const SizedBox(height: 12),
-            FilledButton.icon(
-              key: const Key('check_in'),
-              onPressed: value.checkedToday || _busy ? null : _checkIn,
-              icon: Icon(value.checkedToday ? Icons.check_circle : Icons.approval),
-              label: Text(value.checkedToday ? '오늘 출석 완료' : '오늘 출석 도장 찍기'),
-            ),
+            if (on)
+              FilledButton.icon(
+                key: const Key('check_in'),
+                onPressed: value.checkedToday ? null : () => context.go('/fortune'),
+                icon: Icon(value.checkedToday ? Icons.check_circle : Icons.wb_sunny_outlined),
+                label: Text(value.checkedToday ? '오늘 오운완 완료' : '오늘의 운세 보고 도장 받기'),
+              )
+            else
+              FilledButton.icon(
+                key: const Key('check_in'),
+                onPressed: value.checkedToday || _busy ? null : _checkIn,
+                icon: Icon(value.checkedToday ? Icons.check_circle : Icons.approval),
+                label: Text(value.checkedToday ? '오늘 출석 완료' : '오늘 출석 도장 찍기'),
+              ),
+            if (on) ...[
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Text('오운완 = 오늘의 운세 완료. 오늘의 운세를 보면 도장이 저절로 찍혀요.',
+                    textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+              ),
+              const SizedBox(height: 14),
+              OunwanRoadmap(a: value),
+            ],
             const SizedBox(height: 16),
             Row(children: [
               IconButton(

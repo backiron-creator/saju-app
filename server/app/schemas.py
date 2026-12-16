@@ -24,6 +24,14 @@ class SignupIn(BaseModel):
     consents: Consents
 
 
+class SocialIn(BaseModel):
+    """간편 로그인. 처음이면 birth_date·consents 없이 보내 SIGNUP_REQUIRED 를 받고, 동의를 받아 다시 보낸다."""
+    provider: Literal["kakao", "google"]
+    token: str = Field(min_length=10, max_length=8192)  # 카카오 access token, 구글 ID token
+    birth_date: date | None = None  # 처음 가입할 때만. 만 14세 확인용, 저장하지 않는다
+    consents: Consents | None = None
+
+
 class LoginIn(BaseModel):
     email: EmailStr
     password: str = Field(max_length=128)
@@ -128,8 +136,11 @@ class FortuneOut(BaseModel):
     # 연간(신년운세)만: 한 해 주제 문장, 1~12월 {month, ganzhi, ten_god, total, grade, relations, content_key, text}
     theme: str | None = None
     months: list[dict] | None = None
-    # 오늘의 운세만: 행운의 색·숫자·방향·물건 {element, element_ko, color, number, direction, item, reason}
+    # 오늘의 운세만: 행운의 색·숫자·방향·물건 {element, element_ko, color, number, direction, item, reason, tip,
+    #   shop: [{kind, label, url, sponsored}] 행운템 쇼핑 링크(운영자 웹 추천·제휴 링크의 shop)}
     lucky: dict | None = None
+    # 오늘의 운세만: 오늘의 쉼표(기분에 맞춘 맛집·여행·항공권·운동·독서·영화 추천과 링크). services/recommend.py
+    rest: dict | None = None
 
 
 class LifetimeOut(BaseModel):
@@ -186,9 +197,10 @@ class NewYearOut(BaseModel):
 
 
 class DreamOut(BaseModel):
-    items: list[dict]  # {keyword, category, text}
+    items: list[dict]  # {keyword, category, text, (검색이면) match: direct|related|text, matched: 알아본 말}
     categories: list[str]
     disclaimer: str
+    words: list[str] = []  # 검색 문장에서 알아본 낱말(예: 산, 불)
 
 
 class TarotOut(BaseModel):
@@ -229,6 +241,29 @@ class ZodiacOut(BaseModel):
     moon_sign: str  # 오늘 낮 12시 달이 있는 별자리
     tti: list[dict]  # 12띠 {branch, animal, grade, relations, content_key, text}
     stars: list[dict]  # 12별자리 {sign, name, from, grade, content_key, text}
+    notice: str
+    disclaimer: str
+
+
+class MbtiOut(BaseModel):
+    profile_id: uuid.UUID
+    date: str
+    mbti: str | None  # 고른 MBTI. 없으면 사주로 본 MBTI 로 풀이
+    type: str
+    nickname: str
+    type_key: str
+    type_text: str | None
+    saju_type: str
+    saju_nickname: str
+    matches: int | None  # 사주로 본 MBTI 와 같은 축 수(MBTI 를 안 골랐으면 null)
+    axes: list[dict]  # {axis,label,saju_letter,saju_pct,my_letter,same,key,text,...}
+    temperament: str  # NT·NF·SJ·SP
+    day_master: dict  # {stem, element_ko, key, text}
+    yong_element_ko: str
+    tarot: dict  # 오늘의 카드 + {element_ko, relation good|mid|care, text, advice}
+    score: int
+    summary_key: str
+    summary: str | None
     notice: str
     disclaimer: str
 
@@ -518,7 +553,47 @@ class DeviceIn(BaseModel):
 
 class NotificationSettings(BaseModel):
     morning_push: bool
-    push_hour: int = Field(ge=0, le=23)
+    push_hour: int = Field(ge=0, le=23)  # 오전 알림 시각
+    # 오후 알림. 예전 앱은 이 두 값을 안 보내므로 None 이면 바꾸지 않는다.
+    afternoon_push: bool | None = None
+    afternoon_hour: int | None = Field(default=None, ge=12, le=23)
+
+
+class AttendanceIn(BaseModel):
+    via: Literal["fortune", "button"] = "button"  # fortune: 오늘의 운세를 보고 찍힘(오운완)
+
+
+class OunwanMilestone(BaseModel):
+    days: int
+    points: int
+
+
+class OunwanNext(BaseModel):
+    days: int  # 그때의 연속 일수
+    points: int
+    left: int  # 앞으로 며칠 더
+
+
+class OunwanReward(BaseModel):
+    label: str
+    points: int
+
+
+class OunwanOut(BaseModel):
+    """오운완(오늘의 운세 완료) 이벤트 현황. active=False 면 앱은 예전 출석 화면처럼 보여 준다."""
+    active: bool
+    title: str
+    start: date | None = None
+    end: date | None = None
+    milestones: list[OunwanMilestone]
+    repeat: bool
+    next: OunwanNext | None = None
+    month_days: int  # 이번 달 도장 수
+    month_goal_days: int
+    month_goal_points: int
+    month_goal_done: bool
+    today_via: str | None = None  # 오늘 도장: fortune | button | None
+    rewards: list[OunwanReward] = []  # 방금 찍은 도장으로 받은 보상(하루 출석 포인트 포함)
 
 
 class AttendanceOut(BaseModel):
@@ -531,6 +606,7 @@ class AttendanceOut(BaseModel):
     total: int
     message: str | None = None  # 방금 도장을 찍었을 때 한마디
     points: int = 0  # 이번에 받은 출석 포인트
+    ounwan: OunwanOut | None = None
 
 
 # ---------- 유료화(포인트) ----------
@@ -583,10 +659,11 @@ class WalletOut(BaseModel):
 
 
 class UnlockIn(BaseModel):
-    item: Literal["newyear", "tojeong", "reading", "lifetime", "compat", "tarot_deep"]
+    item: Literal["newyear", "tojeong", "reading", "lifetime", "compat", "taeil", "tarot_deep"]
     profile_id: uuid.UUID | None = None  # tarot_deep(켈틱 크로스, 하루 단위)만 없어도 됨
     partner_profile_id: uuid.UUID | None = None
     year: int | None = Field(default=None, ge=1901, le=2099)
+    purpose: str | None = Field(default=None, max_length=20)  # 택일(taeil)만: move | contract | ...
 
 
 class UnlockOut(BaseModel):
@@ -659,8 +736,10 @@ class AdminWallet(BaseModel):
 class AiStatusOut(BaseModel):
     available: bool  # 이 계정에 상담 메뉴를 보여 줄지(공개 범위)
     ready: bool  # 서버에 AI 키가 있어 실제로 답할 수 있는지
-    mode: str  # off | admin | on
+    mode: str  # off | admin | beta | on
+    testing: bool  # 아직 모두에게 공개 전(운영자·시험 회원만)
     price: int  # 질문 하나에 드는 포인트
+    free_left: int  # 포인트 없이 물을 수 있는 남은 질문 수(첫 질문 무료)
     daily_limit: int
     used_today: int
     consent: bool  # 개인정보 국외 이전(AI 상담) 동의 여부
@@ -689,6 +768,7 @@ class AiAskOut(BaseModel):
     answer: AiMessageOut
     balance: int
     used_today: int
+    free_left: int = 0
 
 
 class AiChatBrief(BaseModel):
@@ -704,6 +784,9 @@ class AiChatOut(AiChatBrief):
 
 
 class AiSettingsIn(BaseModel):
-    mode: Literal["off", "admin", "on"] | None = None
+    mode: Literal["off", "admin", "beta", "on"] | None = None
     price: int | None = Field(default=None, ge=0, le=10000)
     daily_limit: int | None = Field(default=None, ge=0, le=1000)
+    free_questions: int | None = Field(default=None, ge=0, le=100)
+    total_daily_limit: int | None = Field(default=None, ge=0, le=100000)
+    testers: list[str] | None = None
