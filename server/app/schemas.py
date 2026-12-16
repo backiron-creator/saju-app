@@ -138,6 +138,8 @@ class FortuneOut(BaseModel):
     months: list[dict] | None = None
     # 오늘의 운세만: 행운의 색·숫자·방향·물건 {element, element_ko, color, number, direction, item, reason}
     lucky: dict | None = None
+    # 오늘의 운세만: 오늘의 쉼표(기분에 맞춘 맛집·여행·항공권·운동·독서·영화 추천과 링크). services/recommend.py
+    rest: dict | None = None
 
 
 class LifetimeOut(BaseModel):

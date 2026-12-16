@@ -13,6 +13,7 @@ import '../saju/saju_screens.dart' show NoProfile;
 import '../share/share_card.dart';
 import 'newyear_view.dart';
 import 'period_math.dart';
+import 'rest_card.dart';
 
 /// 운세 탭: 위쪽 기간 탭(오늘·주간·월간·신년), 날짜 이동, 같은 카드 구조 재사용
 class FortuneScreen extends ConsumerStatefulWidget {
@@ -171,6 +172,7 @@ class FortuneView extends StatelessWidget {
         const SectionTitle('달별 흐름'),
         _MonthList(months: f.months),
       ],
+      if (f.rest != null) ...[const SizedBox(height: 12), RestCard(r: f.rest!)],
       const SizedBox(height: 6),
       DisclaimerBanner(text: f.disclaimer),
     ]);
