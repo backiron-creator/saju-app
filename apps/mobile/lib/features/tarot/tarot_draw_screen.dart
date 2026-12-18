@@ -17,8 +17,9 @@ enum _Stage { ask, shuffling, picking, drawing, result }
 
 /// 뽑기: 질문 적기 → 카드 섞기 → 펼친 카드에서 직접 고르기 → 한 장씩 뒤집으며 풀이 → 전체 흐름·점수
 class TarotDrawScreen extends ConsumerStatefulWidget {
-  const TarotDrawScreen({super.key, required this.spread, required this.topic});
+  const TarotDrawScreen({super.key, required this.spread, required this.topic, this.theme});
   final String spread, topic;
+  final String? theme; // 2027 주제별 타로 코드: 주면 질문·주제·뽑는 장수는 주제 것으로
 
   @override
   ConsumerState<TarotDrawScreen> createState() => _TarotDrawScreenState();
@@ -44,7 +45,13 @@ class _TarotDrawScreenState extends ConsumerState<TarotDrawScreen> with SingleTi
   LockInfo? _lock;
   bool _checkingLock = false;
 
+  TarotTheme? get _theme => widget.theme == null
+      ? null
+      : ref.read(tarotThemesProvider).value?.where((t) => t.code == widget.theme).firstOrNull;
+
   TarotSpread get _spread {
+    final th = _theme;
+    if (th != null) return th.asSpread;
     final list = ref.read(tarotSpreadsProvider).value?.spreads ?? TarotSpread.defaults;
     return list.firstWhere((s) => s.code == widget.spread, orElse: () => TarotSpread.defaults.first);
   }
@@ -114,7 +121,7 @@ class _TarotDrawScreenState extends ConsumerState<TarotDrawScreen> with SingleTi
     try {
       final r = await ref
           .read(apiProvider)
-          .tarotDraw(spread: widget.spread, topic: _topic, question: _questionText);
+          .tarotDraw(spread: widget.spread, topic: _topic, question: _questionText, theme: widget.theme);
       ref.read(tarotHistoryProvider.notifier).add(r);
       if (!mounted) return;
       setState(() {
@@ -178,6 +185,30 @@ class _TarotDrawScreenState extends ConsumerState<TarotDrawScreen> with SingleTi
 
   List<Widget> _ask(TarotSpread spread) {
     final topics = ref.read(tarotSpreadsProvider).value?.topics ?? tarotTopics;
+    final th = _theme;
+    if (th != null) {
+      return [
+        SoftCard(
+          key: const Key('tarot_theme_head'),
+          gradient: AppColors.heroGradient,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(th.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, height: 1.4)),
+            const SizedBox(height: 6),
+            Text('${th.spreadLabel} · ${th.tags.join(' ')}', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+          ]),
+        ),
+        const SizedBox(height: 16),
+        const Text('새해의 나를 떠올리며 천천히 카드를 섞어 주세요.',
+            textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          key: const Key('tarot_shuffle'),
+          onPressed: _startShuffle,
+          icon: const Icon(Icons.shuffle_rounded),
+          label: const Text('카드 섞기'),
+        ),
+      ];
+    }
     return [
       SoftCard(
         gradient: AppColors.heroGradient,

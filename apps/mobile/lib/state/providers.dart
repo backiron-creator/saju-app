@@ -371,6 +371,8 @@ final tojeongProvider = FutureProvider.family<Tojeong, TojeongQuery>(
 final zodiacProvider = FutureProvider.family<Zodiac, DateTime>((ref, d) => ref.read(apiProvider).zodiac(d));
 
 final tarotTodayProvider = FutureProvider<TarotResult>((ref) => ref.read(apiProvider).tarotToday());
+final tarotMonthProvider = FutureProvider<TarotResult>((ref) => ref.read(apiProvider).tarotMonth());
+final tarotThemesProvider = FutureProvider<List<TarotTheme>>((ref) => ref.read(apiProvider).tarotThemes());
 
 /// 뽑기 종류(켈틱 크로스 가격·오늘 열었는지). 예전 서버라 못 받으면 기본 목록.
 final tarotSpreadsProvider = FutureProvider<TarotSpreads>((ref) async {

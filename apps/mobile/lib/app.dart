@@ -113,9 +113,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, st) => TarotDrawScreen(
           spread: st.uri.queryParameters['spread'] ?? 'three',
           topic: st.uri.queryParameters['topic'] ?? 'general',
+          theme: st.uri.queryParameters['theme'],
         ),
       ),
       GoRoute(path: '/tarot/cards', builder: (_, _) => const TarotDictionaryScreen()),
+      GoRoute(path: '/tarot/month', builder: (_, _) => const TarotMonthScreen()),
       GoRoute(path: '/tarot/history', builder: (_, _) => const TarotHistoryScreen()),
       GoRoute(
         path: '/zodiac',

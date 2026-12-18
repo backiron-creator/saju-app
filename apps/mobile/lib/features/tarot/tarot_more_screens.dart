@@ -184,3 +184,31 @@ class _HistoryDetail extends StatelessWidget {
         ]),
       );
 }
+
+/// 이달의 타로: 이달 초·중순·말 세 장(한 달 동안 같음)
+class TarotMonthScreen extends ConsumerStatefulWidget {
+  const TarotMonthScreen({super.key});
+  @override
+  ConsumerState<TarotMonthScreen> createState() => _TarotMonthScreenState();
+}
+
+class _TarotMonthScreenState extends ConsumerState<TarotMonthScreen> {
+  final _opened = <int>{};
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text('${DateTime.now().month}월의 타로')),
+        body: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: [
+          switch (ref.watch(tarotMonthProvider)) {
+            AsyncData(:final value) => TarotResultView(
+                result: value,
+                opened: _opened,
+                onOpen: (i) => setState(() => _opened.add(i)),
+                onOpenAll: () => setState(() => _opened.addAll(List.generate(value.cards.length, (i) => i))),
+              ),
+            AsyncError(:final error) => ErrorView(error, onRetry: () => ref.invalidate(tarotMonthProvider)),
+            _ => const Loading(),
+          },
+        ]),
+      );
+}

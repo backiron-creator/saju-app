@@ -71,6 +71,44 @@ SPREADS: dict[str, dict] = {
     },
 }
 
+# 목록에는 안 보이고 이달의 타로·주제 타로가 쓰는 스프레드
+SPREADS["month"] = {
+    "label": "이달의 타로 · 세 장", "short": "이달의 타로", "hidden": True,
+    "desc": "이번 달 초·중순·말의 흐름을 한 장씩 봐요.",
+    "positions": [("early", "이달 초", "달이 시작될 무렵의 분위기와 먼저 챙길 일이에요."),
+                  ("mid", "이달 중순", "한가운데에서 만나게 될 흐름이에요."),
+                  ("late", "이달 말", "달을 마무리하며 거두게 될 것이에요.")],
+}
+SPREADS["seasons"] = {
+    "label": "사계절 · 네 장", "short": "사계절", "hidden": True,
+    "desc": "한 해를 봄·여름·가을·겨울로 나눠 한 장씩 봐요.",
+    "positions": [("spring", "봄(1~3월)", "한 해를 여는 때의 흐름이에요."),
+                  ("summer", "여름(4~6월)", "힘이 붙고 바빠지는 때의 흐름이에요."),
+                  ("autumn", "가을(7~9월)", "거두고 정리하는 때의 흐름이에요."),
+                  ("winter", "겨울(10~12월)", "한 해를 마무리하며 다음을 준비하는 때예요.")],
+}
+
+# 2027 주제별 타로: 2026-12-18 점신 '테마별 타로' 범위를 참고해 주제와 문구를 새로 정함.
+THEMES = [
+    {"code": "y2027_year", "title": "2027년, 내 한 해는 어떻게 흘러갈까?", "tags": ["#한해흐름", "#사계절"],
+     "spread": "seasons", "topic": "general"},
+    {"code": "y2027_new_love", "title": "2027년, 새 인연은 언제쯤 다가올까? (혼자일 때)", "tags": ["#새인연", "#설렘"],
+     "spread": "three", "topic": "love"},
+    {"code": "y2027_couple", "title": "2027년, 우리 둘의 사랑은 어떻게 자랄까? (함께일 때)", "tags": ["#커플", "#관계"],
+     "spread": "three", "topic": "love"},
+    {"code": "y2027_money", "title": "2027년, 돈이 모이는 길은 어디에 있을까?", "tags": ["#재물", "#기회"],
+     "spread": "three", "topic": "money"},
+    {"code": "y2027_work", "title": "2027년, 일과 공부에서 한 단계 올라설까?", "tags": ["#직장", "#합격"],
+     "spread": "three", "topic": "work"},
+    {"code": "y2027_move", "title": "2027년, 이직·이사 같은 큰 변화를 해도 될까?", "tags": ["#변화", "#결정"],
+     "spread": "yesno", "topic": "work"},
+    {"code": "y2027_care", "title": "2027년, 내 몸과 마음이 보내는 신호는?", "tags": ["#건강", "#쉼"],
+     "spread": "three", "topic": "general"},
+    {"code": "y2027_wish", "title": "2027년, 꼭 이루고 싶은 소원 하나 이뤄질까?", "tags": ["#소원", "#응원"],
+     "spread": "yesno", "topic": "general"},
+]
+THEME_BY_CODE = {t["code"]: t for t in THEMES}
+
 
 @lru_cache
 def _meta() -> dict:
@@ -129,6 +167,12 @@ def draw(spread: str = "three", topic: str = "general", rng: random.Random | Non
         out.append(card | {"position": code, "position_label": label, "position_desc": desc,
                            "topic_key": topic_key(c["code"], card["reversed"], topic)})
     return out
+
+
+def monthly(user_id: str, month: str) -> list[dict]:
+    """이달의 타로: 사용자·달로 정해지는 세 장(한 달 동안 다시 열어도 같음)."""
+    rng = random.Random(hashlib.sha256(f"tarot|month|{user_id}|{month}".encode()).digest())
+    return draw("month", "general", rng)
 
 
 def draw_three(rng: random.Random | None = None) -> list[dict]:

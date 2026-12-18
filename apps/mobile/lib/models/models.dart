@@ -853,6 +853,26 @@ class TarotSpreads {
       );
 }
 
+/// 2027 주제별 타로 한 가지
+class TarotTheme {
+  const TarotTheme(this.code, this.title, this.tags, this.spread, this.topic, this.count, this.spreadLabel);
+  final String code, title, spread, topic, spreadLabel;
+  final List<String> tags;
+  final int count;
+
+  factory TarotTheme.fromJson(Map<String, dynamic> j) => TarotTheme(
+        j['code'] as String,
+        j['title'] as String,
+        _sl(j['tags']),
+        j['spread'] as String,
+        j['topic'] as String,
+        (j['count'] as num).toInt(),
+        j['spread_label'] as String,
+      );
+
+  TarotSpread get asSpread => TarotSpread(spread, title, '2027 타로', spreadLabel, count, const []);
+}
+
 const tarotTopics = [('general', '종합'), ('love', '연애'), ('money', '재물'), ('work', '직장·학업')];
 
 /// 카드 사전 한 장
