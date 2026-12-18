@@ -73,6 +73,23 @@ class _CompatScreenState extends ConsumerState<CompatScreen> {
         await ref.read(compatListProvider.future);
       },
       child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: [
+        SoftCard(
+          key: const Key('compat_simple'),
+          onTap: () => context.push('/simple-compat'),
+          child: const Row(children: [
+            Icon(Icons.favorite_border, color: AppColors.accent),
+            SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('가볍게 보는 궁합', style: TextStyle(fontWeight: FontWeight.w800)),
+                SizedBox(height: 2),
+                Text('띠·별자리·혈액형만 골라 바로 보기', style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+              ]),
+            ),
+            Icon(Icons.chevron_right, color: AppColors.muted),
+          ]),
+        ),
+        const SizedBox(height: 14),
         const _Label('나'),
         Wrap(spacing: 8, runSpacing: 4, children: [
           for (final p in list)

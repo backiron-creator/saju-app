@@ -200,6 +200,13 @@ class FakeApi extends Api {
   }
 
   @override
+  Future<Map<String, dynamic>> simpleCompat(String kind, int a, int b) async {
+    calls.add('simple:$kind:$a:$b');
+    return {'kind': kind, 'a': a, 'b': b, 'label': '쥐띠 · 용띠', 'category': '삼합', 'score': 96, 'grade': '상',
+      'text': '같은 목표를 향해 손발이 척척 맞는 짝이에요.', 'notice': '재미용 궁합이에요.'};
+  }
+
+  @override
   Future<Destiny> destiny(String profileId) async {
     calls.add('destiny');
     return Destiny.fromJson(fixture('destiny'));

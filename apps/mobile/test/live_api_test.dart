@@ -47,7 +47,7 @@ void main() {
 
     for (final period in Period.values) {
       final f = await api.fortune(p.id, period, DateTime(2026, 12, 4));
-      expect(f.sections, hasLength(5));
+      expect(f.sections, hasLength(6));
     }
 
     // access 토큰을 망가뜨려도 refresh 로 이어진다

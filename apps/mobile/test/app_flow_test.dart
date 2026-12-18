@@ -318,6 +318,39 @@ void main() {
     expect(find.textContaining('현재 · '), findsNothing);
   });
 
+  testWidgets('홈 돋보기 → 전체 메뉴 → "이사" 찾기 → 좋은 날 고르기', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('home_menu')));
+    await tester.pumpAndSettle();
+    expect(find.text('전체 메뉴'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('menu_search')), '이사');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('menu_좋은 날 고르기')), findsOneWidget);
+    expect(find.byKey(const Key('menu_타로')), findsNothing);
+    await tester.enterText(find.byKey(const Key('menu_search')), '혈액형');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('menu_가볍게 보는 궁합')));
+    await tester.pumpAndSettle();
+    expect(find.text('가볍게 보는 궁합'), findsOneWidget);
+  });
+
+  testWidgets('궁합 탭 → 가볍게 보는 궁합 → 띠 골라 보기, 별자리로 바꾸기', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.tap(find.text('궁합').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('compat_simple')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sc_run')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('simple:tti:0:4'));
+    expect(find.text('96'), findsOneWidget);
+    expect(find.text('같은 목표를 향해 손발이 척척 맞는 짝이에요.'), findsOneWidget);
+    await tester.tap(find.text('별자리'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('sc_result')), findsNothing);
+    expect(find.text('별자리 궁합 보기'), findsOneWidget);
+  });
+
   testWidgets('홈 타고난 운명 → 계절·탄생석·전생·복·살풀이·행운의 숫자', (tester) async {
     final api = await pumpApp(tester);
     await tester.dragUntilVisible(find.byKey(const Key('home_destiny')), find.byType(ListView).first, const Offset(0, -200));

@@ -243,6 +243,9 @@ class Api {
   Future<SajuReading> reading(String profileId) async =>
       SajuReading.fromJson(((await _call('GET', '/profiles/$profileId/saju/reading')) as Map).cast());
 
+  Future<Map<String, dynamic>> simpleCompat(String kind, int a, int b) async =>
+      ((await _call('GET', '/simple-compat', auth: false, query: {'kind': kind, 'a': '$a', 'b': '$b'})) as Map).cast();
+
   Future<Destiny> destiny(String profileId) async =>
       Destiny.fromJson(((await _call('GET', '/profiles/$profileId/destiny')) as Map).cast());
 
