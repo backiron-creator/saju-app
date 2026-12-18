@@ -7,6 +7,7 @@ import '../models/ai.dart';
 import '../models/chart.dart';
 import '../models/destiny.dart';
 import '../models/engage.dart';
+import '../models/life.dart';
 import '../models/mbti.dart';
 import '../models/missions.dart';
 import '../models/models.dart';
@@ -245,6 +246,15 @@ class Api {
   Future<SajuCalendar> calendar(String profileId, int year, int month) async => SajuCalendar.fromJson(
       ((await _call('GET', '/profiles/$profileId/calendar', query: {'year': '$year', 'month': '$month'})) as Map)
           .cast());
+
+  Future<Biorhythm> biorhythm(String profileId) async =>
+      Biorhythm.fromJson(((await _call('GET', '/profiles/$profileId/biorhythm')) as Map).cast());
+
+  Future<CareerReading> career(String profileId) async =>
+      CareerReading.fromJson(((await _call('GET', '/profiles/$profileId/career')) as Map).cast());
+
+  Future<Map<String, dynamic>> worryBall(String q) async =>
+      ((await _call('GET', '/worry-ball', auth: false, query: {'q': q})) as Map).cast();
 
   Future<Missions> missions() async => Missions.fromJson(((await _call('GET', '/me/missions')) as Map).cast());
 

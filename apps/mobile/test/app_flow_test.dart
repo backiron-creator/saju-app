@@ -369,6 +369,44 @@ void main() {
     expect(find.text('가볍게 보는 궁합'), findsOneWidget);
   });
 
+  Future<void> openMenu(WidgetTester tester, String q, String title) async {
+    await tester.tap(find.byKey(const Key('home_menu')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('menu_search')), q);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('menu_$title')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('전체 메뉴 → 바이오리듬: 세 리듬 그래프와 오늘 풀이', (tester) async {
+    final api = await pumpApp(tester);
+    await openMenu(tester, '컨디션', '바이오리듬');
+    expect(api.calls, contains('biorhythm'));
+    expect(find.text('세 리듬이 모두 위에 있어 기운이 넉넉한 날이에요.'), findsOneWidget);
+    expect(find.byKey(const Key('bio_chart')), findsOneWidget);
+    expect(find.byKey(const Key('bio_physical')), findsOneWidget);
+  });
+
+  testWidgets('전체 메뉴 → 고민 구슬: 고민 적고 흔들면 한마디', (tester) async {
+    final api = await pumpApp(tester);
+    await openMenu(tester, '고민', '고민 구슬');
+    await tester.enterText(find.byKey(const Key('worry_input')), '이직해도 될까요?');
+    await tester.tap(find.byKey(const Key('worry_ask')));
+    await tester.pump(const Duration(milliseconds: 1000));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('worry:이직해도 될까요?'));
+    expect(find.text('지금 마음이 끌리는 쪽이 정답에 가까워요.'), findsOneWidget);
+  });
+
+  testWidgets('전체 메뉴 → 취업운·능력 평가: 올해 취업운·능력 다섯 가지·어울리는 일', (tester) async {
+    final api = await pumpApp(tester);
+    await openMenu(tester, '이직', '취업운·능력 평가');
+    expect(api.calls, contains('career'));
+    expect(find.text('2027년 취업·이직운'), findsOneWidget);
+    expect(find.byKey(const Key('career_abilities')), findsOneWidget);
+    expect(find.textContaining('가장 돋보이는 힘은 추진력'), findsOneWidget);
+  });
+
   testWidgets('궁합 탭 → 가볍게 보는 궁합 → 띠 골라 보기, 별자리로 바꾸기', (tester) async {
     final api = await pumpApp(tester);
     await tester.tap(find.text('궁합').last);

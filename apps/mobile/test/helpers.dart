@@ -15,6 +15,7 @@ import 'package:saju_app/models/models.dart';
 import 'package:saju_app/models/newyear.dart';
 import 'package:saju_app/models/psych.dart';
 import 'package:saju_app/models/chart.dart';
+import 'package:saju_app/models/life.dart';
 import 'package:saju_app/models/missions.dart';
 import 'package:saju_app/models/reading.dart';
 
@@ -162,6 +163,24 @@ class FakeApi extends Api {
         'got': got,
         'message': message,
       };
+
+  @override
+  Future<Biorhythm> biorhythm(String profileId) async {
+    calls.add('biorhythm');
+    return Biorhythm.fromJson(fixture('biorhythm'));
+  }
+
+  @override
+  Future<CareerReading> career(String profileId) async {
+    calls.add('career');
+    return CareerReading.fromJson(fixture('career'));
+  }
+
+  @override
+  Future<Map<String, dynamic>> worryBall(String q) async {
+    calls.add('worry:$q');
+    return {'question': q, 'answer': '지금 마음이 끌리는 쪽이 정답에 가까워요.', 'notice': '고민 구슬은 마음을 가볍게 하는 한마디예요.'};
+  }
 
   @override
   Future<Missions> missions() async {
