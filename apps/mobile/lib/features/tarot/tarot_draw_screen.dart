@@ -121,7 +121,7 @@ class _TarotDrawScreenState extends ConsumerState<TarotDrawScreen> with SingleTi
     try {
       final r = await ref
           .read(apiProvider)
-          .tarotDraw(spread: widget.spread, topic: _topic, question: _questionText, theme: widget.theme);
+          .tarotDraw(spread: widget.theme == null ? widget.spread : 'three', topic: _topic, question: _questionText, theme: widget.theme);
       ref.read(tarotHistoryProvider.notifier).add(r);
       if (!mounted) return;
       setState(() {

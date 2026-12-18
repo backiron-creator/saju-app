@@ -229,7 +229,7 @@ class TarotOut(BaseModel):
 
 
 class TarotDrawIn(BaseModel):
-    spread: Literal["three", "yesno", "choice", "celtic"] = "three"
+    spread: Literal["three", "yesno", "choice", "celtic", "seasons"] = "three"
     topic: Literal["general", "love", "money", "work"] = "general"
     question: str | None = Field(default=None, max_length=200)
     theme: str | None = None  # 주제 타로 코드(GET /tarot/themes). 주면 spread·topic·question 은 주제 것으로

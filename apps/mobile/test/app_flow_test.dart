@@ -442,7 +442,7 @@ void main() {
       await tester.tap(find.byKey(Key('tarot_pick_$i')));
       await tester.pumpAndSettle();
     }
-    expect(api.calls.any((c) => c.contains('theme=y2027_year')), isTrue);
+    expect(api.calls.any((c) => c.startsWith('tarot_draw:three:') && c.contains('theme=y2027_year')), isTrue);
     expect(find.byKey(const Key('tarot_card_3')), findsOneWidget);
   });
 
