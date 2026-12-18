@@ -71,6 +71,58 @@ class _TarotScreenState extends ConsumerState<TarotScreen> {
           AsyncError(:final error) => ErrorView(error, onRetry: () => ref.invalidate(tarotTodayProvider)),
           _ => const Loading(),
         },
+        const SectionTitle('이달의 타로'),
+        SoftCard(
+          key: const Key('tarot_month_open'),
+          gradient: AppColors.heroGradient,
+          onTap: () => context.push('/tarot/month'),
+          child: Row(children: [
+            SizedBox(
+              width: 64,
+              height: 52,
+              child: Stack(children: [
+                for (var i = 0; i < 3; i++) Positioned(left: i * 12.0, top: i.isEven ? 4 : 0, child: const TarotBack(width: 30)),
+              ]),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${DateTime.now().month}월, 나의 한 달은?', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                const SizedBox(height: 4),
+                const Text('이달 초·중순·말을 한 장씩. 한 달 동안 같은 카드예요.',
+                    style: TextStyle(color: AppColors.muted, fontSize: 13, height: 1.4)),
+              ]),
+            ),
+            const Icon(Icons.chevron_right, color: AppColors.muted),
+          ]),
+        ),
+        if (ref.watch(tarotThemesProvider).value case final themes? when themes.isNotEmpty) ...[
+          const SectionTitle('2027 주제별 타로'),
+          for (final t in themes)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: SoftCard(
+                key: Key('tarot_theme_${t.code}'),
+                onTap: () => context.push(Uri(path: '/tarot/draw', queryParameters: {'theme': t.code, 'spread': t.spread})
+                    .toString()),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(t.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, height: 1.4)),
+                      const SizedBox(height: 3),
+                      Text('${t.tags.join(' ')} · ${t.count}장', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                    ]),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(12)),
+                    child: const Text('2027', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppColors.accentDeep)),
+                  ),
+                ]),
+              ),
+            ),
+        ],
         const SectionTitle('무엇이 궁금한가요?'),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final (code, label) in spreads.topics)

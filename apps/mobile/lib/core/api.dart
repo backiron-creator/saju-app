@@ -335,11 +335,24 @@ class Api {
       TarotResult.fromJson(((await _call('GET', '/tarot/today')) as Map).cast());
 
   /// 뽑기: spread three|yesno|choice|celtic, topic general|love|money|work. 켈틱 크로스는 잠겨 있으면 402 LOCKED.
-  Future<TarotResult> tarotDraw({String spread = 'three', String topic = 'general', String? question}) async =>
-      TarotResult.fromJson(((await _call('POST', '/tarot/draw',
-              data: {'spread': spread, 'topic': topic, if (question != null && question.isNotEmpty) 'question': question}))
+  Future<TarotResult> tarotDraw({String spread = 'three', String topic = 'general', String? question, String? theme}) async =>
+      TarotResult.fromJson(((await _call('POST', '/tarot/draw', data: {
+        'spread': spread,
+        'topic': topic,
+        if (question != null && question.isNotEmpty) 'question': question,
+        'theme': ?theme,
+      }))
           as Map)
           .cast());
+
+  /// 이달의 타로: 한 달 동안 같은 세 장
+  Future<TarotResult> tarotMonth() async => TarotResult.fromJson(((await _call('GET', '/tarot/month')) as Map).cast());
+
+  /// 2027 주제별 타로 목록
+  Future<List<TarotTheme>> tarotThemes() async => ((((await _call('GET', '/tarot/themes', auth: false)) as Map)['themes'])
+          as List)
+      .map((e) => TarotTheme.fromJson((e as Map).cast()))
+      .toList();
 
   Future<TarotSpreads> tarotSpreads() async =>
       TarotSpreads.fromJson(((await _call('GET', '/tarot/spreads')) as Map).cast());

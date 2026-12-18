@@ -418,6 +418,34 @@ void main() {
     expect(find.byKey(const Key('tarot_card_4')), findsOneWidget);
   });
 
+  testWidgets('이달의 타로 세 장, 2027 주제별 타로 고르기 → 네 계절 카드', (tester) async {
+    final api = await pumpApp(tester);
+    final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
+    router.push('/tarot');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('tarot_month_open')), 200,
+        scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.byKey(const Key('tarot_month_open')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('tarot_month'));
+    expect(find.text('12월의 타로'), findsWidgets);
+    router.pop();
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('tarot_theme_y2027_year')), 200,
+        scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.byKey(const Key('tarot_theme_y2027_year')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('tarot_theme_head')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('tarot_shuffle')));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(find.byKey(Key('tarot_pick_$i')));
+      await tester.pumpAndSettle();
+    }
+    expect(api.calls.any((c) => c.contains('theme=y2027_year')), isTrue);
+    expect(find.byKey(const Key('tarot_card_3')), findsOneWidget);
+  });
+
   testWidgets('켈틱 크로스: 잠겨 있으면 먼저 잠금 카드 → 포인트로 열고 열 장 뽑기', (tester) async {
     final api = await pumpApp(tester);
     api.tarotDeepLocked = true;

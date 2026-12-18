@@ -452,8 +452,9 @@ class FakeApi extends Api {
   bool tarotDeepLocked = false;
 
   @override
-  Future<TarotResult> tarotDraw({String spread = 'three', String topic = 'general', String? question}) async {
-    calls.add('tarot_draw:$spread:$topic${question == null ? '' : ':$question'}');
+  Future<TarotResult> tarotDraw({String spread = 'three', String topic = 'general', String? question, String? theme}) async {
+    calls.add('tarot_draw:$spread:$topic${question == null ? '' : ':$question'}${theme == null ? '' : ':theme=$theme'}');
+    if (theme != null) return TarotResult.fromJson(fixture('tarot_seasons'));
     if (spread == 'celtic' && tarotDeepLocked) {
       throw ApiException(402, 'LOCKED', '켈틱 크로스 타로는 20포인트로 열 수 있어요.',
           lock: LockInfo.tryParse({
@@ -462,6 +463,18 @@ class FakeApi extends Api {
           }));
     }
     return TarotResult.fromJson(fixture('tarot_$spread'));
+  }
+
+  @override
+  Future<TarotResult> tarotMonth() async {
+    calls.add('tarot_month');
+    return TarotResult.fromJson(fixture('tarot_month'));
+  }
+
+  @override
+  Future<List<TarotTheme>> tarotThemes() async {
+    calls.add('tarot_themes');
+    return [for (final t in fixture('tarot_themes')['themes'] as List) TarotTheme.fromJson((t as Map).cast())];
   }
 
   @override

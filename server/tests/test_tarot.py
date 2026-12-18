@@ -167,3 +167,27 @@ def test_celtic_is_paid_per_day_when_paywall_on(client, auth, engine):
         assert s.query(PointLedger).filter_by(kind="spend").count() == 1
         assert s.query(User).count() >= 1
     assert client.post("/api/v1/me/unlocks", headers=auth, json={"item": "reading"}).status_code == 422
+
+
+def test_month_tarot_fixed_for_the_month(client, auth):
+    r = client.get("/api/v1/tarot/month", headers=auth).json()
+    assert r["kind"] == "month" and [c["position_label"] for c in r["cards"]] == ["이달 초", "이달 중순", "이달 말"]
+    assert r["summary"]["score"] >= 74
+    again = client.get("/api/v1/tarot/month", headers=auth).json()
+    assert [c["code"] for c in again["cards"]] == [c["code"] for c in r["cards"]]
+
+
+def test_2027_themes(client, auth):
+    t = client.get("/api/v1/tarot/themes").json()
+    assert t["year"] == 2027 and len(t["themes"]) == 8
+    codes = {x["code"]: x for x in t["themes"]}
+    r = client.post("/api/v1/tarot/draw", json={"theme": "y2027_year"}, headers=auth).json()
+    assert r["kind"] == "theme:y2027_year" and len(r["cards"]) == 4
+    assert r["question"] == codes["y2027_year"]["title"] and r["cards"][0]["position_label"] == "봄(1~3월)"
+    r = client.post("/api/v1/tarot/draw", json={"theme": "y2027_new_love"}, headers=auth).json()
+    assert r["topic"] == "love" and len(r["cards"]) == 3 and r["cards"][0]["topic_key"].startswith("tarot_love:")
+    r = client.post("/api/v1/tarot/draw", json={"theme": "y2027_wish"}, headers=auth).json()
+    assert r["answer"]["label"]
+    assert client.post("/api/v1/tarot/draw", json={"theme": "nope"}, headers=auth).status_code == 404
+    spreads = client.get("/api/v1/tarot/spreads", headers=auth).json()["spreads"]
+    assert {s["code"] for s in spreads} == {"three", "yesno", "choice", "celtic"}  # 숨은 스프레드는 목록에 없음
