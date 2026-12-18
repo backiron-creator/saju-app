@@ -253,3 +253,21 @@ def pick_texts(db: Session, profile_id: str, f: dict) -> list[dict]:
 
 def today_kst() -> date:
     return (datetime.now(timezone.utc) + timedelta(hours=9)).date()
+
+
+def calendar(result: dict, year: int, month: int) -> list[dict]:
+    """일진 달력: 그달 날마다 일진(그날의 간지)·음력·그날 총운 점수와 등급. 2026-12-18 점신 만세력 달력 범위 참고."""
+    from saju_engine.lunar import solar_to_lunar
+
+    day_stem, natal = _natal(result)
+    d = date(year, month, 1)
+    out = []
+    while d.month == month:
+        part = _score_one(day_pillar(d), day_stem, natal)
+        score = display(part["scores"]["total"])
+        ly, lm, ld, leap = solar_to_lunar(d)
+        out.append({"date": d.isoformat(), "weekday": d.weekday(), "ganzhi": part["ganzhi"], "ten_god": part["ten_god"],
+                    "score": score, "grade": GRADE_KO[_grade(score)],
+                    "lunar": f"{'윤' if leap else ''}{lm}.{ld}"})
+        d += timedelta(days=1)
+    return out

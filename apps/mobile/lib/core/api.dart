@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
 
 import '../models/ai.dart';
+import '../models/chart.dart';
 import '../models/destiny.dart';
 import '../models/engage.dart';
 import '../models/mbti.dart';
@@ -239,6 +240,10 @@ class Api {
 
   Future<NewYearDeep> newyear(String profileId, int year) async => NewYearDeep.fromJson(
       ((await _call('GET', '/profiles/$profileId/newyear', query: {'year': '$year'})) as Map).cast());
+
+  Future<SajuCalendar> calendar(String profileId, int year, int month) async => SajuCalendar.fromJson(
+      ((await _call('GET', '/profiles/$profileId/calendar', query: {'year': '$year', 'month': '$month'})) as Map)
+          .cast());
 
   Future<SajuReading> reading(String profileId) async =>
       SajuReading.fromJson(((await _call('GET', '/profiles/$profileId/saju/reading')) as Map).cast());

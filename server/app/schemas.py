@@ -178,6 +178,7 @@ class ReadingOut(BaseModel):
     positions: list[dict] = []  # 일간 뺀 일곱 자리 {label, meaning, char, ten_god, text}
     daeun: dict  # direction, start_age, items[{order, age, ganzhi, stem_ten_god, ..., luck, chips, current, text}]
     years: list[dict]  # 올해부터 10년 세운
+    chart: dict | None = None  # 만세력 깊게: table(줄)·links(관계 선)·elements(비율·상태·십성)·strength(구간)·prescription
     notice: str
     disclaimer: str
 

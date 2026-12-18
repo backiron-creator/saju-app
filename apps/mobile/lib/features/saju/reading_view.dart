@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/ganji.dart';
 import '../../core/theme.dart';
+import 'chart_view.dart';
 import '../../models/reading.dart';
 import '../../widgets/common.dart';
 
@@ -124,6 +125,11 @@ class ReadingSections extends StatelessWidget {
           ),
         ),
 
+        if (r.chart != null) ...[
+          const SectionTitle('오행의 흐름'),
+          ChartElementsCard(c: r.chart!),
+        ],
+
         const SectionTitle('기본 풀이'),
         SoftCard(
           child: Column(
@@ -155,6 +161,23 @@ class ReadingSections extends StatelessWidget {
           ),
         ),
 
+        if (r.chart != null) ...[
+          const SectionTitle('만세력 자세히'),
+          const Text(
+            '네 기둥마다 십성(나와의 관계), 지장간(지지 속 천간), 12운성(일간이 그 자리에서 갖는 힘), 신살을 한 표에 모았어요.',
+            style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.5),
+          ),
+          const SizedBox(height: 10),
+          ChartTableCard(c: r.chart!),
+          Padding(padding: const EdgeInsets.only(top: 6, left: 4), child: Stage12Notes(c: r.chart!)),
+          const SectionTitle('사주 속 관계'),
+          const Text(
+            '네 기둥의 글자끼리 손잡거나(합) 부딪히는(충·형·파·해) 사이를 선으로 이었어요. 위는 천간, 아래는 지지끼리예요.',
+            style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.5),
+          ),
+          const SizedBox(height: 10),
+          ChartLinksCard(c: r.chart!),
+        ],
         if (r.positions.isNotEmpty) ...[
           const SectionTitle('여덟 글자 자리별 풀이'),
           const Text(
@@ -174,6 +197,10 @@ class ReadingSections extends StatelessWidget {
         _StrengthCard(r: r),
         const SizedBox(height: 12),
         _YongCard(r: r),
+        if (r.chart != null && r.chart!.prescription.isNotEmpty) ...[
+          const SectionTitle('부족한 기운 채우기'),
+          PrescriptionCard(c: r.chart!),
+        ],
         const SizedBox(height: 12),
         SoftCard(
           key: const Key('reading_gyeok'),
@@ -202,6 +229,12 @@ class ReadingSections extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _GroupBars(counts: r.groupCounts),
+              if (r.chart != null) ...[
+                const SizedBox(height: 16),
+                const Text('십성 열 가지 비율', style: TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 6),
+                ChartTenGodBars(c: r.chart!),
+              ],
               const SizedBox(height: 16),
               for (final g in r.strongGroups) _NoteBlock(badge: '발달', title: g.title, sub: g.sub, text: g.text),
               for (final g in r.lackGroups)
@@ -296,6 +329,9 @@ class _StrengthCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
+          if (r.chart != null)
+            StrengthGauge(c: r.chart!)
+          else ...[
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
@@ -310,11 +346,12 @@ class _StrengthCard extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('← 신강', style: TextStyle(fontSize: 11, color: AppColors.muted)),
-                Text('신약 →', style: TextStyle(fontSize: 11, color: AppColors.muted)),
+                Text('← 신약', style: TextStyle(fontSize: 11, color: AppColors.muted)),
+                Text('신강 →', style: TextStyle(fontSize: 11, color: AppColors.muted)),
               ],
             ),
           ),
+          ],
           const SizedBox(height: 10),
           _Para(r.strengthText),
         ],

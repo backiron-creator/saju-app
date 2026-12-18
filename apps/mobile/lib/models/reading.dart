@@ -1,6 +1,8 @@
 // 사주 자세한 풀이(GET /profiles/{id}/saju/reading). 서버가 계산·문장을 다 주고 앱은 보여 주기만 한다.
 // 문장(text)은 운영자가 검수·게시하기 전이면 null.
 
+import 'chart.dart';
+
 Map<String, dynamic> _m(Object? v) => (v as Map).cast<String, dynamic>();
 List<Map<String, dynamic>> _l(Object? v) => v == null ? const [] : (v as List).map(_m).toList();
 String? _s(Object? v) => v as String?;
@@ -96,6 +98,7 @@ class SajuReading {
     required this.dayPillar,
     required this.dayMasterText,
     required this.dayBranchText,
+    this.chart,
     required this.strongElements,
     required this.lackElements,
     required this.balancedText,
@@ -158,6 +161,7 @@ class SajuReading {
   final int? daeunStartAge;
   final List<ReadingFlow> daeun, years;
   final String notice, disclaimer;
+  final SajuChart? chart;
 
   factory SajuReading.fromJson(Map<String, dynamic> j) {
     final b = _m(j['basic']);
@@ -245,6 +249,7 @@ class SajuReading {
       years: years.map((e) => ReadingFlow.fromJson(e, isYear: true, thisYear: thisYear)).toList(),
       notice: j['notice'] as String,
       disclaimer: j['disclaimer'] as String,
+      chart: j['chart'] == null ? null : SajuChart.fromJson(_m(j['chart'])),
     );
   }
 }

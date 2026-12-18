@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import date
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from ...core.security import decrypt_birth
@@ -61,3 +61,14 @@ def get_reading(profile_id: uuid.UUID, user: User = Depends(current_user), db: S
     r = reading.compute(natal.result, (today - born).days / 365.2425, today.year)
     attach(db, r, f"{p.id}|reading")
     return ReadingOut(profile_id=p.id, **r, notice=NOTICE, disclaimer=fortune.DISCLAIMER)
+
+
+@router.get("/profiles/{profile_id}/calendar")
+def get_calendar(profile_id: uuid.UUID, year: int = Query(ge=1901, le=2099), month: int = Query(ge=1, le=12),
+                 user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """일진 달력: 그달 날마다 간지·음력·총운 점수. 무료."""
+    p = _own(db, user, profile_id)
+    natal = saju.current(db, p, decrypt_birth(p.birth_enc, p.id))
+    return {"year": year, "month": month, "today": fortune.today_kst().isoformat(),
+            "days": fortune.calendar(natal.result, year, month),
+            "notice": "날짜를 누르면 그날의 운세를 자세히 볼 수 있어요. 점수는 그날 총운이에요."}

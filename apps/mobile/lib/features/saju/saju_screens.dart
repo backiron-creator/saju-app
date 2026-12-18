@@ -135,6 +135,13 @@ class _SajuContent extends StatelessWidget {
           ),
         ),
       ]),
+      const SizedBox(height: 10),
+      OutlinedButton.icon(
+        key: const Key('saju_calendar'),
+        onPressed: () => context.push('/saju/calendar'),
+        icon: const Icon(Icons.calendar_month_outlined),
+        label: const Text('일진 달력: 날마다 간지와 운세 점수'),
+      ),
       for (final n in r.notes) Padding(
         padding: const EdgeInsets.only(top: 12),
         child: Text('· $n', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
