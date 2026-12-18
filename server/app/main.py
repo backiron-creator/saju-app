@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .api.v1 import (
     admin, ai, attendance, auth, billing, compatibility, destiny, diary, dreams, family, fortunes, invite, legal, lifetime,
-    mbti, newyear, notices, profiles, psych, push, reading, saved, support, taeil, tarot, tojeong, wishes, zodiac,
+    mbti, newyear, notices, profiles, psych, push, reading, saved, simple_compat, support, taeil, tarot, tojeong, wishes, zodiac,
 )
 from .core import errors
 
@@ -68,6 +68,7 @@ def create_app() -> FastAPI:
     app.include_router(zodiac.router, prefix="/api/v1")
     app.include_router(psych.router, prefix="/api/v1")
     app.include_router(destiny.router, prefix="/api/v1")
+    app.include_router(simple_compat.router, prefix="/api/v1")
     app.include_router(tarot.router, prefix="/api/v1")
     app.include_router(mbti.router, prefix="/api/v1")
     app.include_router(dreams.router, prefix="/api/v1")

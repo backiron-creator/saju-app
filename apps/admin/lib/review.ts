@@ -20,6 +20,7 @@ const LABELS: Record<string, [string, string, string?]> = {
   destiny_past: ["타고난 운명", "전생 이야기", "destiny_past:일간:변형"],
   destiny_bok: ["타고난 운명", "타고난 복", "destiny_bok:일간:변형"],
   destiny_salpuri: ["타고난 운명", "살풀이", "destiny_salpuri:신살:변형"],
+  simple_compat: ["궁합", "가볍게 보는 궁합(띠·별자리·혈액형)", "simple_compat:종류:갈래:변형"],
   daily_line: ["오늘의 운세", "한줄 운세", "daily_line:십성:총운 등급:변형"],
   daily_act: ["오늘의 운세", "밀 것·쉴 것·피할 것", "daily_act:십성:push|rest|avoid:변형"],
   daily_time: ["오늘의 운세", "시간대(오전·오후·밤)", "daily_time:시주 십성:등급:변형"],
