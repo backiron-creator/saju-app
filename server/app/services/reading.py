@@ -377,7 +377,11 @@ def compute(result: dict, age_now: float | None = None, this_year: int | None = 
         "fun": fun(result, gods),
         "daeun": {"direction": info.get("direction"), "start_age": info.get("start_age"), "items": daeun},
         "years": years,
+        "chart": chart.compute(result, sal, st["label"], round(st["ratio"] * 100), EL_KO[u]),
     }
+
+
+from . import chart  # noqa: E402  (chart 가 이 모듈의 표를 쓰므로 맨 아래에서 불러온다)
 
 
 def all_keys(r: dict) -> list[str]:

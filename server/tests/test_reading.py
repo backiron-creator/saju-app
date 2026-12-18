@@ -106,3 +106,45 @@ def test_api(client, auth, engine):
                                                       "consents": {"terms": True, "privacy": True}}).json()
     assert client.get(f"/api/v1/profiles/{pid}/saju/reading",
                       headers={"Authorization": f"Bearer {other['access_token']}"}).status_code == 404
+
+
+def test_chart_known_case():
+    c = reading.compute(NATAL, 36.5, 2026)["chart"]
+    t = {x["pillar"]: x for x in c["table"]}
+    assert [x["pillar"] for x in c["table"]] == ["hour", "day", "month", "year"]
+    assert t["day"]["stem_ten_god"] == "일간(나)" and t["day"]["branch_ten_god"] == "편인"
+    assert t["hour"]["branch_ten_god"] == "정인" and t["hour"]["shinsal"] == ["천을귀인"]
+    assert t["month"]["stage12"] == "장생" and t["year"]["stage12"] == "목욕"  # 경금: 사에서 장생
+    assert [h["stem"] for h in t["year"]["hidden"]] == ["병", "기", "정"]
+    names = [x["name"] for x in c["links"]]
+    assert "사오미방합(화)" in names and "오미육합" in names
+    items = {i["element_ko"]: i for i in c["elements"]["items"]}
+    assert items["목"]["state"] == "부족" and items["금"]["is_me"] and items["금"]["state"] == "많음"
+    assert sum(i["count"] for i in c["elements"]["items"]) == 8
+    assert c["strength"]["label"] == "신강" and len(c["strength"]["bands"]) == 5
+    assert [r["element_ko"] for r in c["prescription"]] == ["화", "목"]
+
+
+def test_chart_links_stem_and_clash():
+    from app.services import chart
+    # 갑자 기축 경오 을유
+    r = {"pillars": {"year": {"stem": "갑", "branch": "자"}, "month": {"stem": "기", "branch": "축"},
+                     "day": {"stem": "경", "branch": "오"}, "hour": {"stem": "을", "branch": "유"}}}
+    names = {x["name"] for x in chart.links(r)}
+    assert {"갑기합(토)", "갑경충", "경을합(금)", "자오충", "자축육합", "자유파", "축오원진"} <= names
+    assert "축유반합(금)" in names  # 사유축 가운데 왕지 유가 있어 반합
+
+
+def test_calendar_month():
+    from app.services import fortune
+    days = fortune.calendar(NATAL, 2026, 12)
+    assert len(days) == 31 and days[0]["date"] == "2026-12-01"
+    assert all(60 <= d["score"] <= 99 and d["grade"] in ("상", "중", "하") for d in days)
+    assert days[17]["date"] == "2026-12-18" and days[17]["lunar"]
+
+
+def test_calendar_api(client, auth):
+    pid = client.post("/api/v1/profiles", json=BASE, headers=auth).json()["id"]
+    r = client.get(f"/api/v1/profiles/{pid}/calendar?year=2027&month=2", headers=auth)
+    assert r.status_code == 200 and len(r.json()["days"]) == 28
+    assert client.get(f"/api/v1/profiles/{pid}/calendar?year=2027&month=13", headers=auth).status_code == 422

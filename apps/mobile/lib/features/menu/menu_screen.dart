@@ -21,6 +21,7 @@ const menuItems = [
   MenuItem('한 해 운세', '신년운세', '/fortune?period=year', Icons.celebration_outlined, keywords: '새해 올해 내년 한눈에 조언', tab: true),
   MenuItem('한 해 운세', '토정비결', '/tojeong', Icons.menu_book_outlined, keywords: '괘 새해'),
   MenuItem('사주', '내 사주(만세력)', '/saju', Icons.grid_view_rounded, keywords: '사주팔자 명식 만세력 오행 십성 정통사주', tab: true),
+  MenuItem('사주', '일진 달력', '/saju/calendar', Icons.calendar_month_outlined, keywords: '달력 일진 간지 음력 날짜 택일'),
   MenuItem('사주', '평생운세', '/lifetime', Icons.timeline, keywords: '대운 일생 평생'),
   MenuItem('사주', '타고난 운명', '/destiny', Icons.diamond_outlined, keywords: '계절 탄생석 전생 복 살풀이 행운의 번호 숫자 천생복덕'),
   MenuItem('사주', 'AI 사주 상담', '/ai', Icons.forum_outlined, keywords: '상담 질문 인공지능'),

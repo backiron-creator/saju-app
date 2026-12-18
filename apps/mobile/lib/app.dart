@@ -15,6 +15,7 @@ import 'features/attendance/attendance_screen.dart';
 import 'features/compat/compat_screens.dart';
 import 'features/dream/dream_screen.dart';
 import 'features/fortune/fortune_screen.dart';
+import 'features/saju/calendar_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/lifetime/lifetime_screen.dart';
 import 'features/mbti/mbti_screen.dart';
@@ -127,6 +128,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               routes: [
                 GoRoute(path: 'detail', parentNavigatorKey: _rootKey, builder: (_, _) => const SajuDetailScreen()),
                 GoRoute(path: 'daeun', parentNavigatorKey: _rootKey, builder: (_, _) => const DaeunScreen()),
+                GoRoute(path: 'calendar', parentNavigatorKey: _rootKey, builder: (_, _) => const CalendarScreen()),
               ],
             ),
           ]),

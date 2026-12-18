@@ -14,6 +14,7 @@ import 'package:saju_app/models/mbti.dart';
 import 'package:saju_app/models/models.dart';
 import 'package:saju_app/models/newyear.dart';
 import 'package:saju_app/models/psych.dart';
+import 'package:saju_app/models/chart.dart';
 import 'package:saju_app/models/reading.dart';
 
 /// 실제 서버(SQLite 개발 모드)에서 받아 둔 응답. 서버 계약이 바뀌면 다시 받는다.
@@ -204,6 +205,12 @@ class FakeApi extends Api {
     calls.add('simple:$kind:$a:$b');
     return {'kind': kind, 'a': a, 'b': b, 'label': '쥐띠 · 용띠', 'category': '삼합', 'score': 96, 'grade': '상',
       'text': '같은 목표를 향해 손발이 척척 맞는 짝이에요.', 'notice': '재미용 궁합이에요.'};
+  }
+
+  @override
+  Future<SajuCalendar> calendar(String profileId, int year, int month) async {
+    calls.add('calendar:$year-$month');
+    return SajuCalendar.fromJson(fixture('calendar'));
   }
 
   @override

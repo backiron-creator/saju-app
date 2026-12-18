@@ -72,6 +72,41 @@ void main() {
     expect(find.text('6글자 기준'), findsOneWidget);
   });
 
+  testWidgets('만세력 깊게: 오행 오각형·원국 표·관계 선·신강 게이지·처방 → 일진 달력 → 그날 운세', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.tap(find.text('사주').last);
+    await tester.pumpAndSettle();
+    final list = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.byKey(const Key('chart_elements')), 300, scrollable: list);
+    expect(find.textContaining('금 3개 · 38%'), findsOneWidget);
+    expect(find.text('부족'), findsWidgets);
+    await tester.scrollUntilVisible(find.byKey(const Key('chart_table')), 300, scrollable: list);
+    expect(find.text('일간(나)'), findsWidgets);
+    expect(find.text('장생'), findsWidgets);
+    expect(find.text('반안살'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('사오미방합(화)'), 300, scrollable: list);
+    expect(find.text('오미육합'), findsWidgets);
+    await tester.scrollUntilVisible(find.byKey(const Key('strength_gauge')), 300, scrollable: list);
+    expect(find.text('극신강'), findsWidgets);
+    await tester.scrollUntilVisible(find.byKey(const Key('chart_rx')), 300, scrollable: list);
+    expect(find.text('화 기운 채우기'), findsOneWidget);
+    expect(find.text('목 기운 채우기'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('chart_ten_gods')), 300, scrollable: list);
+    await tester.scrollUntilVisible(find.byKey(const Key('saju_calendar')), 300, scrollable: list);
+    await tester.drag(list, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('saju_calendar')));
+    await tester.pumpAndSettle();
+    expect(api.calls.where((c) => c.startsWith('calendar:')), isNotEmpty);
+    expect(find.byKey(const Key('cal_grid')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('cal_2026-12-18')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2026년 12월 18일'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('cal_open_day')));
+    await tester.pumpAndSettle();
+    expect(api.calls.any((c) => c.contains('2026-12-18')), isTrue);
+  });
+
   testWidgets('사주 탭 자세한 풀이: 오행·기본 풀이·용신·격국·십성·신살·인생 흐름 → 대운 상세·세운', (tester) async {
     final api = await pumpApp(tester);
     await tester.tap(find.text('사주').last);
@@ -84,13 +119,13 @@ void main() {
     expect(find.text('경(庚) · 비견'), findsOneWidget); // 연간
     await tester.scrollUntilVisible(find.text('계(癸) · 상관'), 300, scrollable: list); // 시간
     await tester.scrollUntilVisible(find.byKey(const Key('reading_yong')), 300, scrollable: list);
-    expect(find.text('신강'), findsOneWidget);
+    expect(find.text('신강'), findsWidgets);
     expect(find.text('용신 · 화(火)'), findsOneWidget);
     await tester.scrollUntilVisible(find.byKey(const Key('reading_gyeok')), 300, scrollable: list);
     expect(find.text('편관격'), findsOneWidget);
     await tester.scrollUntilVisible(find.byKey(const Key('reading_shinsal')), 300, scrollable: list);
-    expect(find.text('천을귀인'), findsOneWidget);
-    expect(find.text('괴강살'), findsOneWidget);
+    expect(find.text('천을귀인'), findsWidgets);
+    expect(find.textContaining('괴강살'), findsWidgets);
     await tester.scrollUntilVisible(find.text('말년운'), 300, scrollable: list);
     expect(find.text('초년운'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('결단력 있는 용'), 300, scrollable: list);
