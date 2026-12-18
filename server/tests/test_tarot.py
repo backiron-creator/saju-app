@@ -189,5 +189,10 @@ def test_2027_themes(client, auth):
     r = client.post("/api/v1/tarot/draw", json={"theme": "y2027_wish"}, headers=auth).json()
     assert r["answer"]["label"]
     assert client.post("/api/v1/tarot/draw", json={"theme": "nope"}, headers=auth).status_code == 404
+    # 앱이 주제의 스프레드 코드(seasons 등)를 함께 보내도 막히지 않아야 함(4장 뽑고 멈추던 버그)
+    for code, x in codes.items():
+        r = client.post("/api/v1/tarot/draw", json={"theme": code, "spread": x["spread"], "topic": "general"}, headers=auth)
+        assert r.status_code == 200, (code, r.text)
+        assert len(r.json()["cards"]) == x["count"]
     spreads = client.get("/api/v1/tarot/spreads", headers=auth).json()["spreads"]
     assert {s["code"] for s in spreads} == {"three", "yesno", "choice", "celtic"}  # 숨은 스프레드는 목록에 없음
