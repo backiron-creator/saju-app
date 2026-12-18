@@ -57,7 +57,7 @@ def build(db: Session, p: Profile, period: str, d: Date) -> FortuneOut:
         profile_id=p.id, period=period, period_key=key, ganzhi=f.get("ganzhi"), ten_god=f["ten_god"],
         interactions=f.get("interactions"), days=f.get("days"),
         sections=fortune.pick_texts(db, str(p.id), f), disclaimer=fortune.DISCLAIMER,
-        weights_version=f["weights_version"], **fortune.year_extras(db, str(p.id), f),
+        weights_version=f["weights_version"], **fortune.year_extras(db, str(p.id), f), **fortune.day_extras(db, str(p.id), f),
         lucky=luck, rest=recommend.compute(db, f, luck, str(p.id)) if luck else None,
     )
 

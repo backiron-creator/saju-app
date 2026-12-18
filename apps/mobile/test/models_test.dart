@@ -50,7 +50,8 @@ void main() {
     for (final p in Period.values) {
       final f = Fortune.fromJson(fixture('fortune_${p.name}'));
       expect(f.period, p.name);
-      expect(f.sections.map((s) => s.field), ['total', 'wealth', 'love', 'career', 'health']);
+      expect(f.sections.take(5).map((s) => s.field), ['total', 'wealth', 'love', 'career', 'health']);
+      if (p == Period.day) expect(f.sections.last.field, 'study'); // 2026-12-18 학업 추가
       for (final s in f.sections) {
         expect(s.score, inInclusiveRange(0, 100));
         expect(['상', '중', '하'], contains(s.grade));

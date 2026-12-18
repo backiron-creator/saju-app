@@ -137,10 +137,16 @@ class FortuneOut(BaseModel):
     theme: str | None = None
     months: list[dict] | None = None
     # 오늘의 운세만: 행운의 색·숫자·방향·물건 {element, element_ko, color, number, direction, item, reason, tip,
-    #   shop: [{kind, label, url, sponsored}] 행운템 쇼핑 링크(운영자 웹 추천·제휴 링크의 shop)}
+    #   food, outfit, shop: [{kind, label, url, sponsored}] 행운템 쇼핑 링크(운영자 웹 추천·제휴 링크의 shop)}
     lucky: dict | None = None
     # 오늘의 운세만: 오늘의 쉼표(기분에 맞춘 맛집·여행·항공권·운동·독서·영화 추천과 링크). services/recommend.py
     rest: dict | None = None
+    # 오늘의 운세만(보고서): 한줄 운세, 밀 것·쉴 것·피할 것 [{kind, label, content_key, text}],
+    #   시간대 [{slot, label, hours, ganzhi, ten_god, score, grade, content_key, text}], 그제~모레 [{date, offset, ganzhi, total}]
+    line: str | None = None
+    acts: list[dict] | None = None
+    times: list[dict] | None = None
+    around: list[dict] | None = None
 
 
 class LifetimeOut(BaseModel):

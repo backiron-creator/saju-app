@@ -15,6 +15,9 @@ export interface ReviewGroup {
 const LABELS: Record<string, [string, string, string?]> = {
   daily: ["오늘의 운세", "오늘의 운세", "기간:십성:분야:등급:변형"],
   weekly: ["오늘의 운세", "주간 운세", "기간:분야:등급:변형"],
+  daily_line: ["오늘의 운세", "한줄 운세", "daily_line:십성:총운 등급:변형"],
+  daily_act: ["오늘의 운세", "밀 것·쉴 것·피할 것", "daily_act:십성:push|rest|avoid:변형"],
+  daily_time: ["오늘의 운세", "시간대(오전·오후·밤)", "daily_time:시주 십성:등급:변형"],
 
   yearly: ["신년운세", "분야별 풀이", "yearly:십성:분야:등급:변형"],
   yearly_month: ["신년운세", "달별 풀이", "yearly_month:십성:등급:변형"],

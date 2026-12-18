@@ -12,6 +12,7 @@ import '../diary/diary_screen.dart' show DiaryCheckCard;
 import '../home/profile_chips.dart';
 import '../saju/saju_screens.dart' show NoProfile;
 import '../share/share_card.dart';
+import 'day_report.dart';
 import 'newyear_view.dart';
 import 'period_math.dart';
 import 'rest_card.dart';
@@ -95,9 +96,31 @@ class _FortuneScreenState extends ConsumerState<FortuneScreen> {
                 ),
                 Expanded(
                   child: Column(children: [
-                    Text(_period == Period.year ? '${periodLabel(_period, date)} 신년운세' : periodLabel(_period, date),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                    InkWell(
+                      key: const Key('fortune_pick_date'),
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: _period != Period.day
+                          ? null
+                          : () async {
+                              final d = await showDatePicker(
+                                context: context,
+                                initialDate: date,
+                                firstDate: DateTime(today.year - 1),
+                                lastDate: DateTime(today.year + 2, 12, 31),
+                                helpText: '운세를 볼 날짜를 골라요',
+                              );
+                              if (d != null) setState(() => _date = d);
+                            },
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text(_period == Period.year ? '${periodLabel(_period, date)} 신년운세' : periodLabel(_period, date),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                        if (_period == Period.day) ...[
+                          const SizedBox(width: 4),
+                          const Icon(Icons.calendar_month_outlined, size: 18, color: AppColors.muted),
+                        ],
+                      ]),
+                    ),
                     if (!isCurrentPeriod(_period, date, today))
                       TextButton(
                         style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
@@ -162,6 +185,10 @@ class FortuneView extends StatelessWidget {
       ...f.sections.where((s) => s.field != highlight),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (f.period == 'day' && (f.line != null || f.times.isNotEmpty)) ...[
+        DayReport(f: f, isToday: f.periodKey == _iso(todayKst())),
+        const SizedBox(height: 12),
+      ],
       if (f.theme != null) ...[_ThemeCard(f: f), const SizedBox(height: 12)],
       _Header(f: f),
       if (f.days.isNotEmpty) ...[const SizedBox(height: 12), _WeekStrip(days: f.days)],
@@ -184,6 +211,9 @@ class FortuneView extends StatelessWidget {
     ]);
   }
 }
+
+String _iso(DateTime d) =>
+    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 class _Header extends StatelessWidget {
   const _Header({required this.f});
@@ -210,7 +240,7 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// 오늘의 행운: 색·숫자·방향·물건
+/// 오늘의 행운: 색·숫자·방향·물건·음식·코디
 class _LuckyCard extends StatelessWidget {
   const _LuckyCard({required this.l});
   final Lucky l;
@@ -238,6 +268,13 @@ class _LuckyCard extends StatelessWidget {
             cell('방향', l.direction),
             cell('물건', l.item),
           ]),
+          if (l.food != null || l.outfit != null) ...[
+            const SizedBox(height: 12),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (l.food != null) cell('행운 음식', l.food!),
+              if (l.outfit != null) cell('행운 코디', l.outfit!),
+            ]),
+          ],
           if (l.tip != null) ...[
             const SizedBox(height: 12),
             Text(l.tip!, key: const Key('lucky_tip'), style: const TextStyle(height: 1.45, fontWeight: FontWeight.w600)),

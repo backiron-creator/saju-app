@@ -36,9 +36,13 @@ class ShareContent {
       bigCaption: '총운',
       grade: total?.grade,
       lines: [
+        // 공유 카드는 한 장에 맞춰 분야 4개만(학업은 화면에서만)
         for (final s in f.sections)
-          if (s.field != 'total') ShareLine(s.label, s.grade, s.text ?? fallbackLine(s.grade)),
-        if (total?.text != null) ShareLine('한마디', null, total!.text!),
+          if (s.field != 'total' && s.field != 'study') ShareLine(s.label, s.grade, s.text ?? fallbackLine(s.grade)),
+        if (f.line != null)
+          ShareLine('한줄 운세', null, f.line!)
+        else if (total?.text != null)
+          ShareLine('한마디', null, total!.text!),
       ],
       shareText: '$nickname님의 $periodLabel 총운 ${total?.score ?? '-'}점',
     );
@@ -121,17 +125,24 @@ class _SharePreviewScreenState extends ConsumerState<SharePreviewScreen> {
         appBar: AppBar(title: const Text('공유하기')),
         body: ListView(padding: const EdgeInsets.all(20), children: [
           Center(child: RepaintBoundary(key: _boundary, child: ShareCardView(c: widget.content))),
-          const SizedBox(height: 20),
-          FilledButton.icon(
-            key: const Key('share_send'),
-            onPressed: _busy ? null : _share,
-            icon: const Icon(Icons.ios_share),
-            label: const Text('이미지로 보내기'),
-          ),
-          const SizedBox(height: 8),
-          const Text('카카오톡, 문자, 인스타그램 등 원하는 곳을 고를 수 있어요. 생년월일은 그림에 들어가지 않아요.',
-              textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.muted)),
         ]),
+        // 카드가 길어도 보내기 버튼은 늘 보이게 아래에 고정
+        bottomNavigationBar: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              FilledButton.icon(
+                key: const Key('share_send'),
+                onPressed: _busy ? null : _share,
+                icon: const Icon(Icons.ios_share),
+                label: const Text('이미지로 보내기'),
+              ),
+              const SizedBox(height: 8),
+              const Text('카카오톡, 문자, 인스타그램 등 원하는 곳을 고를 수 있어요. 생년월일은 그림에 들어가지 않아요.',
+                  textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.muted)),
+            ]),
+          ),
+        ),
       );
 }
 
