@@ -22,6 +22,7 @@ import 'features/diary/diary_screen.dart';
 import 'features/family/family_screen.dart';
 import 'features/taeil/taeil_screen.dart';
 import 'features/wish/wish_screen.dart';
+import 'features/psych/psych_screen.dart';
 import 'features/zodiac/weekly_screen.dart';
 import 'features/my/my_screens.dart';
 import 'features/my/saved_screens.dart';
@@ -88,6 +89,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/dream', builder: (_, _) => const DreamScreen()),
+      GoRoute(path: '/psych', builder: (_, _) => const PsychListScreen()),
+      GoRoute(path: '/psych/:id', builder: (_, s) => PsychTestScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/ai', builder: (_, _) => const AiChatScreen()),
       GoRoute(path: '/tarot', builder: (_, _) => const TarotScreen()),
       GoRoute(

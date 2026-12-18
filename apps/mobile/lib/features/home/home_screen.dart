@@ -81,6 +81,14 @@ class HomeScreen extends ConsumerWidget {
                         onTap: () => context.push('/dream'),
                       ),
                     ),
+                    Expanded(
+                      child: IconTile(
+                        key: const Key('home_psych'),
+                        icon: Icons.psychology_outlined,
+                        label: '심리풀이',
+                        onTap: () => context.push('/psych'),
+                      ),
+                    ),
                   ],
                 ),
                 const SectionTitle('함께 즐기기'),

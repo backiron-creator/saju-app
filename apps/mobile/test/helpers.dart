@@ -12,6 +12,7 @@ import 'package:saju_app/models/engage.dart';
 import 'package:saju_app/models/mbti.dart';
 import 'package:saju_app/models/models.dart';
 import 'package:saju_app/models/newyear.dart';
+import 'package:saju_app/models/psych.dart';
 import 'package:saju_app/models/reading.dart';
 
 /// 실제 서버(SQLite 개발 모드)에서 받아 둔 응답. 서버 계약이 바뀌면 다시 받는다.
@@ -195,6 +196,24 @@ class FakeApi extends Api {
       }));
     }
     return Taeil.fromJson(j..['purpose'] = purpose);
+  }
+
+  @override
+  Future<List<PsychTestInfo>> psychTests() async {
+    calls.add('psych');
+    return [for (final t in fixture('psych_list')['tests'] as List) PsychTestInfo.fromJson((t as Map).cast())];
+  }
+
+  @override
+  Future<PsychTest> psychTest(String id) async {
+    calls.add('psych:$id');
+    return PsychTest.fromJson(fixture('psych_routine'));
+  }
+
+  @override
+  Future<PsychResult> psychResult(String id, List<int> answers) async {
+    calls.add('psych:$id:${answers.join()}');
+    return PsychResult.fromJson(fixture('psych_result'));
   }
 
   @override
