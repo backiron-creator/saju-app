@@ -12,7 +12,7 @@ from ...core.security import decrypt_birth
 from ...db import get_db
 from ...models import User
 from ...schemas import ReadingOut
-from ...services import fortune, reading, saju
+from ...services import fortune, lucky, reading, saju
 from ..deps import current_user
 from .billing import guard
 from .profiles import _own
@@ -72,3 +72,14 @@ def get_calendar(profile_id: uuid.UUID, year: int = Query(ge=1901, le=2099), mon
     return {"year": year, "month": month, "today": fortune.today_kst().isoformat(),
             "days": fortune.calendar(natal.result, year, month),
             "notice": "날짜를 누르면 그날의 운세를 자세히 볼 수 있어요. 점수는 그날 총운이에요."}
+
+
+@router.get("/profiles/{profile_id}/lucky-week")
+def get_lucky_week(profile_id: uuid.UUID, start: date | None = Query(default=None, description="첫날. 없으면 오늘"),
+                   user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """이레치 행운 보고서: 오늘부터 7일, 요일마다 행운의 색·음식·코디·돈 관리·집·취미. 무료."""
+    p = _own(db, user, profile_id)
+    natal = saju.current(db, p, decrypt_birth(p.birth_enc, p.id))
+    d = start or fortune.today_kst()
+    return {"start": d.isoformat(), "days": lucky.week(natal.result, d, str(p.id)),
+            "notice": "그날 사주에 가장 모자란 기운을 채우는 것들로 골랐어요. 돈 관리·집 항목은 생활 습관 팁이에요."}

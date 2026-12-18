@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/ganji.dart';
@@ -307,6 +308,16 @@ class _LuckyCard extends StatelessWidget {
           ],
           const SizedBox(height: 10),
           Text(l.reason, style: const TextStyle(fontSize: 12, color: Colors.black54, height: 1.4)),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              key: const Key('lucky_week_open'),
+              onPressed: () => context.push('/lucky-week'),
+              icon: const Icon(Icons.date_range, size: 18),
+              label: const Text('이레치 행운 보기'),
+            ),
+          ),
         ]),
       ),
     );

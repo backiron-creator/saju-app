@@ -86,6 +86,8 @@ def test_family_today_ranks_everyone(client, auth, today):
     assert "1. " in r["share_text"] and m[0]["nickname"] in r["share_text"]
     assert all(x["lucky_color"] and x["best_field"]["label"] for x in m)
     assert {x["relation_ko"] for x in m} == {"나", "가족", "친구"}
+    assert set(m[0]["scores"]) == {"total", "wealth", "love", "health", "career", "study"}
+    assert m[0]["scores"]["total"]["score"] == m[0]["total"]
 
 
 def test_family_needs_login(client):

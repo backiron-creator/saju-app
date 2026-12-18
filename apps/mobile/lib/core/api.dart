@@ -245,6 +245,9 @@ class Api {
       ((await _call('GET', '/profiles/$profileId/calendar', query: {'year': '$year', 'month': '$month'})) as Map)
           .cast());
 
+  Future<LuckyWeek> luckyWeek(String profileId) async =>
+      LuckyWeek.fromJson(((await _call('GET', '/profiles/$profileId/lucky-week')) as Map).cast());
+
   Future<SajuReading> reading(String profileId) async =>
       SajuReading.fromJson(((await _call('GET', '/profiles/$profileId/saju/reading')) as Map).cast());
 

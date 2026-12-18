@@ -15,6 +15,7 @@ import 'features/attendance/attendance_screen.dart';
 import 'features/compat/compat_screens.dart';
 import 'features/dream/dream_screen.dart';
 import 'features/fortune/fortune_screen.dart';
+import 'features/fortune/lucky_week_screen.dart';
 import 'features/saju/calendar_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/lifetime/lifetime_screen.dart';
@@ -96,6 +97,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/menu', builder: (_, _) => const MenuScreen()),
       GoRoute(path: '/simple-compat', builder: (_, _) => const SimpleCompatScreen()),
       GoRoute(path: '/destiny', builder: (_, _) => const DestinyScreen()),
+      GoRoute(path: '/lucky-week', builder: (_, _) => const LuckyWeekScreen()),
       GoRoute(path: '/psych', builder: (_, _) => const PsychListScreen()),
       GoRoute(path: '/psych/:id', builder: (_, s) => PsychTestScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/ai', builder: (_, _) => const AiChatScreen()),

@@ -148,3 +148,13 @@ def test_calendar_api(client, auth):
     r = client.get(f"/api/v1/profiles/{pid}/calendar?year=2027&month=2", headers=auth)
     assert r.status_code == 200 and len(r.json()["days"]) == 28
     assert client.get(f"/api/v1/profiles/{pid}/calendar?year=2027&month=13", headers=auth).status_code == 422
+
+
+def test_lucky_week_api(client, auth):
+    pid = client.post("/api/v1/profiles", json=BASE, headers=auth).json()["id"]
+    r = client.get(f"/api/v1/profiles/{pid}/lucky-week?start=2026-12-18", headers=auth).json()
+    assert [d["weekday"] for d in r["days"]] == ["금", "토", "일", "월", "화", "수", "목"]
+    d0 = r["days"][0]
+    assert d0["date"] == "2026-12-18" and all(d0[k] for k in ("color", "food", "outfit", "money", "home", "hobby"))
+    again = client.get(f"/api/v1/profiles/{pid}/lucky-week?start=2026-12-18", headers=auth).json()
+    assert again["days"] == r["days"]  # 같은 날은 늘 같은 결과
