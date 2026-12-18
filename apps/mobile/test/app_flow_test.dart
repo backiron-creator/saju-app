@@ -981,6 +981,23 @@ void main() {
     expect(api.calls, contains(endsWith(':some:-:면접 잘 봤다')));
   });
 
+  testWidgets('이레치 행운: 오늘의 운세 행운 카드에서 열고 요일 고르기', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.tap(find.text('운세').last);
+    await tester.pumpAndSettle();
+    final list = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.byKey(const Key('lucky_week_open')), 300, scrollable: list);
+    tester.widget<ButtonStyleButton>(find.byKey(const Key('lucky_week_open'))).onPressed!(); // 아래 탭 막대에 가려도 열리게
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('lucky_week'));
+    expect(find.textContaining('12월 18일 금요일'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lw_day_2')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('12월 20일 일요일'), findsOneWidget);
+    expect(find.byKey(const Key('lw_money')), findsOneWidget);
+    expect(find.byKey(const Key('lw_hobby')), findsOneWidget);
+  });
+
   testWidgets('가족 운세: 점수 순서·1등 안내, 공유하면 이미지와 글', (tester) async {
     final api = await pumpApp(tester);
     await openFromHome(tester, 'home_family');
@@ -989,6 +1006,10 @@ void main() {
     expect(find.textContaining('오늘은 엄마님 운이 가장 좋아요'), findsOneWidget);
     expect(find.byKey(const Key('family_1')), findsOneWidget);
     expect(find.text('🥇'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('family_field_wealth')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('달님님 재물운이 가장 좋아요'), findsOneWidget);
+    expect(find.text('93'), findsOneWidget);
     await tester.tap(find.byKey(const Key('family_share')));
     await tester.pumpAndSettle();
     expect(find.byType(ShareCardView), findsOneWidget);

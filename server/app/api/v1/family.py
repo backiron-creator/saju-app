@@ -50,6 +50,7 @@ def family_today(date: Date | None = Query(default=None, description="한국 날
             "relation_ko": RELATION_KO.get(p.relation, p.relation),
             "total": total.score, "grade": total.grade, "line": _short(total.text),
             "best_field": {"field": best.field, "label": best.label, "score": best.score},
+            "scores": {s.field: {"label": s.label, "score": s.score, "grade": s.grade} for s in f.sections},
             "lucky_color": (f.lucky or {}).get("color"), "lucky_item": (f.lucky or {}).get("item"),
             "ganzhi": f.ganzhi,
         })

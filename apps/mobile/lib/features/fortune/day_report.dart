@@ -163,42 +163,109 @@ class _AroundCard extends StatelessWidget {
           const Text('앞뒤 닷새 흐름', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.navy)),
           const SizedBox(height: 12),
           SizedBox(
-            height: 130,
-            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              for (final d in days)
-                Expanded(
-                  child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                    Text('${d.total}',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: d.offset == 0 ? AppColors.accentDeep : AppColors.muted)),
-                    const SizedBox(height: 4),
-                    Container(
-                      width: 22,
-                      height: 12 + 70 * ((d.total - 55).clamp(0, 45) / 45),
-                      decoration: BoxDecoration(
-                        color: d.offset == 0
-                            ? AppColors.accent
-                            : d.total == best
-                                ? AppColors.high.withValues(alpha: 0.6)
-                                : AppColors.lavender,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(isToday ? _todayLabels[d.offset + 2] : '${d.date.month}/${d.date.day}',
+            height: 120,
+            child: CustomPaint(
+              size: Size.infinite,
+              painter: _CurvePainter([for (final d in days) d.total], days.indexWhere((d) => d.offset == 0)),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(children: [
+            for (final d in days)
+              Expanded(
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: d.offset == 0
+                        ? BoxDecoration(border: Border.all(color: AppColors.accent), borderRadius: BorderRadius.circular(10))
+                        : null,
+                    child: Text(isToday ? _todayLabels[d.offset + 2] : '${d.date.month}/${d.date.day}',
                         style: TextStyle(
                             fontSize: 12,
                             fontWeight: d.offset == 0 ? FontWeight.w800 : FontWeight.w500,
-                            color: d.offset == 0 ? AppColors.ink : AppColors.muted)),
-                  ]),
+                            color: d.offset == 0 ? AppColors.accentDeep : d.total == best ? AppColors.high : AppColors.muted)),
+                  ),
                 ),
-            ]),
-          ),
+              ),
+          ]),
         ]),
       ),
     );
   }
+}
+
+/// 앞뒤 닷새 점수를 부드러운 곡선으로(아래는 옅게 채움, 오늘은 큰 점)
+class _CurvePainter extends CustomPainter {
+  _CurvePainter(this.scores, this.todayIndex);
+  final List<int> scores;
+  final int todayIndex;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (scores.isEmpty) return;
+    final lo = scores.reduce(math.min) - 6, hi = scores.reduce(math.max) + 4;
+    final w = size.width / scores.length;
+    const top = 22.0;
+    final h = size.height - top - 6;
+    final pts = [
+      for (var i = 0; i < scores.length; i++)
+        Offset(w * (i + 0.5), top + h * (1 - (scores[i] - lo) / math.max(1, hi - lo))),
+    ];
+    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (var i = 1; i < pts.length; i++) {
+      final a = pts[i - 1], b = pts[i];
+      final mx = (a.dx + b.dx) / 2;
+      path.cubicTo(mx, a.dy, mx, b.dy, b.dx, b.dy);
+    }
+    final fill = Path.from(path)
+      ..lineTo(pts.last.dx, size.height)
+      ..lineTo(pts.first.dx, size.height)
+      ..close();
+    canvas.drawPath(
+      fill,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppColors.accent.withValues(alpha: 0.28), AppColors.accent.withValues(alpha: 0.02)],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = AppColors.accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5,
+    );
+    for (var i = 0; i < pts.length; i++) {
+      final today = i == todayIndex;
+      canvas.drawCircle(pts[i], today ? 7 : 4, Paint()..color = Colors.white);
+      canvas.drawCircle(
+        pts[i],
+        today ? 7 : 4,
+        Paint()
+          ..color = today ? AppColors.accentDeep : AppColors.accent
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = today ? 3 : 2,
+      );
+      final tp = TextPainter(
+        text: TextSpan(
+          text: '${scores[i]}',
+          style: TextStyle(
+            fontFamily: appFont,
+            fontSize: today ? 14 : 11.5,
+            fontWeight: today ? FontWeight.w800 : FontWeight.w600,
+            color: today ? AppColors.accentDeep : AppColors.muted,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, pts[i] - Offset(tp.width / 2, tp.height + 9));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CurvePainter old) => old.scores != scores || old.todayIndex != todayIndex;
 }
 
 /// 오늘 밀어 볼 것·쉬어 갈 것·피할 것

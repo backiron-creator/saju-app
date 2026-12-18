@@ -214,6 +214,12 @@ class FakeApi extends Api {
   }
 
   @override
+  Future<LuckyWeek> luckyWeek(String profileId) async {
+    calls.add('lucky_week');
+    return LuckyWeek.fromJson(fixture('lucky_week'));
+  }
+
+  @override
   Future<Destiny> destiny(String profileId) async {
     calls.add('destiny');
     return Destiny.fromJson(fixture('destiny'));

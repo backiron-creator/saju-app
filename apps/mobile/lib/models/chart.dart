@@ -202,3 +202,22 @@ class SajuCalendar {
     j['notice'] as String,
   );
 }
+
+/// 이레치 행운(GET /profiles/{id}/lucky-week)
+class LuckyDay {
+  const LuckyDay(this.j);
+  final Map<String, dynamic> j;
+  DateTime get date => DateTime.parse(j['date'] as String);
+  String get weekday => j['weekday'] as String;
+  String get ganzhi => j['ganzhi'] as String;
+  String get elementKo => j['element_ko'] as String;
+  String operator [](String k) => '${j[k] ?? ''}';
+}
+
+class LuckyWeek {
+  const LuckyWeek(this.days, this.notice);
+  final List<LuckyDay> days;
+  final String notice;
+  factory LuckyWeek.fromJson(Map<String, dynamic> j) =>
+      LuckyWeek(_l(j['days']).map(LuckyDay.new).toList(), j['notice'] as String);
+}

@@ -57,12 +57,27 @@ ShareContent familyShare(FamilyToday f) {
   );
 }
 
-class _Body extends StatelessWidget {
+const familyFields = [('total', '총운'), ('wealth', '재물'), ('love', '애정'), ('health', '건강'), ('career', '직장'), ('study', '학업')];
+
+class _Body extends StatefulWidget {
   const _Body({required this.f});
   final FamilyToday f;
+  @override
+  State<_Body> createState() => _BodyState();
+}
+
+class _BodyState extends State<_Body> {
+  String field = 'total';
 
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+  Widget build(BuildContext context) {
+    final f = widget.f;
+    final label = familyFields.firstWhere((x) => x.$1 == field).$2;
+    final members = [...f.members]..sort((a, b) {
+        final c = b.scoreOf(field).compareTo(a.scoreOf(field));
+        return c != 0 ? c : a.nickname.compareTo(b.nickname);
+      });
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (f.headline != null)
           Container(
             key: const Key('family_headline'),
@@ -77,7 +92,30 @@ class _Body extends StatelessWidget {
             ]),
           ),
         const SizedBox(height: 12),
-        for (final m in f.members) Padding(padding: const EdgeInsets.only(bottom: 10), child: _MemberCard(m: m)),
+        if (f.members.length >= 2) ...[
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [
+              for (final (k, l) in familyFields)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    key: Key('family_field_$k'),
+                    label: Text(l),
+                    selected: field == k,
+                    onSelected: (_) => setState(() => field = k),
+                  ),
+                ),
+            ]),
+          ),
+          const SizedBox(height: 4),
+          Text(field == 'total' ? '오늘 총운 순위예요.' : '오늘 $label운 순위예요. ${members.first.nickname}님 $label운이 가장 좋아요.',
+              key: const Key('family_field_note'),
+              style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+          const SizedBox(height: 10),
+        ],
+        for (final (i, m) in members.indexed)
+          Padding(padding: const EdgeInsets.only(bottom: 10), child: _MemberCard(m: m, rank: i + 1, field: field, label: label)),
         if (f.canAdd)
           OutlinedButton.icon(
             key: const Key('family_add'),
@@ -88,17 +126,20 @@ class _Body extends StatelessWidget {
         const SizedBox(height: 16),
         Text(f.notice, style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.4)),
       ]);
+  }
 }
 
 class _MemberCard extends ConsumerWidget {
-  const _MemberCard({required this.m});
+  const _MemberCard({required this.m, required this.rank, required this.field, required this.label});
   final FamilyMember m;
+  final int rank;
+  final String field, label;
 
   static const _medal = {1: '🥇', 2: '🥈', 3: '🥉'};
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => SoftCard(
-        key: Key('family_${m.rank}'),
+        key: Key('family_$rank'),
         onTap: () {
           ref.read(selectedProfileIdProvider.notifier).select(m.profileId);
           context.go('/fortune');
@@ -106,8 +147,8 @@ class _MemberCard extends ConsumerWidget {
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(
             width: 40,
-            child: Text(_medal[m.rank] ?? '${m.rank}', textAlign: TextAlign.center,
-                style: TextStyle(fontSize: _medal.containsKey(m.rank) ? 26 : 18, fontWeight: FontWeight.w800)),
+            child: Text(_medal[rank] ?? '$rank', textAlign: TextAlign.center,
+                style: TextStyle(fontSize: _medal.containsKey(rank) ? 26 : 18, fontWeight: FontWeight.w800)),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -130,8 +171,9 @@ class _MemberCard extends ConsumerWidget {
           ),
           const SizedBox(width: 8),
           Column(children: [
-            Text('${m.total}', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: gradeColor(m.grade))),
-            const Text('총운', style: TextStyle(fontSize: 11, color: AppColors.muted)),
+            Text('${m.scoreOf(field)}',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: gradeColor(m.gradeOf(field)))),
+            Text(label, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
           ]),
         ]),
       );

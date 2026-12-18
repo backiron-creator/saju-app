@@ -20,10 +20,15 @@ class FamilyMember {
     required this.bestScore,
     required this.luckyColor,
     required this.luckyItem,
+    this.scores = const {},
   });
   final String profileId, nickname, relationKo, grade, bestLabel;
   final int rank, total, bestScore;
   final String? line, luckyColor, luckyItem;
+  final Map<String, (String, int, String)> scores; // field → (이름, 점수, 등급)
+
+  int scoreOf(String field) => field == 'total' ? total : (scores[field]?.$2 ?? total);
+  String gradeOf(String field) => field == 'total' ? grade : (scores[field]?.$3 ?? grade);
 
   factory FamilyMember.fromJson(Map<String, dynamic> j) => FamilyMember(
         profileId: j['profile_id'] as String,
@@ -37,6 +42,9 @@ class FamilyMember {
         bestScore: _i(_m(j['best_field'])['score']),
         luckyColor: j['lucky_color'] as String?,
         luckyItem: j['lucky_item'] as String?,
+        scores: j['scores'] == null
+            ? const {}
+            : _m(j['scores']).map((k, v) => MapEntry(k, (_m(v)['label'] as String, _i(_m(v)['score']), _m(v)['grade'] as String))),
       );
 }
 
