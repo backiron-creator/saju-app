@@ -218,6 +218,17 @@ class _Greeting extends StatelessWidget {
           color: AppColors.accentSoft,
           shape: const CircleBorder(),
           child: IconButton(
+            key: const Key('home_menu'),
+            tooltip: '전체 메뉴',
+            icon: const Icon(Icons.search_rounded, color: AppColors.accent),
+            onPressed: () => context.push('/menu'),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Material(
+          color: AppColors.accentSoft,
+          shape: const CircleBorder(),
+          child: IconButton(
             tooltip: '알림 설정',
             icon: const Icon(Icons.notifications_none_rounded, color: AppColors.accent),
             onPressed: () => context.push('/my/notifications'),
