@@ -201,6 +201,7 @@ export const ITEM_LABEL: Record<string, string> = {
   reading: "자세한 풀이",
   lifetime: "평생운세",
   compat: "궁합 자세히",
+  tarot_deep: "켈틱 크로스 타로",
 };
 
 export const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;

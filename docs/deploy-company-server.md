@@ -117,6 +117,7 @@ sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec 
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/tojeong_drafts.csv
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/zodiac_drafts.csv
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/tarot_drafts.csv
+sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/tarot_topic_drafts.csv
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/dream_drafts.csv
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/saju_reading_drafts.csv
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/newyear_deep_drafts.csv

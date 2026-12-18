@@ -1,6 +1,5 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
@@ -8,8 +7,11 @@ import '../../models/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
 import '../share/share_card.dart';
+import 'tarot_widgets.dart';
 
-/// 타로: 오늘의 카드 한 장(하루 고정)과 세 장 뽑기(과거·현재·미래). 카드를 눌러 뒤집는다.
+export 'tarot_widgets.dart';
+
+/// 타로 첫 화면: 오늘의 카드(하루 고정) + 주제 고르기 + 뽑는 방식 고르기 + 카드 사전·내 기록
 class TarotScreen extends ConsumerStatefulWidget {
   const TarotScreen({super.key});
 
@@ -19,30 +21,27 @@ class TarotScreen extends ConsumerStatefulWidget {
 
 class _TarotScreenState extends ConsumerState<TarotScreen> {
   bool _todayOpen = false;
-  TarotResult? _three;
-  final _opened = <int>{};
-  bool _drawing = false;
-
-  Future<void> _draw() async {
-    setState(() => _drawing = true);
-    try {
-      final r = await ref.read(apiProvider).tarotDraw();
-      setState(() {
-        _three = r;
-        _opened.clear();
-      });
-    } catch (e) {
-      if (mounted) showSnack(context, e);
-    } finally {
-      if (mounted) setState(() => _drawing = false);
-    }
-  }
+  String _topic = 'general';
 
   @override
   Widget build(BuildContext context) {
     final today = ref.watch(tarotTodayProvider);
+    final spreads = ref.watch(tarotSpreadsProvider).value ?? TarotSpreads.fallback;
     return Scaffold(
-      appBar: AppBar(title: const Text('타로')),
+      appBar: AppBar(title: const Text('타로'), actions: [
+        IconButton(
+          key: const Key('tarot_dictionary'),
+          tooltip: '카드 사전',
+          icon: const Icon(Icons.menu_book_rounded),
+          onPressed: () => context.push('/tarot/cards'),
+        ),
+        IconButton(
+          key: const Key('tarot_history'),
+          tooltip: '내 타로 기록',
+          icon: const Icon(Icons.history_rounded),
+          onPressed: () => context.push('/tarot/history'),
+        ),
+      ]),
       body: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: [
         const SectionTitle('오늘의 카드'),
         switch (today) {
@@ -54,9 +53,9 @@ class _TarotScreenState extends ConsumerState<TarotScreen> {
                   child: FlipCard(open: _todayOpen, card: value.cards.first, width: 150),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               if (_todayOpen) ...[
-                _Reading(card: value.cards.first),
+                TarotReading(card: value.cards.first),
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton.icon(
@@ -67,42 +66,43 @@ class _TarotScreenState extends ConsumerState<TarotScreen> {
                   ),
                 ),
               ] else
-                const _Hint('카드를 눌러 뒤집어 보세요'),
+                const TarotHint('카드를 눌러 뒤집어 보세요'),
             ]),
           AsyncError(:final error) => ErrorView(error, onRetry: () => ref.invalidate(tarotTodayProvider)),
           _ => const Loading(),
         },
-        const SectionTitle('세 장 뽑기'),
-        const Text('마음속으로 궁금한 것을 떠올린 뒤 뽑아 보세요. 과거·현재·미래 자리에 한 장씩 놓여요.',
-            style: TextStyle(color: AppColors.muted)),
-        const SizedBox(height: 10),
-        if (_three != null) ...[
-          Row(children: [
-            for (var i = 0; i < _three!.cards.length; i++)
-              Expanded(
-                child: Column(children: [
-                  Text(_three!.cards[i].positionLabel ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 6),
-                  GestureDetector(
-                    key: Key('tarot_three_$i'),
-                    onTap: () => setState(() => _opened.add(i)),
-                    child: FlipCard(open: _opened.contains(i), card: _three!.cards[i], width: 96),
-                  ),
-                ]),
-              ),
-          ]),
-          const SizedBox(height: 10),
-          if (_opened.isEmpty) const _Hint('카드를 하나씩 눌러 뒤집어 보세요'),
-          for (var i = 0; i < _three!.cards.length; i++)
-            if (_opened.contains(i)) _Reading(card: _three!.cards[i]),
-          const SizedBox(height: 6),
-        ],
-        FilledButton.icon(
-          key: const Key('tarot_draw'),
-          onPressed: _drawing ? null : _draw,
-          icon: const Icon(Icons.style),
-          label: Text(_three == null ? '카드 세 장 뽑기' : '다시 뽑기'),
-        ),
+        const SectionTitle('무엇이 궁금한가요?'),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final (code, label) in spreads.topics)
+            ChoiceChip(
+              key: Key('tarot_topic_$code'),
+              label: Text(label),
+              selected: _topic == code,
+              onSelected: (_) => setState(() => _topic = code),
+            ),
+        ]),
+        const SectionTitle('어떻게 뽑을까요?'),
+        for (final s in spreads.spreads) _SpreadTile(spread: s, topic: _topic),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(
+            child: _LinkTile(
+              icon: Icons.menu_book_rounded,
+              label: '카드 사전',
+              sub: '78장의 뜻 찾아보기',
+              onTap: () => context.push('/tarot/cards'),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _LinkTile(
+              icon: Icons.history_rounded,
+              label: '내 타로 기록',
+              sub: '뽑았던 결과 다시 보기',
+              onTap: () => context.push('/tarot/history'),
+            ),
+          ),
+        ]),
         const SizedBox(height: 16),
         if (today.value != null) ...[
           Text(today.value!.notice, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
@@ -114,8 +114,8 @@ class _TarotScreenState extends ConsumerState<TarotScreen> {
   }
 }
 
-class _Hint extends StatelessWidget {
-  const _Hint(this.text);
+class TarotHint extends StatelessWidget {
+  const TarotHint(this.text, {super.key});
   final String text;
 
   @override
@@ -123,113 +123,77 @@ class _Hint extends StatelessWidget {
       Text(text, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted));
 }
 
-class _Reading extends StatelessWidget {
-  const _Reading({required this.card});
-  final TarotCard card;
-
-  @override
-  Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(
-              [if (card.positionLabel != null) '${card.positionLabel} · ', card.name, card.reversed ? ' (역방향)' : '']
-                  .join(),
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 6),
-            Text(card.text ?? '이 카드의 풀이는 준비 중이에요.',
-                style: TextStyle(height: 1.45, color: card.text == null ? AppColors.muted : AppColors.ink)),
-          ]),
-        ),
-      );
-}
-
-/// 뒷면 ↔ 앞면을 돌려 보여 주는 카드
-class FlipCard extends StatelessWidget {
-  const FlipCard({super.key, required this.open, required this.card, required this.width});
-  final bool open;
-  final TarotCard card;
-  final double width;
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(end: open ? 1 : 0),
-        duration: const Duration(milliseconds: 450),
-        builder: (_, t, _) {
-          final showFace = t >= 0.5;
-          return Transform(
-            alignment: Alignment.center,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, 0.001)
-              ..rotateY(math.pi * t + (showFace ? math.pi : 0)),
-            child: showFace ? TarotFace(card: card, width: width) : _Back(width: width),
-          );
-        },
-      );
-}
-
-class _Back extends StatelessWidget {
-  const _Back({required this.width});
-  final double width;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: width,
-        height: width * 1.6,
-        decoration: BoxDecoration(
-          gradient: AppColors.deepGradient,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.onDeepAccent, width: 2),
-          boxShadow: AppColors.softShadow,
-        ),
-        child: Center(child: Icon(Icons.brightness_3, color: AppColors.onDeepAccent, size: width * 0.35)),
-      );
-}
-
-/// 우리 앱의 카드 앞면: 번호, 상징 아이콘, 이름. 역방향이면 그림을 거꾸로.
-class TarotFace extends StatelessWidget {
-  const TarotFace({super.key, required this.card, required this.width});
-  final TarotCard card;
-  final double width;
-
-  static const _roman = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII',
-    'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
-
-  IconData get _icon => switch (card.suit) {
-        'wands' => Icons.local_fire_department,
-        'cups' => Icons.water_drop,
-        'swords' => Icons.air,
-        'pentacles' => Icons.paid,
-        _ => Icons.auto_awesome,
-      };
+class _SpreadTile extends StatelessWidget {
+  const _SpreadTile({required this.spread, required this.topic});
+  final TarotSpread spread;
+  final String topic;
 
   @override
   Widget build(BuildContext context) {
-    final top = card.arcana == 'major' ? _roman[card.number] : '';
-    return Container(
-      width: width,
-      height: width * 1.6,
-      padding: EdgeInsets.all(width * 0.06),
-      decoration: BoxDecoration(
-        color: AppColors.paper,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.gold, width: 2),
-      ),
-      child: Column(children: [
-        Text(top, style: TextStyle(color: AppColors.navy, fontWeight: FontWeight.w800, fontSize: width * 0.1)),
-        Expanded(
-          child: RotatedBox(
-            quarterTurns: card.reversed ? 2 : 0,
-            child: Center(child: Icon(_icon, color: AppColors.navy, size: width * 0.42)),
+    final fan = spread.count.clamp(1, 5);
+    final badge = spread.paid
+        ? '${spread.price}P'
+        : spread.price > 0
+            ? '오늘 열림'
+            : '무료';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: SoftCard(
+        key: Key('tarot_spread_${spread.code}'),
+        gradient: spread.code == 'celtic' ? AppColors.heroGradient : null,
+        onTap: () => context.push(Uri(path: '/tarot/draw', queryParameters: {'spread': spread.code, 'topic': topic})
+            .toString()),
+        child: Row(children: [
+          SizedBox(
+            width: 64,
+            height: 52,
+            child: Stack(children: [
+              for (var i = 0; i < fan; i++)
+                Positioned(left: i * (34 / fan), top: (i.isEven ? 4 : 0), child: const TarotBack(width: 30)),
+            ]),
           ),
-        ),
-        Text(card.name,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            style: TextStyle(color: AppColors.navy, fontWeight: FontWeight.w700, fontSize: width * 0.1)),
-        if (card.reversed) Text('역방향', style: TextStyle(color: AppColors.low, fontSize: width * 0.08)),
-      ]),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(spread.label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              const SizedBox(height: 4),
+              Text(spread.desc, style: const TextStyle(color: AppColors.muted, fontSize: 13, height: 1.4)),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: spread.paid ? AppColors.accent : AppColors.accentSoft,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(badge,
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: spread.paid ? Colors.white : AppColors.accentDeep)),
+          ),
+        ]),
+      ),
     );
   }
+}
+
+class _LinkTile extends StatelessWidget {
+  const _LinkTile({required this.icon, required this.label, required this.sub, required this.onTap});
+  final IconData icon;
+  final String label, sub;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => SoftCard(
+        onTap: onTap,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, color: AppColors.accent),
+          const SizedBox(height: 8),
+          Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 2),
+          Text(sub, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+        ]),
+      );
 }
