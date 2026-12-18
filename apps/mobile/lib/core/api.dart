@@ -4,10 +4,12 @@ import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
 
 import '../models/ai.dart';
+import '../models/destiny.dart';
 import '../models/engage.dart';
 import '../models/mbti.dart';
 import '../models/models.dart';
 import '../models/newyear.dart';
+import '../models/psych.dart';
 import '../models/reading.dart';
 import 'api_error.dart';
 import 'token_store.dart';
@@ -241,6 +243,9 @@ class Api {
   Future<SajuReading> reading(String profileId) async =>
       SajuReading.fromJson(((await _call('GET', '/profiles/$profileId/saju/reading')) as Map).cast());
 
+  Future<Destiny> destiny(String profileId) async =>
+      Destiny.fromJson(((await _call('GET', '/profiles/$profileId/destiny')) as Map).cast());
+
   Future<Lifetime> lifetime(String profileId) async =>
       Lifetime.fromJson(((await _call('GET', '/profiles/$profileId/lifetime')) as Map).cast());
 
@@ -285,6 +290,16 @@ class Api {
       Wish.fromJson(((await _call('POST', '/wishes/$id/fulfilled')) as Map).cast());
 
   Future<void> deleteWish(String id) => _call('DELETE', '/wishes/$id');
+
+  Future<List<PsychTestInfo>> psychTests() async =>
+      [for (final t in ((await _call('GET', '/psych', auth: false)) as Map)['tests'] as List)
+        PsychTestInfo.fromJson((t as Map).cast())];
+
+  Future<PsychTest> psychTest(String id) async =>
+      PsychTest.fromJson(((await _call('GET', '/psych/$id', auth: false)) as Map).cast());
+
+  Future<PsychResult> psychResult(String id, List<int> answers) async => PsychResult.fromJson(
+      ((await _call('POST', '/psych/$id/result', auth: false, data: {'answers': answers})) as Map).cast());
 
   Future<Zodiac> zodiac(DateTime date) async =>
       Zodiac.fromJson(((await _call('GET', '/zodiac', query: {'date': ymd(date)})) as Map).cast());

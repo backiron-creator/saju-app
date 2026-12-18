@@ -1,29 +1,29 @@
 {
   "_comment": "운세 점수 가중치 초안. 명리 전문가와 함께 조정한다. 바꾸면 version 을 올린다(캐시가 버전별로 갈림).",
-  "version": "draft-2026-12-10",
+  "version": "draft-2026-12-18",
   "base": 50,
   "_display_comment": "계산값(대략 20~70, 가운데 48)을 화면 점수로 바꾸는 값. 화면 = center + (계산값 - raw_mid) x scale, min~max 로 자름. 2026-12-10 chule 요청으로 평균 80점대. 등급(상·중·하)은 화면 점수로 나눈다.",
   "display": {"raw_mid": 48, "center": 83, "scale": 0.9, "min": 60, "max": 99},
   "grade": {"high": 88, "low": 72},
-  "fields": {"total": "총운", "wealth": "재물", "love": "애정", "career": "직장", "health": "건강"},
+  "fields": {"total": "총운", "wealth": "재물", "love": "애정", "career": "직장", "health": "건강", "study": "학업"},
   "ten_god": {
-    "비견": {"total": 0,  "wealth": -5,  "love": -3, "career": 3,  "health": 5},
-    "겁재": {"total": -3, "wealth": -10, "love": -5, "career": 0,  "health": 3},
-    "식신": {"total": 8,  "wealth": 5,   "love": 5,  "career": 3,  "health": 8},
-    "상관": {"total": 0,  "wealth": 3,   "love": -3, "career": -8, "health": -3},
-    "편재": {"total": 5,  "wealth": 12,  "love": 5,  "career": 3,  "health": 0},
-    "정재": {"total": 5,  "wealth": 10,  "love": 5,  "career": 3,  "health": 0},
-    "편관": {"total": -5, "wealth": -3,  "love": 0,  "career": 5,  "health": -8},
-    "정관": {"total": 5,  "wealth": 3,   "love": 5,  "career": 12, "health": 0},
-    "편인": {"total": -3, "wealth": -3,  "love": -3, "career": 3,  "health": -3},
-    "정인": {"total": 5,  "wealth": 0,   "love": 3,  "career": 5,  "health": 5}
+    "비견": {"total": 0,  "wealth": -5,  "love": -3, "career": 3,  "health": 5, "study": 2},
+    "겁재": {"total": -3, "wealth": -10, "love": -5, "career": 0,  "health": 3, "study": -3},
+    "식신": {"total": 8,  "wealth": 5,   "love": 5,  "career": 3,  "health": 8, "study": 5},
+    "상관": {"total": 0,  "wealth": 3,   "love": -3, "career": -8, "health": -3, "study": 3},
+    "편재": {"total": 5,  "wealth": 12,  "love": 5,  "career": 3,  "health": 0, "study": -5},
+    "정재": {"total": 5,  "wealth": 10,  "love": 5,  "career": 3,  "health": 0, "study": -3},
+    "편관": {"total": -5, "wealth": -3,  "love": 0,  "career": 5,  "health": -8, "study": 0},
+    "정관": {"total": 5,  "wealth": 3,   "love": 5,  "career": 12, "health": 0, "study": 5},
+    "편인": {"total": -3, "wealth": -3,  "love": -3, "career": 3,  "health": -3, "study": 8},
+    "정인": {"total": 5,  "wealth": 0,   "love": 3,  "career": 5,  "health": 5, "study": 12}
   },
   "relations": {
-    "육합": {"total": 4,  "wealth": 3,  "love": 6,  "career": 3,  "health": 2},
-    "충":   {"total": -6, "wealth": -4, "love": -5, "career": -6, "health": -6},
-    "형":   {"total": -4, "wealth": -2, "love": -3, "career": -3, "health": -5},
-    "파":   {"total": -3, "wealth": -3, "love": -3, "career": -2, "health": -2},
-    "해":   {"total": -3, "wealth": -2, "love": -4, "career": -2, "health": -3}
+    "육합": {"total": 4,  "wealth": 3,  "love": 6,  "career": 3,  "health": 2, "study": 3},
+    "충":   {"total": -6, "wealth": -4, "love": -5, "career": -6, "health": -6, "study": -5},
+    "형":   {"total": -4, "wealth": -2, "love": -3, "career": -3, "health": -5, "study": -3},
+    "파":   {"total": -3, "wealth": -3, "love": -3, "career": -2, "health": -2, "study": -2},
+    "해":   {"total": -3, "wealth": -2, "love": -4, "career": -2, "health": -3, "study": -2}
   },
   "_position_comment": "원국 어느 기둥(궁위)의 지지와 관계가 생겼는지에 따라 곱하는 값. 일지(배우자궁)가 가장 크다.",
   "position": {"year": 0.5, "month": 1.0, "day": 1.5, "hour": 0.5}

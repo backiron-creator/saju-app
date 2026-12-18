@@ -44,6 +44,8 @@ class HomeScreen extends ConsumerWidget {
                 const _AttendanceCard(),
                 const SectionTitle('무엇이 궁금하세요?'),
                 const _Shortcuts(),
+                const SizedBox(height: 6),
+                const _DayShortcuts(),
                 const SizedBox(height: 4),
                 Row(
                   children: [
@@ -77,6 +79,14 @@ class HomeScreen extends ConsumerWidget {
                         icon: Icons.nights_stay_outlined,
                         label: '꿈해몽',
                         onTap: () => context.push('/dream'),
+                      ),
+                    ),
+                    Expanded(
+                      child: IconTile(
+                        key: const Key('home_psych'),
+                        icon: Icons.psychology_outlined,
+                        label: '심리풀이',
+                        onTap: () => context.push('/psych'),
                       ),
                     ),
                   ],
@@ -145,6 +155,14 @@ class HomeScreen extends ConsumerWidget {
                   title: '평생운세',
                   subtitle: '타고난 성향과 10년 단위 큰 흐름',
                   onTap: () => context.push('/lifetime'),
+                ),
+                const SizedBox(height: 12),
+                _WideCard(
+                  key: const Key('home_destiny'),
+                  icon: Icons.diamond_outlined,
+                  title: '타고난 운명',
+                  subtitle: '태어난 계절·탄생석·전생 이야기·살풀이·행운의 숫자',
+                  onTap: () => context.push('/destiny'),
                 ),
                 const SizedBox(height: 12),
                 _WideCard(
@@ -328,6 +346,48 @@ class _GradePill extends StatelessWidget {
   );
 }
 
+/// 내일의 운세·날짜 골라 보기(지정일 운세)
+class _DayShortcuts extends StatelessWidget {
+  const _DayShortcuts();
+
+  static String _iso(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    final today = todayKst();
+    Widget chip(Key key, IconData icon, String label, VoidCallback onTap) => Expanded(
+          child: OutlinedButton.icon(
+            key: key,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 44),
+              foregroundColor: AppColors.accentDeep,
+              side: const BorderSide(color: AppColors.lavender),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+            icon: Icon(icon, size: 18),
+            label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+            onPressed: onTap,
+          ),
+        );
+    return Row(children: [
+      chip(const Key('home_tomorrow'), Icons.wb_twilight, '내일의 운세',
+          () => context.go('/fortune?date=${_iso(today.add(const Duration(days: 1)))}')),
+      const SizedBox(width: 10),
+      chip(const Key('home_pickday'), Icons.event_outlined, '날짜 골라 보기', () async {
+        final d = await showDatePicker(
+          context: context,
+          initialDate: today.add(const Duration(days: 2)),
+          firstDate: DateTime(today.year - 1),
+          lastDate: DateTime(today.year + 2, 12, 31),
+          helpText: '운세를 볼 날짜를 골라요',
+        );
+        if (d != null && context.mounted) context.go('/fortune?date=${_iso(d)}');
+      }),
+    ]);
+  }
+}
+
 class _Shortcuts extends StatelessWidget {
   const _Shortcuts();
   static const items = [
@@ -335,6 +395,7 @@ class _Shortcuts extends StatelessWidget {
     ('love', '애정', Icons.favorite_border),
     ('career', '직장·사업', Icons.work_outline),
     ('health', '건강', Icons.spa_outlined),
+    ('study', '학업', Icons.menu_book_outlined),
   ];
 
   @override

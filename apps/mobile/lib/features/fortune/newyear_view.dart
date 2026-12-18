@@ -61,6 +61,10 @@ class _NewYearDeepViewState extends State<NewYearDeepView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 8),
+        if (d.best != null && d.caution != null) ...[
+          _SummaryCard(d: d, onMonth: _pickMonth),
+          const SizedBox(height: 12),
+        ],
         _Toc(labels: _toc, onTap: _jump),
         SectionTitle('${d.year}년 분야별 총평', key: _keys[0]),
         for (final f in d.fields.isEmpty ? [d.study] : d.fields)
@@ -81,6 +85,53 @@ class _NewYearDeepViewState extends State<NewYearDeepView> {
         const SizedBox(height: 10),
         Text(d.notice, style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.4)),
       ],
+    );
+  }
+}
+
+/// 한눈에: 가장 좋은 것·주의할 것·올해의 조언
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({required this.d, required this.onMonth});
+  final NewYearDeep d;
+  final void Function(int) onMonth;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget block(Key key, IconData icon, Color color, String title, NyPick p, String monthWord) => Column(
+          key: key,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              Icon(icon, color: color, size: 20),
+              Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: color)),
+              Text('${p.label} ${p.score}점', style: const TextStyle(fontWeight: FontWeight.w700)),
+              ActionChip(
+                visualDensity: VisualDensity.compact,
+                label: Text('$monthWord ${p.month}월'),
+                onPressed: () => onMonth(p.month),
+              ),
+            ]),
+            const SizedBox(height: 4),
+            _para(p.text),
+          ],
+        );
+    return SoftCard(
+      key: const Key('ny_summary'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('${d.year}년 한눈에', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AppColors.ink)),
+        const SizedBox(height: 12),
+        block(const Key('ny_best'), Icons.auto_awesome, AppColors.high, '가장 좋은 것', d.best!, '빛나는 달'),
+        const SizedBox(height: 14),
+        block(const Key('ny_caution'), Icons.health_and_safety_outlined, AppColors.low, '주의할 것', d.caution!, '쉬어 갈 달'),
+        const SizedBox(height: 14),
+        Row(children: const [
+          Icon(Icons.lightbulb_outline, color: AppColors.accentDeep, size: 20),
+          SizedBox(width: 6),
+          Text('올해의 조언', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.accentDeep)),
+        ]),
+        const SizedBox(height: 4),
+        _para(d.advice),
+      ]),
     );
   }
 }

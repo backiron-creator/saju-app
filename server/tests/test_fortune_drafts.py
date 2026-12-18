@@ -24,7 +24,8 @@ def rows(path=CSV):
 
 
 def test_csv_fills_every_cell():
-    fields = list(weights()["fields"].values())
+    # 학업(2026-12-18 추가)은 day_report_drafts.csv 에 있다
+    fields = [f for f in weights()["fields"].values() if f != "학업"]
     grades = list(GRADE_KO.values())
     expected = {f"daily:{tg}:{f}:{g}:{i}" for tg in weights()["ten_god"] for f in fields for g in grades
                 for i in range(1, TARGET + 1)}
@@ -81,7 +82,7 @@ def test_import_update_adds_new_version(engine, monkeypatch, capsys, tmp_path):
 
 def test_newyear_csv_fills_every_cell():
     tgs = list(weights()["ten_god"])
-    fields = list(weights()["fields"].values())
+    fields = [f for f in weights()["fields"].values() if f != "학업"]  # 학업은 daily 문장을 빌려 씀
     grades = list(GRADE_KO.values())
     expected = {f"yearly_theme:{tg}:1" for tg in tgs}
     expected |= {f"yearly:{tg}:{f}:{g}:1" for tg in tgs for f in fields for g in grades}
@@ -94,3 +95,26 @@ def test_newyear_csv_fills_every_cell():
     for x in r:
         assert x["category"] == CONTENT_CATEGORY
         assert 60 <= len(x["body"]) <= 400 and not any(w in x["body"] for w in BANNED), x["key"]
+
+
+DAY_REPORT_CSV = CSV.with_name("day_report_drafts.csv")  # 오늘의 운세 보고서(2026-12-18)
+
+
+def test_day_report_csv_covers_keys():
+    tgs, grades = list(weights()["ten_god"]), list(GRADE_KO.values())
+    expected = {f"daily_line:{tg}:{g}:{i}" for tg in tgs for g in grades for i in (1, 2, 3)}
+    expected |= {f"daily_act:{tg}:{k}:{i}" for tg in tgs for k in ("push", "rest", "avoid") for i in (1, 2, 3)}
+    expected |= {f"daily_time:{tg}:{g}:{i}" for tg in tgs for g in grades for i in (1, 2)}
+    expected |= {f"daily:{tg}:학업:{g}:{i}" for tg in tgs for g in grades for i in (1, 2, 3)}
+    expected |= {f"weekly:학업:{g}:{i}" for g in grades for i in (1, 2, 3)}
+    rs = rows(DAY_REPORT_CSV)
+    keys = [r["key"] for r in rs]
+    assert len(keys) == len(set(keys)) == len(expected) == 339
+    assert set(keys) == expected
+    assert len({r["body"] for r in rs}) == len(rs), "같은 문장이 두 번 들어감"
+    for r in rs:
+        b = r["body"]
+        assert not any(w in b for w in BANNED), r["key"]
+        if r["key"].startswith("daily:"):
+            assert 100 <= len(b) <= 400, r["key"]
+            assert not any(w in b for w in ("오늘", "이번 주", "이번 달", "올해")), r["key"]

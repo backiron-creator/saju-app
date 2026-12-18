@@ -80,8 +80,21 @@ class NyMonth {
   );
 }
 
+/// 요약 한 칸: 가장 좋은 것·주의할 것(분야와 달)
+class NyPick {
+  const NyPick(this.label, this.score, this.month, this.monthTotal, this.text);
+  final String label;
+  final int score, month, monthTotal;
+  final String? text;
+  factory NyPick.fromJson(Map<String, dynamic> j) => NyPick(j['label'] as String, (j['score'] as num).toInt(),
+      (j['month'] as num).toInt(), (j['month_total'] as num).toInt(), j['text'] as String?);
+}
+
 class NewYearDeep {
   const NewYearDeep({
+    this.best,
+    this.caution,
+    this.advice,
     required this.year,
     required this.ganzhi,
     required this.tenGod,
@@ -106,8 +119,14 @@ class NewYearDeep {
   final NyScore study;
   final List<NyScore> fields; // 분야별 총평(총운·재물·직장·애정·건강·학업·계약)
   final List<NyMonth> months;
+  // 요약(2026-12-18): 가장 좋은 것·주의할 것·올해의 조언
+  final NyPick? best, caution;
+  final String? advice;
 
   factory NewYearDeep.fromJson(Map<String, dynamic> j) => NewYearDeep(
+    best: j['summary'] == null ? null : NyPick.fromJson(_m(_m(j['summary'])['best'])),
+    caution: j['summary'] == null ? null : NyPick.fromJson(_m(_m(j['summary'])['caution'])),
+    advice: j['summary'] == null ? null : _m(_m(j['summary'])['advice'])['text'] as String?,
     year: (j['year'] as num).toInt(),
     ganzhi: j['ganzhi'] as String,
     tenGod: j['ten_god'] as String,

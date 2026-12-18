@@ -318,6 +318,48 @@ void main() {
     expect(find.textContaining('현재 · '), findsNothing);
   });
 
+  testWidgets('홈 타고난 운명 → 계절·탄생석·전생·복·살풀이·행운의 숫자', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.dragUntilVisible(find.byKey(const Key('home_destiny')), find.byType(ListView).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home_destiny')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('destiny'));
+    expect(find.text('태어난 계절 · 초여름'), findsOneWidget);
+    expect(find.text('탄생석 · 5월 에메랄드'), findsOneWidget);
+    expect(find.byKey(const Key('destiny_past')), findsOneWidget);
+    await tester.dragUntilVisible(find.byKey(const Key('destiny_numbers')), find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('복권'), findsOneWidget);
+  });
+
+  testWidgets('홈 심리풀이 → 테스트 고르기 → 질문 6개 → 분석 중 → 결과·비율·다시 하기', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.dragUntilVisible(find.byKey(const Key('home_psych')), find.byType(ListView).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home_psych')));
+    await tester.pumpAndSettle();
+    expect(find.text('나의 갓생 루틴 유형'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('psych_routine')));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 6; i++) {
+      expect(find.text('${i + 1} / 6'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('psych_opt_0')));
+      await tester.pump();
+    }
+    expect(find.byKey(const Key('psych_analyzing')), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('psych:routine:000000'));
+    expect(find.text('아침형 설계자'), findsWidgets);
+    expect(find.text('내 답 속 유형 비율'), findsOneWidget);
+    await tester.dragUntilVisible(find.byKey(const Key('psych_again')), find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('psych_again')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 6'), findsOneWidget);
+  });
+
   testWidgets('홈 꿈해몽 → 검색 → 풀이 펼치기, 분류 고르기, 못 찾으면 안내', (tester) async {
     final api = await pumpApp(tester);
     await tester.dragUntilVisible(find.byKey(const Key('home_dream')), find.byType(ListView).first, const Offset(0, -200));

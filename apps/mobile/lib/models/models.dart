@@ -274,6 +274,10 @@ class Fortune {
     this.months = const [],
     this.lucky,
     this.rest,
+    this.line,
+    this.acts = const [],
+    this.times = const [],
+    this.around = const [],
   });
 
   final String period, periodKey, tenGod, disclaimer;
@@ -285,6 +289,11 @@ class Fortune {
   final List<FortuneMonth> months; // 신년운세만
   final Lucky? lucky; // 오늘의 운세만
   final RestPick? rest; // 오늘의 운세만: 오늘의 쉼표(맛집·여행·운동·독서·영화 추천)
+  // 오늘의 운세 보고서: 한줄 운세, 밀 것·쉴 것·피할 것, 시간대(오전·오후·밤), 그제~모레 총운
+  final String? line;
+  final List<FortuneAct> acts;
+  final List<FortuneTime> times;
+  final List<FortuneAround> around;
 
   FortuneSection? section(String field) {
     for (final s in sections) {
@@ -316,7 +325,38 @@ class Fortune {
             .toList(),
         lucky: j['lucky'] == null ? null : Lucky.fromJson(_m(j['lucky'])),
         rest: j['rest'] == null ? null : RestPick.fromJson(_m(j['rest'])),
+        line: j['line'] as String?,
+        acts: _l(j['acts'] ?? const [])
+            .map((a) => FortuneAct(a['kind'] as String, a['label'] as String, a['text'] as String?))
+            .toList(),
+        times: _l(j['times'] ?? const [])
+            .map((t) => FortuneTime(t['slot'] as String, t['label'] as String, t['hours'] as String,
+                (t['score'] as num).toInt(), t['grade'] as String, t['text'] as String?))
+            .toList(),
+        around: _l(j['around'] ?? const [])
+            .map((a) => FortuneAround(DateTime.parse(a['date'] as String), (a['offset'] as num).toInt(),
+                (a['total'] as num).toInt()))
+            .toList(),
       );
+}
+
+class FortuneAct {
+  const FortuneAct(this.kind, this.label, this.text);
+  final String kind, label; // push·rest·avoid
+  final String? text;
+}
+
+class FortuneTime {
+  const FortuneTime(this.slot, this.label, this.hours, this.score, this.grade, this.text);
+  final String slot, label, hours, grade;
+  final int score;
+  final String? text;
+}
+
+class FortuneAround {
+  const FortuneAround(this.date, this.offset, this.total);
+  final DateTime date;
+  final int offset, total;
 }
 
 /// 오늘의 쉼표: 오늘 기분에 맞춘 추천. 링크 주소는 서버(운영자 웹 설정)가 만든다.
@@ -362,15 +402,17 @@ class RestLink {
 /// 오늘의 행운: 오늘 채우면 좋은 오행과 그에 맞는 색·숫자·방향·물건, 한 줄 팁과 행운템 쇼핑 링크
 class Lucky {
   const Lucky(this.elementKo, this.color, this.number, this.direction, this.item, this.reason,
-      {this.tip, this.shop = const []});
+      {this.tip, this.shop = const [], this.food, this.outfit});
   final String elementKo, color, direction, item, reason;
   final int number;
-  final String? tip;
+  final String? tip, food, outfit;
   final List<RestLink> shop;
 
   factory Lucky.fromJson(Map<String, dynamic> j) => Lucky(j['element_ko'] as String, j['color'] as String,
       (j['number'] as num).toInt(), j['direction'] as String, j['item'] as String, j['reason'] as String,
       tip: j['tip'] as String?,
+      food: j['food'] as String?,
+      outfit: j['outfit'] as String?,
       shop: _l(j['shop'] ?? const [])
           .map((l) => RestLink(l['label'] as String, l['url'] as String, l['sponsored'] as bool? ?? false))
           .toList());

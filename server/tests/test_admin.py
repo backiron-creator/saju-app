@@ -57,7 +57,7 @@ def test_admin_me_and_rules(client, admin, auth):
     assert client.get("/api/v1/admin/me", headers=admin).json()["role"] == "admin"
     assert client.get("/api/v1/admin/me", headers=auth).status_code == 403
     rules = client.get("/api/v1/admin/fortune-rules", headers=admin).json()
-    assert rules["fields"] == ["총운", "재물", "애정", "직장", "건강"]
+    assert rules["fields"] == ["총운", "재물", "애정", "직장", "건강", "학업"]
     assert len(rules["ten_gods"]) == 10 and rules["grades"] == ["상", "중", "하"]
 
 

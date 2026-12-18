@@ -166,3 +166,23 @@ def test_day_fortune_has_lucky_and_business_label(client, auth):
     assert career["label"] == "직장·사업" and ":직장:" in career["content_key"]
     month = client.get(f"/api/v1/profiles/{pid}/fortunes?period=month&date=2026-12-04", headers=auth).json()
     assert month["lucky"] is None
+
+
+def test_day_report_has_line_acts_times_around(client, auth, engine):
+    f = fortune.compute(NATAL, "day", date(2026, 12, 4))
+    assert [t["slot"] for t in f["times"]] == ["morning", "afternoon", "night"]
+    assert [a["offset"] for a in f["around"]] == [-2, -1, 0, 1, 2]
+    assert f["around"][2]["total"] == f["scores"]["total"]
+    assert "study" in f["scores"] and ":학업:" in f["content_keys"]["study"]
+    assert all(60 <= t["score"] <= 99 for t in f["times"])
+    _add(engine, f["line_key"] + ":1", "한줄")
+    _add(engine, f"daily_act:{f['ten_god']}:push:1", "밀 것")
+    _add(engine, f["times"][0]["content_key"] + ":1", "오전 문장")
+    pid = client.post("/api/v1/profiles", headers=auth, json=BASE).json()["id"]
+    day = client.get(f"/api/v1/profiles/{pid}/fortunes?period=day&date=2026-12-04", headers=auth).json()
+    assert day["line"] == "한줄"
+    assert [a["kind"] for a in day["acts"]] == ["push", "rest", "avoid"] and day["acts"][0]["text"] == "밀 것"
+    assert day["times"][0]["text"] == "오전 문장" and len(day["around"]) == 5
+    assert day["lucky"]["food"] and day["lucky"]["outfit"]
+    month = client.get(f"/api/v1/profiles/{pid}/fortunes?period=month&date=2026-12-04", headers=auth).json()
+    assert month["line"] is None and month["times"] is None

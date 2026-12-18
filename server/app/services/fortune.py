@@ -9,6 +9,13 @@
 연간(신년운세)은 여기에 더해 그해 세운 십성으로 '한 해 주제'(yearly_theme:<십성>)를 붙이고,
 1~12월 각 달의 월건으로 달별 흐름(yearly_month:<십성>:<등급>)을 낸다. 달 점수는
 그달 월운 70% + 그해 세운 30% (세운이 한 해 바탕이 되므로).
+
+오늘의 운세(day)는 한 장 보고서로 더 붙인다(2026-12-18, 점신 기능 범위 참고):
+- 한줄 운세 daily_line:<십성>:<총운 등급>
+- 오늘 밀 것·쉴 것·피할 것 daily_act:<십성>:push|rest|avoid
+- 시간대(오전·오후·밤): 그날 일간으로 낸 시주(사·신·해시)를 일진 60% + 시주 40%로 섞은 점수,
+  문장 daily_time:<시주 십성>:<등급>
+- 그제~모레 5일 총운(around)
 """
 
 from __future__ import annotations
@@ -21,7 +28,7 @@ from pathlib import Path
 
 from saju_engine.constants import BRANCHES, STEMS
 from saju_engine.derived import ten_god
-from saju_engine.pillars import Pillar, day_pillar, year_month_at, year_pillar_for
+from saju_engine.pillars import Pillar, day_pillar, hour_pillar_for, year_month_at, year_pillar_for
 from saju_engine.relations import relations
 from saju_engine.timezone_kr import local_to_utc
 from sqlalchemy import func, select
@@ -33,9 +40,14 @@ PERIODS = ("day", "week", "month", "year")
 KEY_PREFIX = {"day": "daily", "week": "weekly", "month": "monthly", "year": "yearly"}
 GRADE_KO = {"high": "상", "mid": "중", "low": "하"}
 CONTENT_CATEGORY = "fortune"
-# 계산 결과 모양이 바뀌면 올린다(캐시를 다시 만듦). 2: 연간에 theme·months 추가, 3: 화면 점수(display)
-RESULT_FORMAT = 3
+# 계산 결과 모양이 바뀌면 올린다(캐시를 다시 만듦). 2: 연간에 theme·months 추가, 3: 화면 점수(display),
+# 4: 오늘의 운세 보고서(line·acts·times·around)
+RESULT_FORMAT = 4
 MONTH_WEIGHT = 0.7
+HOUR_WEIGHT = 0.4
+# 시간대: (키, 이름, 시간, 대표 시지 번호) 사시 9~11시, 신시 15~17시, 해시 21~23시
+TIME_SLOTS = (("morning", "오전", "6~12시", 5), ("afternoon", "오후", "12~18시", 8), ("night", "밤", "18~24시", 11))
+ACTS = (("push", "오늘 밀어 볼 것"), ("rest", "오늘 쉬어 갈 것"), ("avoid", "오늘 피할 것"))
 # 화면에 보이는 분야 이름. 문장 키(daily:..:직장:..)는 그대로 두고 이름만 넓힌다.
 LABELS = {"career": "직장·사업"}
 DISCLAIMER = "운세는 참고용이며 전문 상담을 대신하지 않습니다."
@@ -134,10 +146,34 @@ def compute(result: dict, period: str, d: date) -> dict:
     else:
         out["ganzhi"] = parts[0]["ganzhi"]
         out["interactions"] = parts[0]["interactions"]
+    if period == "day":
+        _day_report(out, d, day_stem, natal, parts[0])
     if period == "year":
         out["theme_key"] = f"yearly_theme:{main_tg}"
         out["months"] = _months(d.year, day_stem, natal, parts[0]["scores"]["total"])
     return out
+
+
+def _day_report(out: dict, d: date, day_stem: int, natal: dict[str, int], day_part: dict) -> None:
+    tg = day_part["ten_god"]
+    out["line_key"] = f"daily_line:{tg}:{GRADE_KO[out['grades']['total']]}"
+    out["acts"] = [{"kind": k, "label": label, "content_key": f"daily_act:{tg}:{k}"} for k, label in ACTS]
+    stem = day_pillar(d).stem
+    times = []
+    for key, label, hours, branch in TIME_SLOTS:
+        hp = _score_one(hour_pillar_for(stem, branch), day_stem, natal)
+        raw = (1 - HOUR_WEIGHT) * day_part["scores"]["total"] + HOUR_WEIGHT * hp["scores"]["total"]
+        score = display(raw)
+        grade = GRADE_KO[_grade(score)]
+        times.append({"slot": key, "label": label, "hours": hours, "ganzhi": hp["ganzhi"], "ten_god": hp["ten_god"],
+                      "score": score, "grade": grade, "content_key": f"daily_time:{hp['ten_god']}:{grade}"})
+    out["times"] = times
+    out["around"] = []
+    for i in range(-2, 3):
+        dd = d + timedelta(days=i)
+        part = day_part if i == 0 else _score_one(day_pillar(dd), day_stem, natal)
+        out["around"].append({"date": dd.isoformat(), "offset": i, "ganzhi": part["ganzhi"],
+                              "total": display(part["scores"]["total"])})
 
 
 def _months(year: int, day_stem: int, natal: dict[str, int], year_total: float) -> list[dict]:
@@ -181,6 +217,19 @@ def year_extras(db: Session, profile_id: str, f: dict) -> dict:
     return {
         "theme": pick_one(db, f["theme_key"], seed + "|theme"),
         "months": [m | {"text": pick_one(db, m["content_key"], f"{seed}|m{m['month']}")} for m in f["months"]],
+    }
+
+
+def day_extras(db: Session, profile_id: str, f: dict) -> dict:
+    """오늘의 운세 보고서 문장(한줄·밀 것/쉴 것/피할 것·시간대)과 그제~모레 점수."""
+    if f["period"] != "day" or "times" not in f:
+        return {}
+    seed = f"{profile_id}|day|{f['period_key']}"
+    return {
+        "line": pick_one(db, f["line_key"], seed + "|line"),
+        "acts": [a | {"text": pick_one(db, a["content_key"], f"{seed}|{a['kind']}")} for a in f["acts"]],
+        "times": [t | {"text": pick_one(db, t["content_key"], f"{seed}|{t['slot']}")} for t in f["times"]],
+        "around": f["around"],
     }
 
 

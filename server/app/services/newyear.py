@@ -9,6 +9,8 @@ DB 를 쓰지 않는 순수 계산이고 문장은 콘텐츠 키(newyear_*)로 �
 - 12운성: 일간 기준으로 그해 지지의 자리(양간은 순행, 음간은 역행).
 - 귀인: 그해·그달 지지가 일간의 천을귀인·문창귀인 자리이면 표시.
 - 학업·계약 점수: 직장 점수 절반 + (50 + 십성별 가산점) 절반.
+- 요약(summary): 분야(총운 빼고) 가운데 점수가 가장 높은 것·낮은 것, 가장 좋은 달·쉬어 갈 달, 올해의 조언
+  (ny_best:<분야>, ny_caution:<분야>, ny_advice:<십성>:<총운 등급>). 2026-12-18 점신 기능 범위 참고.
 - 달: 신년운세 달별 흐름과 같은 달(양력 1~12월, 그달 15일 월건), 분야 점수 = 월운 70% + 세운 30%.
 """
 
@@ -129,8 +131,21 @@ def compute(result: dict, year: int) -> dict:
                        "guin": [{"name": g, "key": f"newyear_guin:{g}"} for g in guin(ds, mp.branch)],
                        "rel_key": next((f"ny_mrel:{r}" for r in MONTH_REL_ORDER if r in m["relations"]), None),
                        "fields": list(fields.values())})
+    rest = [x for x in year_fields if x["label"] != "총운"]
+    best = max(rest, key=lambda x: x["score"])
+    low = min(rest, key=lambda x: x["score"])
+    best_m = max(months, key=lambda m: m["total"])
+    low_m = min(months, key=lambda m: m["total"])
+    summary = {
+        "best": {"label": best["label"], "score": best["score"], "month": best_m["month"],
+                 "month_total": best_m["total"], "key": f"ny_best:{best['label']}"},
+        "caution": {"label": low["label"], "score": low["score"], "month": low_m["month"],
+                    "month_total": low_m["total"], "key": f"ny_caution:{low['label']}"},
+        "advice": {"key": f"ny_advice:{tg}:{_grade(f['scores']['total'])}"},
+    }
     return {
         "year": year, "ganzhi": yp.name, "ten_god": f["ten_god"], "total": f["scores"]["total"],
+        "summary": summary,
         "relations": rels, "relations_none_key": None if rels else "newyear_rel:없음",
         "sal12": {"name": sal, "key": f"newyear_sal12:{sal}"},
         "stage12": {"name": st, "key": f"newyear_stage12:{st}"},

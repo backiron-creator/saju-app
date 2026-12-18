@@ -121,6 +121,12 @@ sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec 
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/saju_reading_drafts.csv
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/newyear_deep_drafts.csv
 sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/mbti_drafts.csv
+# 2026-12-18 오늘의 운세 보고서(한줄·밀/쉴/피할 것·시간대·학업) 339개
+sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/day_report_drafts.csv
+# 2026-12-18 신년운세 한눈에(가장 좋은 것·주의할 것·올해의 조언) 90개
+sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/newyear_summary_drafts.csv
+# 2026-12-18 타고난 운명(계절·탄생석·전생·복·살풀이) 61개
+sudo docker compose -f infra/docker-compose.prod.yml --env-file infra/.env exec api python -m app.cli import-contents content/destiny_drafts.csv
 ```
 
 문장을 고친 CSV 가 올라오면(예: 2026-12-10 운세 문장을 길고 부드럽게 고침) 끝에 `--update` 를 붙여 다시 넣습니다. 이미 있는 키라도 글이 바뀌었으면 다음 버전 초안으로 들어가고, 게시하기 전까지는 예전 글이 그대로 나갑니다.
