@@ -16,7 +16,7 @@ from ...core.errors import AppError
 from ...db import get_db
 from ...models import Attendance, PointLedger, User
 from ...schemas import AttendanceIn, AttendanceOut, OunwanOut, OunwanReward
-from ...services import billing, ounwan
+from ...services import billing, missions, ounwan
 from ...services.fortune import today_kst
 from ..deps import admin_user, current_user
 
@@ -115,6 +115,20 @@ def check_in(body: AttendanceIn | None = None, user: User = Depends(current_user
     return out
 
 
+# ---------- 하루 세 번 운세 미션 ----------
+
+@router.get("/me/missions")
+def get_missions(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """오늘 오전·오후·밤 미션 현황(state: done·open·later·missed)."""
+    return missions.status(db, user)
+
+
+@router.post("/me/missions/{slot}")
+def do_mission(slot: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """지금 시간대 미션 완료(운세를 다 본 뒤 앱이 보냄). 같은 시간대는 한 번만 포인트."""
+    return missions.complete(db, user, slot)
+
+
 # ---------- 운영자: 오운완 이벤트 ----------
 
 @router.get("/admin/ounwan")
@@ -131,11 +145,11 @@ def admin_ounwan(days: int = Query(14, ge=1, le=90), admin: User = Depends(admin
             daily[d]["fortune"] += n
     month_start = today.replace(day=1)
     pts = db.execute(select(PointLedger.kind, func.coalesce(func.sum(PointLedger.bonus), 0), func.count())
-                     .where(PointLedger.kind.in_(("attendance", "streak", "ounwan")),
+                     .where(PointLedger.kind.in_(("attendance", "streak", "ounwan", "mission")),
                             PointLedger.created_at >= month_start).group_by(PointLedger.kind)).all()
     c = ounwan.config(db)
     return {
-        "settings": c, "active": ounwan.active(c, today), "today": today.isoformat(),
+        "settings": {**c, "missions": missions.config(db)}, "active": ounwan.active(c, today), "today": today.isoformat(),
         "daily": [{"date": d.isoformat(), **v} for d, v in daily.items()],
         "month_points": {k: {"points": int(p), "count": n} for k, p, n in pts},
     }

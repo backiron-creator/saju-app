@@ -15,6 +15,8 @@ import 'package:saju_app/models/models.dart';
 import 'package:saju_app/models/newyear.dart';
 import 'package:saju_app/models/psych.dart';
 import 'package:saju_app/models/chart.dart';
+import 'package:saju_app/models/life.dart';
+import 'package:saju_app/models/missions.dart';
 import 'package:saju_app/models/reading.dart';
 
 /// 실제 서버(SQLite 개발 모드)에서 받아 둔 응답. 서버 계약이 바뀌면 다시 받는다.
@@ -144,6 +146,53 @@ class FakeApi extends Api {
   Future<Attendance> attendance({String? month}) async {
     calls.add('attendance:${month ?? ''}');
     return Attendance.fromJson(_attendance(null));
+  }
+
+  final missionDone = <String>{};
+  Map<String, dynamic> _missions({int got = 0, String? message}) => {
+        'enabled': true,
+        'current': 'morning',
+        'slots': [
+          for (final (k, l, h) in [('morning', '오전 운세', '07:00 ~ 11:59'), ('afternoon', '오후 운세', '12:00 ~ 17:59'), ('night', '밤 운세', '18:00 ~ 23:59')])
+            {'slot': k, 'label': l, 'hours': h, 'points': 1,
+             'state': missionDone.contains(k) ? 'done' : k == 'morning' ? 'open' : 'later'},
+        ],
+        'done': missionDone.length,
+        'all_bonus': 2,
+        'all_bonus_got': false,
+        'got': got,
+        'message': message,
+      };
+
+  @override
+  Future<Biorhythm> biorhythm(String profileId) async {
+    calls.add('biorhythm');
+    return Biorhythm.fromJson(fixture('biorhythm'));
+  }
+
+  @override
+  Future<CareerReading> career(String profileId) async {
+    calls.add('career');
+    return CareerReading.fromJson(fixture('career'));
+  }
+
+  @override
+  Future<Map<String, dynamic>> worryBall(String q) async {
+    calls.add('worry:$q');
+    return {'question': q, 'answer': '지금 마음이 끌리는 쪽이 정답에 가까워요.', 'notice': '고민 구슬은 마음을 가볍게 하는 한마디예요.'};
+  }
+
+  @override
+  Future<Missions> missions() async {
+    calls.add('missions');
+    return Missions.fromJson(_missions());
+  }
+
+  @override
+  Future<Missions> doMission(String slot) async {
+    calls.add('mission:$slot');
+    missionDone.add(slot);
+    return Missions.fromJson(_missions(got: 1, message: '오전 운세 미션 완료! 1P를 드렸어요.'));
   }
 
   @override

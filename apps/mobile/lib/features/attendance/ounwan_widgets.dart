@@ -188,3 +188,100 @@ class _Step extends StatelessWidget {
         ]),
       );
 }
+
+/// 하루 세 번 운세 미션 카드: 오전·오후·밤 칸에 완료 표시. [stamp] 이면 지금 시간대를 완료로 보낸다(운세 화면).
+class MissionCard extends ConsumerWidget {
+  const MissionCard({super.key, this.stamp = false});
+  final bool stamp;
+
+  static String stampKey(DateTime now) {
+    final h = now.hour;
+    final slot = h >= 18 ? 'n' : h >= 12 ? 'a' : h >= 7 ? 'm' : 'x';
+    return '${ymd(now)}-$slot';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final m = stamp ? ref.watch(missionStampProvider(stampKey(DateTime.now()))).value : ref.watch(missionsProvider).value;
+    if (m == null || !m.enabled || m.slots.isEmpty) return const SizedBox.shrink();
+    final fresh = stamp && m.got > 0;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        key: const Key('mission_card'),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.lavender),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            const Icon(Icons.flag_outlined, size: 18, color: AppColors.accentDeep),
+            const SizedBox(width: 6),
+            const Expanded(
+              child: Text('하루 세 번 운세 미션', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+            ),
+            Text('${m.done}/3', style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.accentDeep)),
+          ]),
+          const SizedBox(height: 10),
+          Row(children: [
+            for (final s in m.slots)
+              Expanded(
+                child: Container(
+                  key: Key('mission_${s.slot}'),
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    color: switch (s.state) {
+                      'done' => AppColors.accent,
+                      'open' => AppColors.accentSoft,
+                      _ => AppColors.track,
+                    },
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(children: [
+                    Icon(
+                      switch (s.state) {
+                        'done' => Icons.check_circle,
+                        'missed' => Icons.remove_circle_outline,
+                        'open' => Icons.radio_button_unchecked,
+                        _ => Icons.lock_clock,
+                      },
+                      size: 20,
+                      color: s.state == 'done' ? Colors.white : AppColors.muted,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(s.label,
+                        style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12.5,
+                            color: s.state == 'done' ? Colors.white : AppColors.ink)),
+                    Text(s.hours.replaceAll(' ', ''),
+                        style: TextStyle(fontSize: 10, color: s.state == 'done' ? Colors.white70 : AppColors.muted)),
+                    Text('+${s.points}P',
+                        style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: s.state == 'done' ? Colors.white : AppColors.accentDeep)),
+                  ]),
+                ),
+              ),
+          ]),
+          const SizedBox(height: 8),
+          Text(
+            fresh
+                ? m.message ?? ''
+                : m.done == 3
+                    ? '오늘 세 번 모두 봤어요. 내일 또 만나요!'
+                    : '시간대마다 운세를 한 번씩 보면 포인트를 드려요. 세 번 모두 보면 덤 ${m.allBonus}P!',
+            key: const Key('mission_note'),
+            style: TextStyle(
+                fontSize: 12.5, height: 1.4, color: fresh ? AppColors.accentDeep : AppColors.muted,
+                fontWeight: fresh ? FontWeight.w700 : FontWeight.w500),
+          ),
+        ]),
+      ),
+    );
+  }
+}

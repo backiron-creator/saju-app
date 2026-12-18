@@ -154,8 +154,10 @@ class _FortuneBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(fortuneProvider(q))) {
         AsyncData(:final value) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             // 오늘의 운세를 다 불러왔으면 오운완 도장
-            if (q.period == Period.day && isCurrentPeriod(Period.day, q.date, todayKst()))
+            if (q.period == Period.day && isCurrentPeriod(Period.day, q.date, todayKst())) ...[
               OunwanStampCard(today: todayKst()),
+              const MissionCard(stamp: true),
+            ],
             FortuneView(
               f: value,
               highlight: highlight,
