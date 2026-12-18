@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saju_app/core/api_error.dart';
 import 'package:saju_app/models/models.dart';
+import 'package:saju_app/models/newyear.dart';
 
 import 'helpers.dart';
 
@@ -144,5 +145,14 @@ void main() {
     expect(t.cards.single.text, isNotNull);
     final three = TarotResult.fromJson(fixture('tarot_three'));
     expect(three.cards.map((c) => c.positionLabel), ['과거', '현재', '미래']);
+  });
+
+  test('신년운세 요약: 가장 좋은 것·주의할 것·올해의 조언', () {
+    final d = NewYearDeep.fromJson(fixture('newyear'));
+    expect(d.best, isNotNull);
+    expect(d.caution, isNotNull);
+    expect(d.best!.score, greaterThanOrEqualTo(d.caution!.score));
+    expect(d.best!.text, isNotNull);
+    expect(d.advice, isNotNull);
   });
 }

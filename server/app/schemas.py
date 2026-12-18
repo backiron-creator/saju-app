@@ -189,6 +189,8 @@ class NewYearOut(BaseModel):
     ganzhi: str
     ten_god: str
     total: int
+    # 요약 {best: {label, score, month, month_total, text}, caution: {같은 모양}, advice: {text}}
+    summary: dict | None = None
     relations: list[dict]  # {relation, with, with_ko, chars, text} 세운과 원국의 합·충
     relations_none_key: str | None = None
     relations_none_text: str | None = None

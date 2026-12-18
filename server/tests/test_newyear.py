@@ -68,7 +68,7 @@ def test_every_computed_key_has_text():
     """여러 사람·여러 해로 계산해서 나오는 문장 키가 모두 CSV(깊게 보기 + 신년운세)에 있는지."""
     import random
     from tests.test_fortune_drafts import NEWYEAR_CSV, rows
-    have = {r["key"] for r in _rows()} | {r["key"] for r in rows(NEWYEAR_CSV)}
+    have = {r["key"] for r in _rows()} | {r["key"] for r in rows(NEWYEAR_CSV)} | {r["key"] for r in rows(SUMMARY_CSV)}
     base = {k.rsplit(":", 1)[0] for k in have if k.rsplit(":", 1)[-1].isdigit()} | have
     random.seed(7)
     seen = set()
@@ -90,6 +90,29 @@ def test_every_computed_key_has_text():
             walk(newyear.compute(r, y))
     missing = {k for k in seen if k not in base}
     assert not missing, sorted(missing)[:10]
+
+
+SUMMARY_CSV = CSV.with_name("newyear_summary_drafts.csv")  # 요약: 가장 좋은 것·주의할 것·올해의 조언(2026-12-18)
+
+
+def test_summary_csv_and_shape():
+    from tests.test_fortune_drafts import BANNED, rows
+    rs = rows(SUMMARY_CSV)
+    labels = ["재물", "직장", "애정", "건강", "학업·계약"]
+    tgs = ["비견", "겁재", "식신", "상관", "편재", "정재", "편관", "정관", "편인", "정인"]
+    want = ({f"ny_best:{f}:{i}" for f in labels for i in (1, 2, 3)} | {f"ny_caution:{f}:{i}" for f in labels for i in (1, 2, 3)}
+            | {f"ny_advice:{tg}:{g}:{i}" for tg in tgs for g in "상중하" for i in (1, 2)})
+    assert {r["key"] for r in rs} == want and len(rs) == len(want) == 90
+    assert len({r["body"] for r in rs}) == 90
+    for r in rs:
+        assert r["body"].endswith("요.") and 100 <= len(r["body"]) <= 400, r["key"]
+        assert not any(w in r["body"] for w in BANNED + ("투자하",)), r["key"]
+    y = newyear.compute(calculate(BirthInput(1966, 11, 5, 12, 0, gender="male")), 2027)
+    sm = y["summary"]
+    scores = {f["label"]: f["score"] for f in y["fields"] if f["label"] != "총운"}
+    assert sm["best"]["score"] == max(scores.values()) and sm["caution"]["score"] == min(scores.values())
+    assert sm["best"]["key"] == f"ny_best:{sm['best']['label']}" and sm["advice"]["key"].startswith("ny_advice:정인:")
+    assert sm["best"]["month_total"] == max(m["total"] for m in y["months"])
 
 
 def test_year_fields_shape():
