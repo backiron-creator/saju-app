@@ -158,6 +158,14 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
                 _WideCard(
+                  key: const Key('home_destiny'),
+                  icon: Icons.diamond_outlined,
+                  title: '타고난 운명',
+                  subtitle: '태어난 계절·탄생석·전생 이야기·살풀이·행운의 숫자',
+                  onTap: () => context.push('/destiny'),
+                ),
+                const SizedBox(height: 12),
+                _WideCard(
                   key: const Key('home_mbti'),
                   icon: Icons.psychology_alt_outlined,
                   title: 'MBTI × 사주 × 타로',

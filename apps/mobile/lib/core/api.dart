@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
 
 import '../models/ai.dart';
+import '../models/destiny.dart';
 import '../models/engage.dart';
 import '../models/mbti.dart';
 import '../models/models.dart';
@@ -241,6 +242,9 @@ class Api {
 
   Future<SajuReading> reading(String profileId) async =>
       SajuReading.fromJson(((await _call('GET', '/profiles/$profileId/saju/reading')) as Map).cast());
+
+  Future<Destiny> destiny(String profileId) async =>
+      Destiny.fromJson(((await _call('GET', '/profiles/$profileId/destiny')) as Map).cast());
 
   Future<Lifetime> lifetime(String profileId) async =>
       Lifetime.fromJson(((await _call('GET', '/profiles/$profileId/lifetime')) as Map).cast());

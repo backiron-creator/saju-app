@@ -8,6 +8,7 @@ import 'package:saju_app/core/purchase.dart';
 import 'package:saju_app/core/push.dart';
 import 'package:saju_app/core/token_store.dart';
 import 'package:saju_app/models/ai.dart';
+import 'package:saju_app/models/destiny.dart';
 import 'package:saju_app/models/engage.dart';
 import 'package:saju_app/models/mbti.dart';
 import 'package:saju_app/models/models.dart';
@@ -196,6 +197,12 @@ class FakeApi extends Api {
       }));
     }
     return Taeil.fromJson(j..['purpose'] = purpose);
+  }
+
+  @override
+  Future<Destiny> destiny(String profileId) async {
+    calls.add('destiny');
+    return Destiny.fromJson(fixture('destiny'));
   }
 
   @override
