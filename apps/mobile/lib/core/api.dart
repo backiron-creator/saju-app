@@ -8,6 +8,7 @@ import '../models/chart.dart';
 import '../models/destiny.dart';
 import '../models/engage.dart';
 import '../models/mbti.dart';
+import '../models/missions.dart';
 import '../models/models.dart';
 import '../models/newyear.dart';
 import '../models/psych.dart';
@@ -244,6 +245,11 @@ class Api {
   Future<SajuCalendar> calendar(String profileId, int year, int month) async => SajuCalendar.fromJson(
       ((await _call('GET', '/profiles/$profileId/calendar', query: {'year': '$year', 'month': '$month'})) as Map)
           .cast());
+
+  Future<Missions> missions() async => Missions.fromJson(((await _call('GET', '/me/missions')) as Map).cast());
+
+  Future<Missions> doMission(String slot) async =>
+      Missions.fromJson(((await _call('POST', '/me/missions/$slot')) as Map).cast());
 
   Future<LuckyWeek> luckyWeek(String profileId) async =>
       LuckyWeek.fromJson(((await _call('GET', '/profiles/$profileId/lucky-week')) as Map).cast());

@@ -74,6 +74,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
               OunwanRoadmap(a: value),
             ],
             const SizedBox(height: 16),
+            const MissionCard(),
             Row(children: [
               IconButton(
                   tooltip: '이전 달',

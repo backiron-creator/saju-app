@@ -289,7 +289,7 @@ class Purchase(Base):
 class PointLedger(Base):
     """포인트가 들고 난 기록. 잔액은 합계로 구한다. 결제로 산 포인트(paid)와 공짜 포인트(bonus)를 나눠 적는다.
 
-    kind: purchase | welcome | attendance | streak | ounwan | invite | spend | wish | refund | admin
+    kind: purchase | welcome | attendance | streak | ounwan | mission | invite | spend | wish | refund | admin
     """
     __tablename__ = "point_ledger"
     id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)

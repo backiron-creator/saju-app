@@ -11,6 +11,7 @@ import '../core/token_store.dart';
 import '../models/ai.dart';
 import '../models/engage.dart';
 import '../models/mbti.dart';
+import '../models/missions.dart';
 import '../models/models.dart';
 import '../models/newyear.dart';
 import '../models/reading.dart';
@@ -339,6 +340,27 @@ final ounwanStampProvider = FutureProvider.family<Attendance?, String>((ref, day
   ref.invalidate(attendanceProvider);
   ref.invalidate(walletProvider);
   return r;
+});
+
+/// 하루 세 번 운세 미션 현황(출석 화면 등 보기만)
+final missionsProvider = FutureProvider<Missions>((ref) => ref.read(apiProvider).missions());
+
+/// 오늘의 운세를 다 불러오면 운세 화면이 이것을 본다(키 = 날짜+시간대, 시간대마다 한 번).
+/// 지금 시간대 미션이 열려 있으면 완료를 보내고, 아니면 현황만. 꺼져 있거나 문제가 있으면 null.
+final missionStampProvider = FutureProvider.family<Missions?, String>((ref, key) async {
+  final api = ref.read(apiProvider);
+  try {
+    final now = await api.missions();
+    if (!now.enabled) return null;
+    final open = now.slots.where((s) => s.slot == now.current && s.state == 'open');
+    if (open.isEmpty) return now;
+    final r = await api.doMission(open.first.slot);
+    ref.invalidate(missionsProvider);
+    ref.invalidate(walletProvider);
+    return r;
+  } catch (_) {
+    return null;
+  }
 });
 
 typedef TojeongQuery = ({String profileId, int year});

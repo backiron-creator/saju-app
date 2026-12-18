@@ -597,6 +597,8 @@ void main() {
     expect(find.text('오늘 오운완 완료'), findsOneWidget);
     expect(find.byKey(const Key('ounwan_roadmap')), findsOneWidget);
     expect(find.text('7일 연속이면 7P · 4일 남았어요'), findsWidgets);
+    expect(find.byKey(const Key('mission_card')), findsOneWidget); // 하루 세 번 미션도 출석 화면에
+    await tester.scrollUntilVisible(find.byKey(const Key('stamp_9')), 300, scrollable: find.byType(Scrollable).first);
     expect(find.byKey(const Key('stamp_9')), findsOneWidget);
   });
 
@@ -979,6 +981,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.calls.last, startsWith('diary'));
     expect(api.calls, contains(endsWith(':some:-:면접 잘 봤다')));
+  });
+
+  testWidgets('하루 세 번 운세 미션: 오늘의 운세를 보면 지금 시간대 완료, 출석 화면에도 보임', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.tap(find.text('운세').last);
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('mission:morning'));
+    expect(find.byKey(const Key('mission_card')), findsOneWidget);
+    expect(find.text('오전 운세 미션 완료! 1P를 드렸어요.'), findsOneWidget);
+    expect(find.text('1/3'), findsOneWidget);
   });
 
   testWidgets('이레치 행운: 오늘의 운세 행운 카드에서 열고 요일 고르기', (tester) async {

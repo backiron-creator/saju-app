@@ -15,6 +15,7 @@ import 'package:saju_app/models/models.dart';
 import 'package:saju_app/models/newyear.dart';
 import 'package:saju_app/models/psych.dart';
 import 'package:saju_app/models/chart.dart';
+import 'package:saju_app/models/missions.dart';
 import 'package:saju_app/models/reading.dart';
 
 /// 실제 서버(SQLite 개발 모드)에서 받아 둔 응답. 서버 계약이 바뀌면 다시 받는다.
@@ -144,6 +145,35 @@ class FakeApi extends Api {
   Future<Attendance> attendance({String? month}) async {
     calls.add('attendance:${month ?? ''}');
     return Attendance.fromJson(_attendance(null));
+  }
+
+  final missionDone = <String>{};
+  Map<String, dynamic> _missions({int got = 0, String? message}) => {
+        'enabled': true,
+        'current': 'morning',
+        'slots': [
+          for (final (k, l, h) in [('morning', '오전 운세', '07:00 ~ 11:59'), ('afternoon', '오후 운세', '12:00 ~ 17:59'), ('night', '밤 운세', '18:00 ~ 23:59')])
+            {'slot': k, 'label': l, 'hours': h, 'points': 1,
+             'state': missionDone.contains(k) ? 'done' : k == 'morning' ? 'open' : 'later'},
+        ],
+        'done': missionDone.length,
+        'all_bonus': 2,
+        'all_bonus_got': false,
+        'got': got,
+        'message': message,
+      };
+
+  @override
+  Future<Missions> missions() async {
+    calls.add('missions');
+    return Missions.fromJson(_missions());
+  }
+
+  @override
+  Future<Missions> doMission(String slot) async {
+    calls.add('mission:$slot');
+    missionDone.add(slot);
+    return Missions.fromJson(_missions(got: 1, message: '오전 운세 미션 완료! 1P를 드렸어요.'));
   }
 
   @override

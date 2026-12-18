@@ -29,6 +29,7 @@ KEYS = ("enabled", "title", "start", "end", "milestones", "repeat", "month_goal_
 def defaults() -> dict:
     d = json.loads(RULES.read_text(encoding="utf-8"))
     d.pop("_doc", None)
+    d.pop("missions", None)  # 시간대 미션 설정은 services/missions 가 따로 읽는다
     return d
 
 
@@ -86,6 +87,15 @@ def save_config(db: Session, admin: User, body: dict) -> dict:
         o["month_goal_days"] = _int(body["month_goal_days"], "이달 목표 일수", 0, 31)
     if "month_goal_points" in body:
         o["month_goal_points"] = _int(body["month_goal_points"], "이달 목표 포인트")
+    if "missions" in body:
+        m = body["missions"] if isinstance(body["missions"], dict) else {}
+        cur = dict(o.get("missions") or {})
+        if "enabled" in m:
+            cur["enabled"] = bool(m["enabled"])
+        for k, name in (("points", "미션 포인트"), ("all_bonus", "모두 완료 덤")):
+            if k in m:
+                cur[k] = _int(m[k], name, 0, 100)
+        o["missions"] = cur
     if row is None:
         db.add(AppSetting(key="ounwan", value=o, updated_by=admin.id))
     else:
