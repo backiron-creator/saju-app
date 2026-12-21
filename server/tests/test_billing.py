@@ -225,3 +225,28 @@ def test_attendance_points(client, auth, admin, monkeypatch):
     assert r["streak"] == 7 and r["points"] == 6  # 하루 1P + 7일 연속 5P
     w = client.get(f"{API}/me/wallet", headers=auth).json()
     assert w["balance"] == 30 + 7 + 5
+
+
+def test_partial_refund_quote(client, auth, admin, engine):
+    """환불 정책 3-2: 무료 포인트부터 쓰고, 유료는 먼저 충전한 것부터 쓴 것으로 보고 남은 만큼만 환불"""
+    with Session(engine) as s:
+        u = s.scalar(select(User).where(User.email == "user@example.com"))
+        _, bonus0 = billing.balance(s, u.id)
+        first = billing.credit(s, u, "google", "points_100", "tok-first-0000001", "GPA.1")
+        second = billing.credit(s, u, "google", "points_30", "tok-second-000001", "GPA.2")
+        billing.spend(s, u, bonus0 + 20, "ai", "질문")  # 무료 포인트를 다 쓰고 유료 20P
+        first_id, second_id, uid = str(first.id), str(second.id), u.id
+
+    q = client.get(f"{API}/admin/billing/purchases/{first_id}/refund-quote", headers=admin).json()
+    assert q == {"price_krw": 9900, "points": 100, "left_points": 80, "refund_krw": 7920}
+    q2 = client.get(f"{API}/admin/billing/purchases/{second_id}/refund-quote", headers=admin).json()
+    assert q2["left_points"] == 30 and q2["refund_krw"] == 3300  # 나중 결제는 아직 안 씀
+    assert client.get(f"{API}/admin/billing/purchases/{first_id}/refund-quote", headers=auth).status_code == 403
+
+    r = client.post(f"{API}/admin/billing/purchases/{first_id}/refund", headers=admin,
+                    json={"reason": "고객 요청", "refund_krw": q["refund_krw"], "refund_points": q["left_points"]}).json()
+    assert r["status"] == "refunded" and r["refund_krw"] == 7920 and r["refund_points"] == 80
+    with Session(engine) as s:
+        assert billing.balance(s, uid) == (30, 0)  # 마이너스 없이 나중 결제 30P만 남음
+    s = client.get(f"{API}/admin/billing/summary", headers=admin).json()
+    assert s["all_time"]["refunded"] == 7920 and s["today"]["refund_amount"] == 7920

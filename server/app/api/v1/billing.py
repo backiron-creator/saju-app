@@ -19,7 +19,7 @@ from ...db import get_db
 from ...models import PointLedger, Profile, Purchase, Unlock, User
 from ...schemas import (
     AdminPurchase, AdminPurchasePage, AdminWallet, CatalogOut, GooglePurchaseIn, GrantIn, LedgerOut, PurchaseOut,
-    RefundIn, TestPurchaseIn, UnlockBrief, UnlockIn, UnlockOut, WalletOut,
+    RefundIn, RefundQuote, TestPurchaseIn, UnlockBrief, UnlockIn, UnlockOut, WalletOut,
 )
 from ...services import billing, fortune
 from ..deps import admin_user, current_user
@@ -145,7 +145,8 @@ def test_purchase(body: TestPurchaseIn, user: User = Depends(admin_user), db: Se
 def _admin_purchase(r: Purchase, email: str | None) -> AdminPurchase:
     return AdminPurchase(id=r.id, user_id=r.user_id, email=email, store=r.store, product_id=r.product_id,
                          order_id=r.order_id, points=r.points, price_krw=r.price_krw, status=r.status,
-                         refund_reason=r.refund_reason, refunded_at=r.refunded_at, created_at=r.created_at)
+                         refund_reason=r.refund_reason, refunded_at=r.refunded_at, refund_krw=r.refund_krw,
+                         refund_points=r.refund_points, created_at=r.created_at)
 
 
 def _audit(db: Session, admin: User, action: str, target_type: str, target_id) -> None:
@@ -172,14 +173,14 @@ def admin_summary(days: int = Query(30, ge=1, le=366), admin: User = Depends(adm
     for r in db.scalars(select(Purchase).where(Purchase.store == "google", Purchase.refunded_at >= start)):
         if (d := day(r.refunded_at)) in daily:
             daily[d]["refund_count"] += 1
-            daily[d]["refund_amount"] += r.price_krw
+            daily[d]["refund_amount"] += billing.refunded_krw(r)
     rows = [{"date": d.isoformat(), **v, "net": v["amount"] - v["refund_amount"]} for d, v in daily.items()]
     month = [r for r in rows if r["date"][:7] == today.isoformat()[:7]]
     spend = dict(db.execute(select(Unlock.item, func.count()).where(Unlock.created_at >= start)
                             .group_by(Unlock.item)).all())
     all_gross = db.scalar(select(func.coalesce(func.sum(Purchase.price_krw), 0)).where(Purchase.store == "google"))
-    all_refund = db.scalar(select(func.coalesce(func.sum(Purchase.price_krw), 0))
-                           .where(Purchase.store == "google", Purchase.status == "refunded"))
+    all_refund = sum(billing.refunded_krw(r) for r in db.scalars(
+        select(Purchase).where(Purchase.store == "google", Purchase.status == "refunded")))
     return {
         "today": rows[-1],
         "month": {"amount": sum(r["amount"] for r in month), "refund_amount": sum(r["refund_amount"] for r in month),
@@ -216,6 +217,16 @@ def admin_purchases(
     return AdminPurchasePage(items=[_admin_purchase(r, e) for r, e in rows], total=total, page=page, size=size)
 
 
+@router.get("/admin/billing/purchases/{purchase_id}/refund-quote", response_model=RefundQuote)
+def admin_refund_quote(purchase_id: uuid.UUID, admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    """부분 환불 제안값(환불 정책 3-2). 무료 포인트부터, 유료는 먼저 충전한 것부터 쓴 것으로 본다."""
+    row = db.get(Purchase, purchase_id)
+    if row is None:
+        raise AppError(404, "PURCHASE_NOT_FOUND", "결제를 찾을 수 없어요.")
+    krw, left = billing.refund_quote(db, row)
+    return RefundQuote(price_krw=row.price_krw, points=row.points, left_points=left, refund_krw=krw)
+
+
 @router.post("/admin/billing/purchases/{purchase_id}/refund", response_model=AdminPurchase)
 def admin_refund(purchase_id: uuid.UUID, body: RefundIn, admin: User = Depends(admin_user),
                  db: Session = Depends(get_db)):
@@ -224,7 +235,7 @@ def admin_refund(purchase_id: uuid.UUID, body: RefundIn, admin: User = Depends(a
     if row is None:
         raise AppError(404, "PURCHASE_NOT_FOUND", "결제를 찾을 수 없어요.")
     _audit(db, admin, "purchase.refund", "purchase", row.id)
-    billing.refund(db, row, body.reason)
+    billing.refund(db, row, body.reason, krw=body.refund_krw, points=body.refund_points)
     u = db.get(User, row.user_id) if row.user_id else None
     return _admin_purchase(row, u.email if u else None)
 

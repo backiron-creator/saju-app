@@ -395,10 +395,11 @@ class _Consent extends StatelessWidget {
         const SizedBox(height: 16),
         const SoftCard(
           child: Text(
-            '답을 만들기 위해 질문과 사주 풀이 자료(성별, 나이, 사주 여덟 글자와 그 풀이)를 '
-            'AI 회사 Anthropic(미국)의 서버로 보내요. 이름과 생년월일은 보내지 않아요.\n\n'
+            '답을 만들기 위해 질문과 사주 정보(성별, 만 나이, 사주 여덟 글자와 오행·대운 같은 풀이 자료)를 '
+            'AI 회사 Anthropic(미국)의 서버로 보내요. 이름·생년월일·이메일은 보내지 않아요.\n\n'
             '• 보내는 곳: Anthropic, PBC (미국)\n'
-            '• 쓰는 곳: AI 사주 상담 답변 만들기\n'
+            '• 쓰는 곳: AI 사주 상담 답변 만들기 (AI 학습에는 쓰지 않아요)\n'
+            '• Anthropic 보관: 받은 날부터 30일 안에 지워요 (정책 위반 확인·법적 의무가 있으면 예외)\n'
             '• 대화 기록은 이 앱 서버에 남고, 대화를 지우거나 탈퇴하면 함께 지워져요.\n\n'
             '동의하지 않아도 다른 기능은 그대로 쓸 수 있어요.',
             style: TextStyle(height: 1.6),

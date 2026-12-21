@@ -145,7 +145,7 @@ class SettingsScreen extends ConsumerWidget {
             key: const Key('app_build'),
             leading: const Icon(Icons.info_outline),
             title: const Text('앱 버전'),
-            subtitle: const Text('시험판 #${AppConfig.appBuild}'),
+            subtitle: Text(AppConfig.versionLabel),
             trailing: selfUpdateEnabled ? const Text('업데이트 확인') : null,
             onTap: selfUpdateEnabled
                 ? () async {
@@ -274,7 +274,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
             ? const Padding(
                 key: Key('push_unavailable'),
                 padding: EdgeInsets.all(24),
-                child: Text('이 앱 버전에서는 알림을 쓸 수 없어요. 새 시험판을 설치하면 켤 수 있어요.'),
+                child: Text('이 앱 버전에서는 알림을 쓸 수 없어요. 앱을 최신 버전으로 업데이트하면 켤 수 있어요.'),
               )
             : settings.when(
                 loading: () => const Center(child: CircularProgressIndicator()),

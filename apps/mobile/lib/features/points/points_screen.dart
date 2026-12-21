@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/config.dart';
 import '../../core/theme.dart';
 import '../../models/billing.dart';
 import '../../state/providers.dart';
@@ -107,7 +108,7 @@ class _Body extends ConsumerWidget {
                       ),
                     ],
                   ]),
-                  if (c.canTest)
+                  if (c.canTest && AppConfig.showTestCharge)
                     TextButton(
                       key: Key('test_${p.id}'),
                       style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 32)),

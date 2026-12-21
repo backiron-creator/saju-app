@@ -203,7 +203,7 @@ class SajuCalendar {
   );
 }
 
-/// 이레치 행운(GET /profiles/{id}/lucky-week)
+/// 일주일 행운(GET /profiles/{id}/lucky-week)
 class LuckyDay {
   const LuckyDay(this.j);
   final Map<String, dynamic> j;

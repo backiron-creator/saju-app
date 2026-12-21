@@ -145,8 +145,13 @@ export type Purchase = {
   status: "paid" | "refunded";
   refund_reason: string | null;
   refunded_at: string | null;
+  refund_krw?: number | null; // 돌려준 금액(부분 환불이면 결제 금액보다 적음)
+  refund_points?: number | null; // 회수한 포인트
   created_at: string;
 };
+
+/** 환불 정책 3-2 제안값: 결제 금액 × 남은 유료 포인트 / 받은 포인트 */
+export type RefundQuote = { price_krw: number; points: number; left_points: number; refund_krw: number };
 
 export type DayRevenue = {
   date: string;

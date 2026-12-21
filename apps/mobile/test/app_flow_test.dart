@@ -1170,7 +1170,7 @@ void main() {
     expect(find.text('1/3'), findsOneWidget);
   });
 
-  testWidgets('이레치 행운: 오늘의 운세 행운 카드에서 열고 요일 고르기', (tester) async {
+  testWidgets('일주일 행운: 오늘의 운세 행운 카드에서 열고 요일 고르기', (tester) async {
     final api = await pumpApp(tester);
     await tester.tap(find.text('운세').last);
     await tester.pumpAndSettle();

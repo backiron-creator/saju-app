@@ -24,6 +24,20 @@ class AppConfig {
   /// 설치용 APK 를 만든 순번(GitHub Actions 실행 번호). 어느 APK 가 깔렸는지 설정 화면에서 확인한다.
   static const appBuild = String.fromEnvironment('APP_BUILD', defaultValue: '개발');
 
+  /// 사용자에게 보이는 앱 버전. pubspec.yaml 의 version(+ 앞부분)과 같게 바꾼다.
+  static const appVersion = '1.0.0';
+
+  /// 설정 화면의 버전 줄: "1.0.0 (35)" · 개발 빌드는 "1.0.0 (개발용)"
+  static String get versionLabel =>
+      '$appVersion (${appBuild == '개발' ? '개발용' : appBuild})';
+
+  /// 운영자 시험 충전 버튼(돈 안 나감)을 보일지. 서버가 운영자에게만 허락하고(can_test),
+  /// 플레이스토어용(AAB, SELF_UPDATE 꺼짐) 출시 빌드에서는 아예 숨긴다. 스토어 빌드 시험은 구글 라이선스 테스터로 한다.
+  static const showTestCharge = !storeRelease;
+
+  /// 플레이스토어에 올리는 출시 빌드(AAB). 사용자에게 "곧 출시" 같은 준비 중 표시를 보이지 않는다.
+  static const storeRelease = kReleaseMode && !selfUpdate;
+
   /// 앱 안에서 바로 업데이트하기(lib/core/app_update.dart). 설치용 APK 를 만들 때만 켠다(SELF_UPDATE=true).
   /// 플레이스토어용(AAB)은 끈다: 스토어 앱은 스스로 업데이트하면 안 된다(구글 정책).
   static const selfUpdate = bool.fromEnvironment('SELF_UPDATE');

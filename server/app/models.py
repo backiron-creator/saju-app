@@ -283,6 +283,9 @@ class Purchase(Base):
     status: Mapped[str] = mapped_column(String(20), default="paid")
     refunded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     refund_reason: Mapped[str | None] = mapped_column(String(200))
+    # 부분 환불(0015): 돌려준 금액과 회수한 포인트. 비어 있으면 전액 환불(price_krw, points).
+    refund_krw: Mapped[int | None] = mapped_column(Integer)
+    refund_points: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
 
 

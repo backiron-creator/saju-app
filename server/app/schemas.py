@@ -713,7 +713,17 @@ class AdminPurchase(BaseModel):
     status: str
     refund_reason: str | None
     refunded_at: datetime | None
+    refund_krw: int | None = None  # 돌려준 금액(부분 환불이면 결제 금액보다 적음)
+    refund_points: int | None = None  # 회수한 포인트
     created_at: datetime
+
+
+class RefundQuote(BaseModel):
+    """환불 정책 3-2 에 따른 제안값: 결제 금액 × 남은 유료 포인트 / 받은 포인트"""
+    price_krw: int
+    points: int
+    left_points: int
+    refund_krw: int
 
 
 class AdminPurchasePage(BaseModel):
@@ -725,6 +735,9 @@ class AdminPurchasePage(BaseModel):
 
 class RefundIn(BaseModel):
     reason: str = Field(default="운영자 환불", max_length=200)
+    # 비우면 전액. 부분 환불은 GET .../refund-quote 값을 확인해 넣는다.
+    refund_krw: int | None = Field(default=None, ge=0)
+    refund_points: int | None = Field(default=None, ge=0)
 
 
 class GrantIn(BaseModel):

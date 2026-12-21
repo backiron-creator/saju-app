@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { BillingSummary, ITEM_LABEL, Page, Purchase, fmtTime, won } from "@/lib/types";
+import { BillingSummary, ITEM_LABEL, Page, Purchase, RefundQuote, fmtTime, won } from "@/lib/types";
 
 const SIZE = 50;
 
@@ -42,16 +42,33 @@ export default function BillingPage() {
   useEffect(load, [load]);
 
   async function refund(p: Purchase) {
+    setError("");
+    let quote: RefundQuote;
+    try {
+      quote = await api<RefundQuote>(`/admin/billing/purchases/${p.id}/refund-quote`);
+    } catch (e) {
+      setError((e as Error).message);
+      return;
+    }
+    const used = quote.points - quote.left_points;
+    const full = used === 0;
     const reason = prompt(
-      `${p.email ?? "탈퇴 회원"}의 ${won(p.price_krw)} 결제(${p.points}P)를 환불 처리할까요?\n` +
-        "포인트를 빼고 매출에서 뺍니다. 실제 돈은 구글 플레이 콘솔 > 주문 관리에서 돌려주세요.\n\n환불 까닭:",
+      `${p.email ?? "탈퇴 회원"}의 ${won(p.price_krw)} 결제(${p.points}P)를 환불 처리할까요?\n\n` +
+        (full
+          ? `아직 쓰지 않았어요. 전액 ${won(quote.refund_krw)}을 환불하고 ${quote.points}P를 회수합니다.\n`
+          : `이미 ${used}P를 썼어요(무료 포인트부터, 먼저 충전한 것부터 쓴 것으로 계산).\n` +
+            `환불 정책에 따라 ${won(p.price_krw)} × ${quote.left_points} / ${quote.points} = ${won(quote.refund_krw)}을 환불하고 ` +
+            `남은 ${quote.left_points}P를 회수합니다.\n`) +
+        "실제 돈은 구글 플레이 콘솔 > 주문 관리에서 이 금액만큼 돌려주세요.\n\n환불 까닭:",
       "고객 요청 환불",
     );
     if (!reason) return;
-    setError("");
     try {
-      await api(`/admin/billing/purchases/${p.id}/refund`, { method: "POST", json: { reason } });
-      setMsg("환불 처리했어요.");
+      await api(`/admin/billing/purchases/${p.id}/refund`, {
+        method: "POST",
+        json: { reason, refund_krw: quote.refund_krw, refund_points: quote.left_points },
+      });
+      setMsg(`환불 처리했어요. 구글 플레이 콘솔에서 ${won(quote.refund_krw)}을 돌려주세요.`);
       load();
       loadSummary();
     } catch (e) {
@@ -171,7 +188,8 @@ export default function BillingPage() {
                   "결제됨"
                 ) : (
                   <span className="warn" title={p.refund_reason ?? ""}>
-                    환불됨 {p.refunded_at && <span className="small muted">{fmtTime(p.refunded_at)}</span>}
+                    환불됨{p.refund_krw != null && p.refund_krw !== p.price_krw && ` ${won(p.refund_krw)}`}{" "}
+                    {p.refunded_at && <span className="small muted">{fmtTime(p.refunded_at)}</span>}
                   </span>
                 )}
               </td>

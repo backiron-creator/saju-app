@@ -15,7 +15,7 @@ const menuItems = [
   MenuItem('오늘·기간 운세', '오늘의 운세', '/fortune', Icons.wb_sunny_outlined, keywords: '하루 점수 한줄 시간대 오전 오후 밤 학업', tab: true),
   MenuItem('오늘·기간 운세', '내일의 운세', '/fortune?date=tomorrow', Icons.wb_twilight, keywords: '내일 다음날', tab: true),
   MenuItem('오늘·기간 운세', '주간·월간 운세', '/fortune', Icons.date_range_outlined, keywords: '이번 주 이번 달', tab: true),
-  MenuItem('오늘·기간 운세', '이레치 행운', '/lucky-week', Icons.date_range, keywords: '행운 코디 음식 요리 재테크 부동산 골프 취미 요일 일주일'),
+  MenuItem('오늘·기간 운세', '일주일 행운', '/lucky-week', Icons.date_range, keywords: '행운 코디 음식 요리 재테크 부동산 골프 취미 요일 일주일'),
   MenuItem('오늘·기간 운세', '띠 운세', '/zodiac', Icons.pets, keywords: '열두 띠 쥐 소 호랑이'),
   MenuItem('오늘·기간 운세', '별자리 운세', '/zodiac?tab=star', Icons.auto_awesome, keywords: '별 자리'),
   MenuItem('오늘·기간 운세', '이번 주 순위', '/ranking', Icons.leaderboard_outlined, keywords: '랭킹 1위'),
