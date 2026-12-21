@@ -156,7 +156,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('시험판 #${AppConfig.appBuild} → #${widget.info.build}'),
+          Text('지금 ${AppConfig.versionLabel} → 새 빌드 ${widget.info.build}'),
           if (widget.info.notes.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(widget.info.notes, style: Theme.of(context).textTheme.bodySmall),

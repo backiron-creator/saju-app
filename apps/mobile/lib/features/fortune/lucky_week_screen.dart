@@ -1,4 +1,4 @@
-// 이레치 행운 보고서: 오늘부터 7일, 요일을 골라 그날의 행운(코디·음식·색·물건·돈 관리·집·취미·숫자·방향)을 본다.
+// 일주일 행운 보고서: 오늘부터 7일, 요일을 골라 그날의 행운(코디·음식·색·물건·돈 관리·집·취미·숫자·방향)을 본다.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,7 +24,7 @@ class _LuckyWeekScreenState extends ConsumerState<LuckyWeekScreen> {
   Widget build(BuildContext context) {
     final p = ref.watch(selectedProfileProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('이레치 행운')),
+      appBar: AppBar(title: const Text('일주일 행운')),
       body: p == null
           ? const NoProfile()
           : ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 32), children: [

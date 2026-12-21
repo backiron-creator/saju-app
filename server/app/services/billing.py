@@ -263,15 +263,44 @@ def credit(db: Session, user: User, store: str, product_id: str, token: str, ord
     return row
 
 
-def refund(db: Session, row: Purchase, reason: str) -> Purchase:
-    """환불 표시하고 그 결제로 넣은 포인트를 뺀다(이미 썼으면 잔액이 마이너스가 될 수 있음). 돈은 구글 콘솔에서 돌려준다."""
+def refund_quote(db: Session, row: Purchase) -> tuple[int, int]:
+    """환불 정책 3-2 에 따른 (돌려줄 금액, 회수할 포인트) 제안값.
+
+    무료 포인트부터 쓰고, 유료 포인트는 먼저 충전한 것부터 쓴 것으로 본다. 그래서 이 결제의 남은 포인트는
+    "지금 유료 잔액 - 이 결제보다 나중에 충전해 아직 환불하지 않은 포인트"(0 ~ 이 결제 포인트 사이)다.
+    금액 = 결제 금액 × 남은 포인트 / 받은 포인트 (원 단위 아래 버림).
+    """
+    if row.user_id is None or row.points <= 0:
+        return row.price_krw, row.points
+    paid, _ = balance(db, row.user_id)
+    later = db.scalar(select(func.coalesce(func.sum(Purchase.points), 0)).where(
+        Purchase.user_id == row.user_id, Purchase.status == "paid", Purchase.id != row.id,
+        Purchase.created_at > row.created_at)) or 0
+    left = max(0, min(row.points, paid - int(later)))
+    return row.price_krw * left // row.points, left
+
+
+def refund(db: Session, row: Purchase, reason: str, *, krw: int | None = None, points: int | None = None) -> Purchase:
+    """환불 표시하고 포인트를 뺀다. 돈은 구글 콘솔에서 돌려준다.
+
+    krw·points 를 주지 않으면 전액(구글이 환불·취소한 결제 등). 부분 환불은 refund_quote 값을 운영자가 확인해 넘긴다.
+    전액 환불인데 이미 쓴 포인트가 있으면 잔액이 마이너스가 될 수 있다.
+    """
     if row.status == "refunded":
         return row
+    krw = row.price_krw if krw is None else max(0, min(krw, row.price_krw))
+    points = row.points if points is None else max(0, min(points, row.points))
     row.status, row.refunded_at, row.refund_reason = "refunded", datetime.now(timezone.utc), reason[:200]
-    if row.user_id is not None:
-        add(db, row.user_id, "refund", paid=-row.points, memo=f"환불: {reason}"[:200], ref=f"purchase:{row.id}")
+    row.refund_krw, row.refund_points = krw, points
+    if row.user_id is not None and points:
+        add(db, row.user_id, "refund", paid=-points, memo=f"환불: {reason}"[:200], ref=f"purchase:{row.id}")
     db.commit()
     return row
+
+
+def refunded_krw(row: Purchase) -> int:
+    """실제로 돌려준 금액(예전 기록은 전액)."""
+    return row.price_krw if row.refund_krw is None else row.refund_krw
 
 
 # ---------- 구글 플레이 ----------

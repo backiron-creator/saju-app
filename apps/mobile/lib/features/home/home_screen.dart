@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/config.dart';
 import '../../core/ganji.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
@@ -175,7 +176,7 @@ class HomeScreen extends ConsumerWidget {
                 const SizedBox(height: 12),
                 const _AiCard(),
                 const SizedBox(height: 20),
-                const DisclaimerBanner(),
+                const DisclaimerBanner(helpline: true),
               ],
             ),
           ),
@@ -499,6 +500,8 @@ class _AiCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(aiStatusProvider).value;
     final open = s != null && s.available && s.ready;
+    // 스토어 출시 빌드에서는 아직 열지 않은 AI 상담을 "곧 출시"로 보이지 않고 카드를 숨긴다(시험용 APK·개발 빌드는 보임)
+    if (!open && AppConfig.storeRelease) return const SizedBox.shrink();
     final badge = !open
         ? '곧 출시'
         : s.testing

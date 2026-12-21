@@ -6,11 +6,15 @@ import '../core/theme.dart';
 import 'lock_card.dart';
 
 const disclaimerText = '운세는 참고용이며 전문 상담을 대신하지 않습니다.';
+const helplineText = '마음이 많이 힘들 때는 자살예방 상담전화 109(24시간)로 전화해 주세요.';
 
 /// 공통 고지 배너(계획서)
 class DisclaimerBanner extends StatelessWidget {
-  const DisclaimerBanner({super.key, this.text = disclaimerText});
+  const DisclaimerBanner({super.key, this.text = disclaimerText, this.helpline = false});
   final String text;
+
+  /// 위기상담 번호도 함께(홈 맨 아래에 늘 보임). 운세 이용 안내(server/app/legal/fortune_notice.md)와 같은 번호.
+  final bool helpline;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -25,7 +29,8 @@ class DisclaimerBanner extends StatelessWidget {
         const Icon(Icons.info_outline, size: 16, color: AppColors.muted),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(text, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+          child: Text(helpline ? '$text\n$helplineText' : text,
+              style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.45)),
         ),
       ],
     ),

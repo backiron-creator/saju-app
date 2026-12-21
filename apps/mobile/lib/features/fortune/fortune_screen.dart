@@ -317,7 +317,7 @@ class _LuckyCard extends StatelessWidget {
               key: const Key('lucky_week_open'),
               onPressed: () => context.push('/lucky-week'),
               icon: const Icon(Icons.date_range, size: 18),
-              label: const Text('이레치 행운 보기'),
+              label: const Text('일주일 행운 보기'),
             ),
           ),
         ]),

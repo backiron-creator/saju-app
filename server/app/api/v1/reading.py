@@ -77,7 +77,7 @@ def get_calendar(profile_id: uuid.UUID, year: int = Query(ge=1901, le=2099), mon
 @router.get("/profiles/{profile_id}/lucky-week")
 def get_lucky_week(profile_id: uuid.UUID, start: date | None = Query(default=None, description="첫날. 없으면 오늘"),
                    user: User = Depends(current_user), db: Session = Depends(get_db)):
-    """이레치 행운 보고서: 오늘부터 7일, 요일마다 행운의 색·음식·코디·돈 관리·집·취미. 무료."""
+    """일주일 행운 보고서: 오늘부터 7일, 요일마다 행운의 색·음식·코디·돈 관리·집·취미. 무료."""
     p = _own(db, user, profile_id)
     natal = saju.current(db, p, decrypt_birth(p.birth_enc, p.id))
     d = start or fortune.today_kst()
