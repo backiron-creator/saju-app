@@ -35,7 +35,10 @@ import 'features/my/saved_screens.dart';
 import 'features/my/support_screens.dart';
 import 'features/points/points_screen.dart';
 import 'features/profile/profile_form_screen.dart';
+import 'features/saju/making_screen.dart';
 import 'features/saju/saju_screens.dart';
+import 'features/saju/topics.dart';
+import 'features/saju/words_screen.dart';
 import 'features/invite/invite_screen.dart';
 import 'features/start/server_screen.dart';
 import 'features/start/start_screens.dart';
@@ -96,6 +99,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           relation: s.uri.queryParameters['relation'],
         ),
       ),
+      GoRoute(path: '/making', builder: (_, _) => const MakingScreen()),
       GoRoute(path: '/dream', builder: (_, _) => const DreamScreen()),
       GoRoute(path: '/menu', builder: (_, _) => const MenuScreen()),
       GoRoute(path: '/simple-compat', builder: (_, _) => const SimpleCompatScreen()),
@@ -146,6 +150,16 @@ final routerProvider = Provider<GoRouter>((ref) {
               builder: (_, s) => SajuScreen(welcome: s.uri.queryParameters['welcome'] == '1'),
               routes: [
                 GoRoute(path: 'detail', parentNavigatorKey: _rootKey, builder: (_, _) => const SajuDetailScreen()),
+                GoRoute(path: 'words', parentNavigatorKey: _rootKey, builder: (_, _) => const WordsScreen()),
+                GoRoute(
+                  path: 'read/:topic',
+                  parentNavigatorKey: _rootKey,
+                  // 주제를 바꿔 갈 때도 새 화면으로 넘어가고 맨 위부터 보이게
+                  pageBuilder: (_, s) => MaterialPage(
+                    key: ValueKey('read_${s.pathParameters['topic']}'),
+                    child: TopicScreen(name: s.pathParameters['topic']!),
+                  ),
+                ),
                 GoRoute(path: 'daeun', parentNavigatorKey: _rootKey, builder: (_, _) => const DaeunScreen()),
                 GoRoute(path: 'calendar', parentNavigatorKey: _rootKey, builder: (_, _) => const CalendarScreen()),
               ],

@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBuilder;
 import 'package:material_ui/material_ui.dart';
 
 /// 앱 색. 2026-12 디자인 "새벽 파스텔"(복숭아·라벤더 + 보라 포인트).
@@ -81,8 +82,19 @@ ThemeData buildTheme() {
     scaffoldBackgroundColor: AppColors.paper,
     textTheme: base.textTheme.apply(bodyColor: AppColors.ink, displayColor: AppColors.ink),
     dividerTheme: const DividerThemeData(color: AppColors.line, thickness: 1, space: 1),
+    // 화면을 옮길 때 새 화면이 옆에서 밀려 들어오게(안드로이드 기본은 거의 티가 안 남)
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
+    }),
+    // 머리띠를 흰색 + 아래 선으로 두어 본문(옅은 라벤더)과 구분
     appBarTheme: const AppBarTheme(
-      backgroundColor: AppColors.paper,
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      shape: Border(bottom: BorderSide(color: AppColors.line)),
       foregroundColor: AppColors.ink,
       centerTitle: true,
       elevation: 0,
