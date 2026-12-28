@@ -45,6 +45,16 @@ Future<FakeApi> pumpApp(WidgetTester tester,
   return fake;
 }
 
+/// 사주 탭 요약에서 주제 하나를 연다
+Future<void> openTopic(WidgetTester tester, String name) async {
+  final tile = find.byKey(Key('topic_$name'));
+  await tester.dragUntilVisible(tile, find.byType(ListView).first, const Offset(0, -200));
+  await tester.ensureVisible(tile);
+  await tester.pumpAndSettle();
+  await tester.tap(tile);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('로그인 상태: 홈 → 오늘의 운세 점수(문장 없으면 준비 중 안내)', (tester) async {
     await pumpApp(tester);
@@ -66,35 +76,58 @@ void main() {
     await tester.tap(find.text('엄마').first);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('ambiguity_card')), findsOneWidget);
-    expect(find.text('월주가 두 가지예요'), findsOneWidget);
+    expect(find.text('태어난 달의 글자가 두 가지예요'), findsOneWidget);
     expect(find.textContaining('월주 경진'), findsOneWidget);
     expect(find.textContaining('월주 신사'), findsOneWidget);
-    expect(find.text('태어난 시간을 몰라 시주는 비워 두었어요.'), findsOneWidget);
+    final list = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.text('태어난 시간을 몰라 그 칸은 비워 두었어요.'), 300, scrollable: list);
+    await openTopic(tester, 'elements');
     expect(find.text('6글자 기준'), findsOneWidget);
   });
 
-  testWidgets('만세력 깊게: 오행 오각형·원국 표·관계 선·신강 게이지·처방 → 일진 달력 → 그날 운세', (tester) async {
+  testWidgets('만세력 깊게: 주제별 화면의 오각형·표·관계 선·힘의 세기·채우기 → 운세 달력 → 그날 운세', (tester) async {
     final api = await pumpApp(tester);
     await tester.tap(find.text('사주').last);
     await tester.pumpAndSettle();
-    final list = find.byType(Scrollable).first;
-    await tester.scrollUntilVisible(find.byKey(const Key('chart_elements')), 300, scrollable: list);
+    Finder list() => find.byType(Scrollable).last;
+    Future<void> back() async {
+      await tester.tap(find.byType(BackButton).last);
+      await tester.pumpAndSettle();
+    }
+
+    await openTopic(tester, 'elements');
+    await tester.scrollUntilVisible(find.byKey(const Key('chart_rx')), 300, scrollable: list());
+    expect(find.text('화 기운 채우기'), findsOneWidget);
+    expect(find.text('목 기운 채우기'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('chart_elements')), 300, scrollable: list());
     expect(find.textContaining('금 3개 · 38%'), findsOneWidget);
-    expect(find.text('부족'), findsWidgets);
-    await tester.scrollUntilVisible(find.byKey(const Key('chart_table')), 300, scrollable: list);
+    await back();
+    await openTopic(tester, 'power');
+    await tester.scrollUntilVisible(find.byKey(const Key('strength_gauge')), 300, scrollable: list());
+    expect(find.text('아주 셈'), findsOneWidget);
+    await back();
+    await openTopic(tester, 'talent');
+    await tester.scrollUntilVisible(find.byKey(const Key('chart_ten_gods')), 300, scrollable: list());
+    await back();
+    await openTopic(tester, 'special');
+    await tester.scrollUntilVisible(find.text('사오미방합(화)'), 300, scrollable: list());
+    expect(find.text('오미육합'), findsWidgets);
+    await back();
+    await openTopic(tester, 'letters');
+    expect(find.byKey(const Key('chart_table')), findsOneWidget);
     expect(find.text('일간(나)'), findsWidgets);
     expect(find.text('장생'), findsWidgets);
     expect(find.text('반안살'), findsWidgets);
-    await tester.scrollUntilVisible(find.text('사오미방합(화)'), 300, scrollable: list);
-    expect(find.text('오미육합'), findsWidgets);
-    await tester.scrollUntilVisible(find.byKey(const Key('strength_gauge')), 300, scrollable: list);
-    expect(find.text('극신강'), findsWidgets);
-    await tester.scrollUntilVisible(find.byKey(const Key('chart_rx')), 300, scrollable: list);
-    expect(find.text('화 기운 채우기'), findsOneWidget);
-    expect(find.text('목 기운 채우기'), findsOneWidget);
-    await tester.scrollUntilVisible(find.byKey(const Key('chart_ten_gods')), 300, scrollable: list);
-    await tester.scrollUntilVisible(find.byKey(const Key('saju_calendar')), 300, scrollable: list);
-    await tester.drag(list, const Offset(0, -200));
+    await tester.tap(find.text('12운성')); // 줄 이름을 누르면 뜻
+    await tester.pumpAndSettle();
+    expect(find.text('기운의 열두 단계'), findsOneWidget);
+    await tester.tapAt(const Offset(200, 60));
+    await tester.pumpAndSettle();
+    await back();
+
+    final page = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.byKey(const Key('saju_calendar')), 300, scrollable: page);
+    await tester.drag(page, const Offset(0, -200));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('saju_calendar')));
     await tester.pumpAndSettle();
@@ -108,36 +141,73 @@ void main() {
     expect(api.calls.any((c) => c.contains('2026-12-18')), isTrue);
   });
 
-  testWidgets('사주 탭 자세한 풀이: 오행·기본 풀이·용신·격국·십성·신살·인생 흐름 → 대운 상세·세운', (tester) async {
+  testWidgets('사주 탭: 요약 먼저 → 주제를 눌러 자세히 → 다음 주제 → 요약으로 → 10년 흐름·해마다 흐름', (tester) async {
     final api = await pumpApp(tester);
     await tester.tap(find.text('사주').last);
     await tester.pumpAndSettle();
     expect(api.calls.where((c) => c.startsWith('reading:')), isNotEmpty);
-    final list = find.byType(Scrollable).first;
-    expect(find.text('강한 기운'), findsOneWidget);
+    // 첫 화면은 요약만: 캐릭터, 네 칸. 긴 풀이는 없다
+    expect(find.text('결단력 있는 용'), findsWidgets);
+    expect(find.text('맺고 끊는 힘'), findsOneWidget);
+    expect(find.byKey(const Key('tile_power')), findsOneWidget);
+    expect(find.textContaining('맺고 끊는 결단력이 커요.'), findsNothing);
+
+    await openTopic(tester, 'person');
+    expect(find.textContaining('단단한 쇠와 바위 같은 기운이에요.'), findsOneWidget);
+    final list = find.byType(Scrollable).last;
+    await tester.scrollUntilVisible(find.byKey(const Key('topic_next')), 300, scrollable: list);
+    await tester.ensureVisible(find.byKey(const Key('topic_next')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('topic_next')));
+    await tester.pumpAndSettle();
+    expect(find.text('강한 기운'), findsOneWidget); // 다음 주제가 맨 위부터
     expect(find.textContaining('맺고 끊는 결단력이 커요.'), findsOneWidget);
-    await tester.scrollUntilVisible(find.byKey(const Key('reading_positions')), 300, scrollable: list);
-    expect(find.text('경(庚) · 비견'), findsOneWidget); // 연간
-    await tester.scrollUntilVisible(find.text('계(癸) · 상관'), 300, scrollable: list); // 시간
-    await tester.scrollUntilVisible(find.byKey(const Key('reading_yong')), 300, scrollable: list);
-    expect(find.text('신강'), findsWidgets);
-    expect(find.text('용신 · 화(火)'), findsOneWidget);
-    await tester.scrollUntilVisible(find.byKey(const Key('reading_gyeok')), 300, scrollable: list);
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('saju_topics')), findsOneWidget); // 요약으로
+
+    await openTopic(tester, 'power');
+    expect(find.text('화(火) 기운'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('term_용신')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('나에게 가장 필요한 기운이에요'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('term_all')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('words_search')), '역마');
+    await tester.pumpAndSettle();
+    expect(find.text('이동과 변화'), findsOneWidget);
+    expect(find.text('나와 닮은 힘'), findsNothing);
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pumpAndSettle();
+
+    await openTopic(tester, 'talent');
+    expect(find.text('나의 타고난 그릇'), findsOneWidget);
     expect(find.text('편관격'), findsOneWidget);
-    await tester.scrollUntilVisible(find.byKey(const Key('reading_shinsal')), 300, scrollable: list);
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pumpAndSettle();
+    await openTopic(tester, 'special');
+    expect(find.text('도와주는 사람 복'), findsOneWidget);
     expect(find.text('천을귀인'), findsWidgets);
-    expect(find.textContaining('괴강살'), findsWidgets);
-    await tester.scrollUntilVisible(find.text('말년운'), 300, scrollable: list);
-    expect(find.text('초년운'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('결단력 있는 용'), 300, scrollable: list);
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pumpAndSettle();
+    await openTopic(tester, 'fun');
     expect(find.text('원숭이띠 · 닭띠 · 쥐띠'), findsOneWidget);
-    await tester.scrollUntilVisible(find.textContaining('오늘의 추천 메뉴'), 300, scrollable: list);
-    await tester.scrollUntilVisible(find.text('대운'), 300, scrollable: list);
-    await tester.drag(list, const Offset(0, -200)); // 아래 탭 막대에 가리지 않게
+    await tester.scrollUntilVisible(find.textContaining('오늘의 추천 메뉴'), 300, scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.byType(BackButton).last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('대운'));
+    await openTopic(tester, 'letters');
+    await tester.scrollUntilVisible(find.text('시간 계(癸) · 상관'), 300, scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.byType(BackButton).last);
     await tester.pumpAndSettle();
-    expect(find.text('나이는 대운이 시작되는 시점을 기준으로 한 만 나이예요. 칸을 누르면 그 10년의 풀이를 볼 수 있어요.'), findsOneWidget);
+    await openTopic(tester, 'stages');
+    expect(find.text('초년운'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('10년마다의 흐름 보기'), 300, scrollable: find.byType(Scrollable).last);
+    await tester.ensureVisible(find.text('10년마다의 흐름 보기'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('10년마다의 흐름 보기'));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('daeun_detail')), findsOneWidget);
     expect(find.text('27세 ~ 36세 · 갑신(甲申)'), findsOneWidget); // 지금 대운이 먼저 열림
     await tester.tap(find.text('37세'));
@@ -147,8 +217,13 @@ void main() {
     expect(find.textContaining('쉽게 말하면'), findsWidgets);
     final dl = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(find.byKey(const Key('daeun_easy')), 300, scrollable: dl);
-    await tester.scrollUntilVisible(find.text('해마다 흐름 (세운)'), 300, scrollable: dl);
-    await tester.scrollUntilVisible(find.byKey(const Key('months_2026')), 300, scrollable: dl);
+    await tester.scrollUntilVisible(find.text('해마다의 흐름'), 300, scrollable: dl);
+    await tester.scrollUntilVisible(find.byKey(const Key('year_more_2026')), 300, scrollable: dl);
+    expect(find.byKey(const Key('months_2026')), findsNothing); // 한 줄만 먼저
+    await tester.ensureVisible(find.byKey(const Key('year_more_2026')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('year_more_2026')));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('months_2026'))); // 화면 위쪽으로 올려 탭 막대에 안 가리게
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('months_2026')));
@@ -167,7 +242,7 @@ void main() {
     await tester.tap(find.text('주간'));
     await tester.pumpAndSettle();
     expect(api.calls.where((c) => c.startsWith('fortune:week')), isNotEmpty);
-    expect(find.text('이번 주 가장 좋은 날의 기운: 정인'), findsOneWidget);
+    expect(find.text('이번 주 가장 좋은 날의 기운: 배움과 보살핌(정인)'), findsOneWidget);
     expect(find.text('재물'), findsOneWidget);
     expect(find.byKey(const Key('lucky_card')), findsNothing);
   });
@@ -187,10 +262,17 @@ void main() {
     await tester.enterText(find.byKey(const Key('profile_nickname')), '나');
     await tester.tap(find.byKey(const Key('profile_time_unknown')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('월주가 두 가지일 수 있어'), findsOneWidget);
+    expect(find.textContaining('글자가 두 가지일 수 있어'), findsOneWidget);
+    expect(find.byKey(const Key('step_2')), findsOneWidget);
+    expect(find.textContaining('지워진 게 아니라'), findsOneWidget); // 다시 입력하는 까닭
+    await tester.scrollUntilVisible(find.byKey(const Key('profile_save')), 200, scrollable: find.byType(Scrollable).first);
     await tester.ensureVisible(find.byKey(const Key('profile_save')));
     await tester.tap(find.byKey(const Key('profile_save')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.textContaining('사주를 세우고 있어요'), findsOneWidget);
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('step_3')), findsOneWidget);
     final create = api.calls.firstWhere((c) => c.startsWith('create:'));
     expect(create, contains('"birth_time":null'));
     expect(create, contains('"calendar_type":"solar"'));
@@ -250,7 +332,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.calls.where((c) => c.startsWith('fortune:year:')), isNotEmpty);
     expect(find.byKey(const Key('year_theme')), findsOneWidget);
-    expect(find.text('2026년, 편관의 해'), findsOneWidget);
+    expect(find.text('2026년, 도전과 책임의 해'), findsOneWidget);
     expect(find.textContaining('단련되는 해예요'), findsOneWidget);
     // 깊게 보기: 목차, 분야별 총평, 합·충, 신살·귀인, 달별 그래프·풀이
     expect(api.calls, contains('newyear:2027'));
@@ -259,7 +341,10 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('ny_field_재물')));
     await tester.pumpAndSettle();
     expect(find.text('살림이 차분하게 굴러가는 한 해예요'), findsOneWidget);
-    expect(find.text('이렇게 해 보세요'), findsWidgets);
+    expect(find.text('이렇게 해 보세요'), findsNothing); // 눌러야 긴 풀이
+    await tester.tap(find.byKey(const Key('ny_field_재물')));
+    await tester.pumpAndSettle();
+    expect(find.text('이렇게 해 보세요'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('ny_toc')));
     await tester.drag(find.byType(ListView).first, const Offset(0, 250)); // 위 기간 탭에 가리지 않게
     await tester.pumpAndSettle();
@@ -267,7 +352,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('12신살 · 장성살'), findsOneWidget);
     expect(find.text('12운성 · 목욕'), findsOneWidget);
-    expect(find.text('천간합'), findsOneWidget);
+    expect(find.text('윗글자끼리 어울림(천간합)'), findsOneWidget);
     expect(find.byKey(const Key('ny_field_학업·계약')), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('ny_m_10')));
     await tester.pumpAndSettle();
@@ -860,7 +945,7 @@ void main() {
     await tester.tap(find.text('나 · 주간 운세'));
     await tester.pumpAndSettle();
     expect(find.textContaining('에 저장한 결과예요'), findsOneWidget);
-    expect(find.text('이번 주 가장 좋은 날의 기운: 정인'), findsOneWidget);
+    expect(find.text('이번 주 가장 좋은 날의 기운: 배움과 보살핌(정인)'), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
@@ -1077,8 +1162,10 @@ void main() {
     await tester.pump();
     expect(find.text('1990.05.15'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('signup_birth')), '19900231');
-    await tester.ensureVisible(find.text('가입하기').last);
-    await tester.tap(find.text('가입하기').last);
+    await tester.scrollUntilVisible(find.byKey(const Key('signup_submit')), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byKey(const Key('signup_submit')));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 300));
     await tester.pumpAndSettle();
     expect(find.text('없는 날짜예요. 다시 확인해 주세요.'), findsOneWidget);
   });

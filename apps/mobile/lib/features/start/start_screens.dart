@@ -10,6 +10,7 @@ import '../../core/social_login.dart';
 import '../../core/theme.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
+import '../../widgets/step_header.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
@@ -41,7 +42,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   static const _pages = [
     ('정확한 만세력', '절기가 바뀌는 시각을 천문 데이터로 계산해\n사주를 세워요.', Icons.auto_awesome),
-    ('내 사주 한눈에', '네 기둥 여덟 글자와 오행, 십성, 대운을\n쉽게 풀어 보여 드려요.', Icons.grid_view_rounded),
+    ('내 사주 한눈에', '어려운 용어 없이 핵심부터,\n궁금한 것은 눌러서 자세히 볼 수 있어요.', Icons.grid_view_rounded),
     ('오늘·이번 주·올해의 운세', '총운, 재물, 애정, 직장·사업, 건강과\n오늘의 행운을 확인해 보세요.', Icons.wb_sunny_outlined),
   ];
 
@@ -410,7 +411,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(widget.social == null ? '회원가입' : '간편 가입')),
+        appBar: StepAppBar(step: 1, title: widget.social == null ? '회원가입' : '간편 가입'),
         body: SafeArea(
           child: Form(
             key: _form,
@@ -457,10 +458,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 keyboardType: TextInputType.number,
                 inputFormatters: [BirthDigitsFormatter()],
                 decoration: const InputDecoration(
-                  labelText: '생년월일',
+                  labelText: '생년월일 (나이 확인용)',
                   hintText: '숫자 8자리, 예: 19900515',
-                  helperText: '숫자만 누르면 점은 저절로 찍혀요. 만 14세 이상만 가입할 수 있고, 나이 확인에만 쓰고 저장하지 않아요.',
-                  helperMaxLines: 3,
+                  helperText: '숫자만 누르면 점은 저절로 찍혀요. 만 14세 이상만 가입할 수 있고, 나이 확인에만 쓰고 저장하지 않아요. 사주를 볼 출생정보는 다음 화면에서 받아요.',
+                  helperMaxLines: 4,
                 ),
                 validator: (v) {
                   final digits = (v ?? '').replaceAll('.', '');

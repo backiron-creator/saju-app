@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/ganji.dart';
+import '../core/terms.dart';
 import '../core/theme.dart';
 import '../models/models.dart';
 
@@ -75,7 +76,8 @@ class PillarTable extends StatelessWidget {
       return Column(children: [
         row([
           for (final k in keys)
-            label(k == 'month' && highlightMonth ? '${pillarKo[k]} *' : pillarKo[k]!,
+            // 쉬운 말 먼저, 용어는 아래 작게
+            label('${easyOf(pillarKo[k]!)}${k == 'month' && highlightMonth ? ' *' : ''}\n${pillarKo[k]}',
                 color: k == 'day' ? AppColors.navy : null),
         ]),
         const SizedBox(height: 6),
@@ -93,9 +95,14 @@ class PillarTable extends StatelessWidget {
         ]),
         const SizedBox(height: 4),
         if (tenGods != null) row([for (final k in keys) label(tenGods!['${k}_branch'] ?? '')]),
+        if (tenGods == null) ...[
+          const SizedBox(height: 10),
+          Text('태어난 날의 윗글자 ${pillars.day.stem}(${stemHanja[pillars.day.stem]})이 나를 나타내는 글자예요.',
+              textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+        ],
         if (pillars.hour == null) ...[
           const SizedBox(height: 8),
-          const Text('태어난 시간을 몰라 시주는 비워 두었어요.',
+          const Text('태어난 시간을 몰라 그 칸은 비워 두었어요.',
               style: TextStyle(fontSize: 12, color: AppColors.muted)),
         ],
       ]);

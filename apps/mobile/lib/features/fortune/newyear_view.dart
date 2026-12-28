@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/ganji.dart';
+import '../../core/terms.dart';
 import '../../core/theme.dart';
 import '../../models/newyear.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
 import '../../widgets/saju_widgets.dart';
+import '../../widgets/term_widgets.dart';
 
 /// 신년운세 깊게 보기: 목차 → 합·충 → 신살·운성·귀인 → 학업·계약 → 달별 점수 그래프 → 달별 풀이
 class NewYearDeepSection extends ConsumerWidget {
@@ -34,7 +36,7 @@ class NewYearDeepView extends StatefulWidget {
 }
 
 class _NewYearDeepViewState extends State<NewYearDeepView> {
-  static const _toc = ['분야별 총평', '합·충', '신살·귀인', '달별 점수', '달별 풀이'];
+  static const _toc = ['분야별 총평', '내 사주와의 사이', '특별한 기운', '달별 점수', '달별 풀이'];
   final _keys = List.generate(_toc.length, (_) => GlobalKey());
   late int _month = _firstMonth();
 
@@ -72,9 +74,9 @@ class _NewYearDeepViewState extends State<NewYearDeepView> {
             padding: const EdgeInsets.only(bottom: 12),
             child: _FieldCard(s: f),
           ),
-        SectionTitle('올해와 내 사주의 합·충', key: _keys[1]),
+        SectionTitle('올해와 내 사주의 사이', key: _keys[1], trailing: const TermChip('합')),
         _RelationsCard(d: d),
-        SectionTitle('올해의 신살·12운성·귀인', key: _keys[2]),
+        SectionTitle('올해의 특별한 기운', key: _keys[2], trailing: const TermChip('신살')),
         _SalCard(d: d),
         SectionTitle('달별 점수', key: _keys[3]),
         _MonthChart(months: d.months, selected: _month, onPick: _pickMonth),
@@ -167,7 +169,7 @@ class _Toc extends StatelessWidget {
 }
 
 Widget _para(String? text, {String fallback = '풀이는 준비 중이에요.'}) =>
-    Text(text ?? fallback, style: TextStyle(height: 1.5, color: text == null ? AppColors.muted : AppColors.ink));
+    TermText(text ?? fallback, style: TextStyle(height: 1.5, color: text == null ? AppColors.muted : AppColors.ink));
 
 class _RelationsCard extends StatelessWidget {
   const _RelationsCard({required this.d});
@@ -202,7 +204,7 @@ class _RelationsCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  r.relation,
+                  easyWith(r.relation),
                   style: TextStyle(fontWeight: FontWeight.w800, color: _tone(r.relation), fontSize: 13),
                 ),
               ),
@@ -263,14 +265,25 @@ class _SalCard extends StatelessWidget {
   }
 }
 
-/// 한 해 분야 하나: 점수·머리말·기본 풀이·합충 영향·이렇게 해 보세요
-class _FieldCard extends StatelessWidget {
+/// 한 해 분야 하나: 점수·머리말·기본 풀이·합충 영향·이렇게 해 보세요.
+/// 점수와 한 줄만 먼저 보이고, 누르면 긴 풀이가 펼쳐진다.
+class _FieldCard extends StatefulWidget {
   const _FieldCard({required this.s});
   final NyScore s;
 
   @override
-  Widget build(BuildContext context) => SoftCard(
+  State<_FieldCard> createState() => _FieldCardState();
+}
+
+class _FieldCardState extends State<_FieldCard> {
+  late bool _open = widget.s.headText == null; // 한 줄 문장이 없으면 처음부터 펼침
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.s;
+    return SoftCard(
     key: Key('ny_field_${s.label}'),
+    onTap: () => setState(() => _open = !_open),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -297,13 +310,22 @@ class _FieldCard extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
           ),
         ],
-        const SizedBox(height: 10),
-        _para(s.text, fallback: fallbackLine(s.grade)),
-        if (s.relText != null) ...[const SizedBox(height: 10), _para(s.relText)],
-        if (s.tipText != null) ...[const SizedBox(height: 12), _Tip(text: s.tipText!)],
+        if (_open) ...[
+          const SizedBox(height: 10),
+          _para(s.text, fallback: fallbackLine(s.grade)),
+          if (s.relText != null) ...[const SizedBox(height: 10), _para(s.relText)],
+          if (s.tipText != null) ...[const SizedBox(height: 12), _Tip(text: s.tipText!)],
+        ],
+        const SizedBox(height: 8),
+        Row(children: [
+          Text(_open ? '접기' : '자세히 보기',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.accentDeep)),
+          Icon(_open ? Icons.expand_less : Icons.expand_more, size: 18, color: AppColors.accentDeep),
+        ]),
       ],
     ),
-  );
+    );
+  }
 }
 
 /// 이렇게 해 보세요(연한 띠)
@@ -538,7 +560,7 @@ class _MonthDetail extends StatelessWidget {
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
                   ),
                   Text(
-                    '나에게 ${m.tenGod}${m.relations.isEmpty ? '' : ' · 내 사주와 ${m.relations.join('·')}'}',
+                    '나에게 ${easyOf(m.tenGod)}의 달${m.relations.isEmpty ? '' : ' · 내 사주와 ${m.relations.map(easyOf).join(', ')}'}',
                     style: const TextStyle(fontSize: 13, color: AppColors.muted),
                   ),
                 ],

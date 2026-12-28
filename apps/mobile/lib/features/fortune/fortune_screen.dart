@@ -3,11 +3,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/ganji.dart';
+import '../../core/terms.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
 import '../../widgets/saju_widgets.dart';
+import '../../widgets/term_widgets.dart';
 import '../attendance/ounwan_widgets.dart';
 import '../diary/diary_screen.dart' show DiaryCheckCard;
 import '../home/profile_chips.dart';
@@ -113,9 +115,12 @@ class _FortuneScreenState extends ConsumerState<FortuneScreen> {
                               if (d != null) setState(() => _date = d);
                             },
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(_period == Period.year ? '${periodLabel(_period, date)} 신년운세' : periodLabel(_period, date),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                        Flexible(
+                          child: Text(
+                              _period == Period.year ? '${periodLabel(_period, date)} 신년운세' : periodLabel(_period, date),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                        ),
                         if (_period == Period.day) ...[
                           const SizedBox(width: 4),
                           const Icon(Icons.calendar_month_outlined, size: 18, color: AppColors.muted),
@@ -222,22 +227,22 @@ class _Header extends StatelessWidget {
   const _Header({required this.f});
   final Fortune f;
 
-  static const _what = {'day': '일진', 'month': '월운', 'year': '세운'};
+  static const _what = {'day': '오늘의 글자', 'month': '이달의 글자', 'year': '올해의 글자'};
 
   @override
   Widget build(BuildContext context) {
     final lines = <String>[
-      if (f.ganzhi != null) '${_what[f.period] ?? ''} ${f.ganzhi}(${ganzhiHanja(f.ganzhi!)}) · 나에게 ${f.tenGod}',
-      if (f.period == 'week') '이번 주 가장 좋은 날의 기운: ${f.tenGod}',
+      if (f.ganzhi != null) '${_what[f.period] ?? ''} ${f.ganzhi}(${ganzhiHanja(f.ganzhi!)}) · 나에게 ${easyWith(f.tenGod)}',
+      if (f.period == 'week') '이번 주 가장 좋은 날의 기운: ${easyWith(f.tenGod)}',
       for (final i in f.interactions)
-        '내 ${pillarKo['${i['with']}'] ?? i['with']} ${i['branch']}${withParticle('${i['branch']}')} ${i['relation']}',
+        '${easyOf(pillarKo['${i['with']}'] ?? '${i['with']}')}의 글자 ${i['branch']}${withParticle('${i['branch']}')} ${easyWith('${i['relation']}')}',
     ];
     if (lines.isEmpty) return const SizedBox.shrink();
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: AppColors.goldSoft, borderRadius: BorderRadius.circular(12)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        for (final l in lines) Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text(l)),
+        for (final l in lines) Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: TermText(l)),
       ]),
     );
   }
@@ -337,7 +342,7 @@ class _ThemeCard extends StatelessWidget {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(gradient: AppColors.deepGradient, borderRadius: BorderRadius.circular(20)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${f.periodKey}년, ${f.tenGod}의 해',
+          Text('${f.periodKey}년, ${easyOf(f.tenGod)}의 해',
               style: const TextStyle(color: AppColors.onDeepAccent, fontWeight: FontWeight.w800, fontSize: 18)),
           const SizedBox(height: 8),
           Text(f.theme!, style: const TextStyle(color: Colors.white, height: 1.5)),

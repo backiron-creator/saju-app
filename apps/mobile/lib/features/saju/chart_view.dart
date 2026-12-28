@@ -5,10 +5,12 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/ganji.dart';
+import '../../core/terms.dart';
 import '../../core/theme.dart';
 import '../../models/chart.dart';
 import '../../widgets/common.dart';
 import '../../widgets/saju_widgets.dart';
+import '../../widgets/term_widgets.dart';
 
 const _elKeyOf = {
   '목': 'wood',
@@ -60,11 +62,15 @@ class ChartTableCard extends StatelessWidget {
     TableRow row(
       String label,
       Widget Function(ChartColumn) f, {
+      required String term,
       bool shade = false,
     }) => TableRow(
       decoration: BoxDecoration(color: shade ? AppColors.paper : null),
       children: [
-        cell(txt(label, size: 11.5, color: AppColors.muted)),
+        InkWell(
+          onTap: () => showTerm(context, term),
+          child: cell(txt(label, size: 11.5, color: AppColors.accentDeep)),
+        ),
         for (final col in cols)
           cell(col.empty ? txt('-', color: AppColors.muted) : f(col)),
       ],
@@ -93,30 +99,34 @@ class ChartTableCard extends StatelessWidget {
           ),
           row(
             '천간 십성',
+            term: '십성',
             (x) => txt(
               x.stemTenGod,
               bold: x.pillar == 'day',
               color: x.pillar == 'day' ? AppColors.accentDeep : null,
             ),
           ),
-          row('천간', (x) => GanjiCell(char: x.stem, isStem: true, size: 46)),
-          row('지지', (x) => GanjiCell(char: x.branch, isStem: false, size: 46)),
-          row('지지 십성', (x) => txt(x.branchTenGod)),
+          row('천간', term: '천간', (x) => GanjiCell(char: x.stem, isStem: true, size: 46)),
+          row('지지', term: '지지', (x) => GanjiCell(char: x.branch, isStem: false, size: 46)),
+          row('지지 십성', term: '십성', (x) => txt(x.branchTenGod)),
           row(
             '지장간',
+            term: '지장간',
             (x) => txt(x.hidden.map((h) => h['stem']).join(' '), size: 12),
             shade: true,
           ),
           row(
             '12운성',
+            term: '12운성',
             (x) => Tooltip(
               message: x.stage12Desc,
               child: txt(x.stage12, bold: true),
             ),
           ),
-          row('12신살', (x) => txt(x.sal12, size: 12), shade: true),
+          row('12신살', term: '12신살', (x) => txt(x.sal12, size: 12), shade: true),
           row(
             '신살',
+            term: '신살',
             (x) => txt(
               x.shinsal.isEmpty ? '-' : x.shinsal.join('\n'),
               size: 11.5,
@@ -184,8 +194,8 @@ class ChartLinksCard extends StatelessWidget {
             spacing: 14,
             runSpacing: 4,
             children: [
-              _legend(_good, '서로 돕는 관계(합)'),
-              _legend(_warn, '부딪히는 관계(충·형·파·해)'),
+              _legend(_good, '서로 어울리는 사이'),
+              _legend(_warn, '부딪히거나 서운한 사이'),
             ],
           ),
           const SizedBox(height: 12),
@@ -467,7 +477,7 @@ class ChartElementsCard extends StatelessWidget {
                             ),
                             _StateBadge(e.state),
                             Text(
-                              e.isMe ? '나와 같은 기운(${e.group})' : e.group,
+                              e.isMe ? '나와 같은 기운' : easyOf(e.group),
                               style: _small,
                             ),
                           ],
@@ -642,13 +652,16 @@ class ChartTenGodBars extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: Row(
               children: [
-                SizedBox(
-                  width: 40,
-                  child: Text(
-                    t.name,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                InkWell(
+                  onTap: () => showTerm(context, t.name),
+                  child: SizedBox(
+                    width: 150,
+                    child: Text.rich(
+                      TextSpan(
+                        text: easyOf(t.name),
+                        children: [TextSpan(text: ' ${t.name}', style: _small)],
+                      ),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),
@@ -762,7 +775,8 @@ class StrengthGauge extends StatelessWidget {
                           Expanded(
                             flex: ((b.to - b.from) * 10).round(),
                             child: Text(
-                              b.label,
+                              const {'극신약': '많이 여림', '신약': '여림', '중화': '균형', '신강': '셈', '극신강': '아주 셈'}[b.label] ??
+                                  b.label,
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 11,

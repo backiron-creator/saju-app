@@ -9,6 +9,7 @@ import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
+import '../../widgets/step_header.dart';
 import 'birth_rules.dart';
 
 /// 출생 프로필 입력·수정. first=true 면 가입 직후 첫 입력(저장 후 바로 사주 원국으로).
@@ -83,7 +84,7 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
         final p = await ctl.create(input, select: !keepSelection);
         if (!mounted) return;
         if (widget.first) {
-          context.go('/saju?welcome=1');
+          context.go('/making');
         } else {
           if (!keepSelection) ref.read(selectedProfileIdProvider.notifier).select(p.id);
           context.pop(p.id);
@@ -115,25 +116,20 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
     }
     final editing = widget.editId != null;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.first ? '내 출생정보' : editing ? '프로필 수정' : '프로필 추가'),
-        automaticallyImplyLeading: !widget.first,
-      ),
+      appBar: widget.first
+          ? const StepAppBar(step: 2, title: '내 출생정보')
+          : AppBar(title: Text(editing ? '프로필 수정' : '프로필 추가')),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: [
-          if (widget.first)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 16),
-              child: Text('태어난 날과 시간을 알려 주시면 바로 사주를 세워 드려요.',
-                  style: TextStyle(fontSize: 15)),
-            ),
-          if (editing)
-            Container(
-              margin: const EdgeInsets.only(bottom: 16),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: AppColors.goldSoft, borderRadius: BorderRadius.circular(10)),
-              child: const Text('생년월일시나 성별을 바꾸면 사주 결과가 다시 계산돼요.'),
-            ),
+          _Notice(
+            key: const Key('profile_notice'),
+            widget.first
+                ? '가입은 잘 끝났어요. 앞에서 적은 내용이 지워진 게 아니라, 사주를 볼 정보를 새로 적는 단계예요. '
+                    '가입할 때 적은 생년월일은 나이 확인에만 써서 여기서 한 번 더 받아요.'
+                : editing
+                    ? '지금 저장된 정보를 고치는 화면이에요. 생년월일시나 성별을 바꾸면 사주 결과가 다시 계산돼요.'
+                    : '새 사람을 추가하는 화면이에요. 이미 등록한 프로필과 사주는 그대로 남아 있어요.',
+          ),
           TextField(
             key: const Key('profile_nickname'),
             controller: _nick,
@@ -229,8 +225,8 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(10)),
               child: const Text(
-                '시간을 모르면 시주(태어난 시의 기둥)를 빼고 보여 드려요. '
-                '절기가 바뀌는 날에 태어났다면 월주가 두 가지일 수 있어 함께 알려 드려요.',
+                '시간을 모르면 태어난 시의 두 글자를 빼고 보여 드려요. '
+                '계절이 바뀌는 날(절기)에 태어났다면 태어난 달의 글자가 두 가지일 수 있어 함께 알려 드려요.',
                 style: TextStyle(fontSize: 13, height: 1.4),
               ),
             )
@@ -261,6 +257,19 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
       ),
     );
   }
+}
+
+/// 이 화면이 새로 적는 곳인지 고치는 곳인지 먼저 알려 준다
+class _Notice extends StatelessWidget {
+  const _Notice(this.text, {super.key});
+  final String text;
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(top: 8, bottom: 20),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(12)),
+        child: Text(text, style: const TextStyle(height: 1.5, fontSize: 14)),
+      );
 }
 
 class _Label extends StatelessWidget {
